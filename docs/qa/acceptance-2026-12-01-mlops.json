@@ -1,0 +1,1597 @@
+{
+  "campaign": "Validation réelle MLOpsLite — compte mlops",
+  "completed_at": "2026-12-01T14:56:43.135447+00:00",
+  "timezone": "Africa/Casablanca",
+  "account": {
+    "username": "mlops",
+    "role": "USER"
+  },
+  "live_checks": {
+    "primary_live_api": {
+      "passed": 87,
+      "failed": 0
+    },
+    "secondary_registration_and_security": {
+      "passed": 7,
+      "failed": 0
+    },
+    "two_user_isolation": {
+      "passed": 41,
+      "failed": 0,
+      "not_tested": 1
+    },
+    "notification_local_http": {
+      "passed": 4,
+      "failed": 0,
+      "scope": "Actual HTTP delivery to temporary local receiver, not external Slack/Discord providers"
+    },
+    "minio_integrity": {
+      "passed": 1,
+      "failed": 0
+    },
+    "api_restart_and_delivery": {
+      "passed": 7,
+      "failed": 0
+    },
+    "operator_cli_rollback_policy_list_in_api_container": {
+      "passed": 1,
+      "failed": 0,
+      "scope": "Trusted local operator command, not a workspace API client"
+    }
+  },
+  "live_passed_total": 148,
+  "live_failed_total": 0,
+  "code_verification": {
+    "backend_unit_tests": {
+      "passed": 332,
+      "warnings": "Existing AsyncMock coroutine and dependency warnings remain"
+    },
+    "simulated_lifecycle_test": {
+      "passed": 1,
+      "note": "Initial artifact-less fixture failed; targeted replay passed after fixture correction. This test is separate from the real Docker acceptance checks."
+    },
+    "frontend": {
+      "passed": 52,
+      "files": 14,
+      "note": "Initial cold-render query timeout corrected from 1s to 5s; full suite passed afterwards."
+    },
+    "typescript_vite_build": "PASS",
+    "ruff_changed_python_files": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "preserved": {
+    "project": {
+      "id": "970b8b77-30d6-4dfd-adee-96b0b880450e",
+      "slug": "qa-solo-144234-da3a",
+      "name": "Validation réelle — Iris et Régression — 01 décembre 2026"
+    },
+    "dashboard": "http://localhost:3000/app",
+    "datasets": [
+      {
+        "id": "7b8fb71b-7122-44b9-920f-4582e653be39",
+        "name": "qa-solo-144234-da3a-diabetes-442",
+        "format": "CSV",
+        "versions_count": 1,
+        "rows": 442
+      },
+      {
+        "id": "9a53fc94-f0ec-49ee-8919-5a20f7bfb6d6",
+        "name": "qa-solo-144234-da3a-parquet",
+        "format": "PARQUET",
+        "versions_count": 1,
+        "rows": 150
+      },
+      {
+        "id": "503528f9-c674-41c3-aa79-2563cc4718ec",
+        "name": "qa-solo-144234-da3a-json",
+        "format": "JSON",
+        "versions_count": 1,
+        "rows": 150
+      },
+      {
+        "id": "920cfa07-54fa-456a-a1fd-6160f1a919ce",
+        "name": "qa-solo-144234-da3a-drift",
+        "format": "CSV",
+        "versions_count": 1,
+        "rows": 150
+      },
+      {
+        "id": "9f41fa95-8d60-4e2f-959d-e8a11ab89e21",
+        "name": "qa-solo-144234-da3a-reference",
+        "format": "CSV",
+        "versions_count": 3,
+        "rows": 150
+      }
+    ],
+    "model_version_rows": [
+      {
+        "name": "qa-solo-144234-da3a-regression",
+        "version": 1,
+        "stage": "PRODUCTION"
+      },
+      {
+        "name": "qa-solo-144234-da3a-iris-final",
+        "version": 2,
+        "stage": "ARCHIVED"
+      },
+      {
+        "name": "qa-solo-144234-da3a-iris-final",
+        "version": 1,
+        "stage": "PRODUCTION"
+      }
+    ],
+    "running_deployments": [
+      {
+        "id": "57d1d15e-9583-4bb4-9cd7-814af033851d",
+        "model_name": "qa-solo-144234-da3a-regression",
+        "model_version": 1,
+        "port": 8100,
+        "status": "RUNNING",
+        "predict_url": "http://localhost:8000/api/v1/deployments/57d1d15e-9583-4bb4-9cd7-814af033851d/predict"
+      },
+      {
+        "id": "c2e5512d-1320-4e86-9ceb-b3e2abf377c8",
+        "model_name": "qa-solo-144234-da3a-iris-final",
+        "model_version": 1,
+        "port": 8101,
+        "status": "RUNNING",
+        "predict_url": "http://localhost:8000/api/v1/deployments/c2e5512d-1320-4e86-9ceb-b3e2abf377c8/predict"
+      }
+    ],
+    "inventory": {
+      "projects_count": 1,
+      "datasets_count": 5,
+      "models_count": 2,
+      "experiments_count": 3,
+      "active_deployments": 2,
+      "alerts_count": 1,
+      "stages": {
+        "production": 2,
+        "candidate": 0,
+        "staging": 0,
+        "development": 0,
+        "archived": 1
+      }
+    },
+    "drift_reports": [
+      {
+        "id": "c35f16bc-ec37-4fda-bcd1-d13bdcfa5a1a",
+        "drift_share": 0.0,
+        "drift_status": "LOW"
+      },
+      {
+        "id": "42c85d92-fe68-4e8e-8196-50ec9c3aa37c",
+        "drift_share": 0.4,
+        "drift_status": "HIGH"
+      }
+    ],
+    "open_alert_id": "1ae650c5-97af-4135-a7ab-9ee26e38fdce",
+    "classification_holdout_metrics": {
+      "accuracy": 0.9666666666666667,
+      "f1_score": 0.9665831244778613,
+      "precision": 0.9696969696969696,
+      "recall": 0.9666666666666667
+    },
+    "regression_holdout_metrics": {
+      "rmse": 53.446111997699646,
+      "mae": 42.996932141596524,
+      "r2_score": 0.46085219464119265
+    },
+    "regression_live_feedback": {
+      "deployment_id": "57d1d15e-9583-4bb4-9cd7-814af033851d",
+      "samples": 20,
+      "metrics": {
+        "mae": 47.2044,
+        "rmse": 57.3946,
+        "r2": 0.5095
+      }
+    },
+    "automatic_rollback": {
+      "approval": {
+        "policy_id": "2024f5e5-4344-422b-a8ed-7e3fbc752750",
+        "model_name": "qa-solo-144234-da3a-iris-final",
+        "action": "PENDING_APPROVAL",
+        "rollback_id": "67457eaf-d689-431d-9e57-fb399691be0a",
+        "reason": "Auto-rollback triggered: latency_p95=43.2490 exceeds threshold 0.0000 for 1 consecutive windows"
+      },
+      "first_violation": {
+        "policy_id": "0426ae5f-65cb-4387-9bff-b2756e84ff8e",
+        "model_name": "qa-solo-144234-da3a-iris-final",
+        "action": "VIOLATION",
+        "metric": "latency_p95",
+        "value": 43.249,
+        "threshold": 0.0,
+        "violation_count": 1,
+        "required": 2
+      },
+      "execution": {
+        "policy_id": "0426ae5f-65cb-4387-9bff-b2756e84ff8e",
+        "model_name": "qa-solo-144234-da3a-iris-final",
+        "action": "ROLLBACK_EXECUTED",
+        "rollback_id": "e56adb90-c56d-45f9-9ea5-f07a14baca7a",
+        "reason": "Auto-rollback triggered: latency_p95=43.2490 exceeds threshold 0.0000 for 2 consecutive windows"
+      },
+      "cooldown": {
+        "policy_id": "0426ae5f-65cb-4387-9bff-b2756e84ff8e",
+        "model_name": "qa-solo-144234-da3a-iris-final",
+        "action": "COOLDOWN",
+        "reason": "Auto-rollback rate-limited (last triggered: 2026-12-01 14:49:51.685691+00:00)"
+      }
+    },
+    "policy_state": "QA alert rule and both rollback policies disabled after checks; histories retained",
+    "account_state": "Original mlops password, role and profile preserved. Password tests used a distinct disposable account."
+  },
+  "fixes": [
+    {
+      "file": "scripts/qa/train_regression.py",
+      "problem": "Regression experiment had only run-level project tags, so workspace authorization rejected registration with 404.",
+      "change": "Add the project tag to the MLflow experiment and return its experiment_id.",
+      "validation": "Actual Ridge training, registration, Docker inference, continuous-target feedback and production promotion passed."
+    },
+    {
+      "file": "tests/e2e/test_full_lifecycle.py",
+      "problem": "Mock rollback target lacked the required model artifact URI.",
+      "change": "Supply a runs:/ URI in the fixture; production validation unchanged.",
+      "validation": "Targeted simulated lifecycle test passed."
+    },
+    {
+      "file": "apps/web/src/__tests__/PreferencesSettings.test.tsx",
+      "problem": "First async project option query exceeded the default 1s wait.",
+      "change": "Wait up to 5s for initial project option.",
+      "validation": "Targeted 6 tests and complete 52-test frontend suite passed."
+    }
+  ],
+  "observations": [
+    "Every dataset upload creates a new immutable version. Repeated identical bytes share a SHA-256 but are not automatically deduplicated. Three Iris reference versions with two distinct hashes are retained.",
+    "The models list contains three version rows for two registered model names; the Overview model count is two.",
+    "The host-side operational rollback-policy CLI uses a direct database connection. It was verified in the configured API container; HTTP-based CLI commands were tested from the host with account authentication.",
+    "The automatic rollback policy was evaluated through its real API endpoint. The periodic scheduler remains disabled and was not tested.",
+    "The API was restarted, not PostgreSQL/MinIO/the whole host. Catalog identities and both running predictions survived the API restart."
+  ],
+  "not_tested_or_unavailable": [
+    {
+      "area": "Browser interaction, visual layout, responsive and browser preferences",
+      "reason": "The integrated browser failed to initialize on repeated attempts. UI component tests, build, HTML delivery and API proxy were verified, but not real screen interactions."
+    },
+    {
+      "area": "Successful administrator operations: Accounts, Storage management, Legacy Recovery, global audit",
+      "reason": "Provided account is USER. Actual 403 denials were verified. No administrator credentials were used or privileges changed."
+    },
+    {
+      "area": "External Slack/Discord/webhook provider delivery",
+      "reason": "Only local HTTP delivery and outgoing payload formats were verified; no messages were sent to third parties."
+    },
+    {
+      "area": "2FA, remote session revocation, UI service restart",
+      "reason": "Unavailable in current interface implementation."
+    },
+    {
+      "area": "OAuth, password recovery email, DVC remote workflow",
+      "reason": "No configured provider or dedicated workflow tested."
+    },
+    {
+      "area": "Load, long-duration reliability, backup restoration, scheduler timing and arbitrary model families",
+      "reason": "Outside this local functional campaign."
+    }
+  ],
+  "evidence": {
+    "primary_checks": {
+      "services.health": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": null
+      },
+      "services.ready": {
+        "status": "PASS",
+        "seconds": 0.11,
+        "detail": null
+      },
+      "auth.existing_user_session": {
+        "status": "PASS",
+        "seconds": 0.67,
+        "detail": {
+          "role": "USER",
+          "username": "mlops"
+        }
+      },
+      "auth.login": {
+        "status": "PASS",
+        "seconds": 0.64,
+        "detail": null
+      },
+      "auth.profile_update": {
+        "status": "PASS",
+        "seconds": 0.16,
+        "detail": {
+          "updated_and_restored": true
+        }
+      },
+      "projects.create_read": {
+        "status": "PASS",
+        "seconds": 0.23,
+        "detail": {
+          "id": "970b8b77-30d6-4dfd-adee-96b0b880450e",
+          "slug": "qa-solo-144234-da3a"
+        }
+      },
+      "projects.update": {
+        "status": "PASS",
+        "seconds": 0.15,
+        "detail": null
+      },
+      "projects.archive_restore_delete_disposable": {
+        "status": "PASS",
+        "seconds": 0.8,
+        "detail": null
+      },
+      "datasets.upload_reference": {
+        "status": "PASS",
+        "seconds": 1.61,
+        "detail": {
+          "rows": 150,
+          "columns": 5,
+          "version": 1
+        }
+      },
+      "datasets.upload_drift": {
+        "status": "PASS",
+        "seconds": 0.62,
+        "detail": {
+          "rows": 150,
+          "columns": 5,
+          "version": 1
+        }
+      },
+      "datasets.upload_json": {
+        "status": "PASS",
+        "seconds": 0.29,
+        "detail": {
+          "rows": 150,
+          "columns": 5,
+          "version": 1
+        }
+      },
+      "datasets.upload_parquet": {
+        "status": "PASS",
+        "seconds": 0.31,
+        "detail": {
+          "rows": 150,
+          "columns": 5,
+          "version": 1
+        }
+      },
+      "datasets.versions": {
+        "status": "PASS",
+        "seconds": 0.06,
+        "detail": null
+      },
+      "datasets.quality": {
+        "status": "PASS",
+        "seconds": 0.14,
+        "detail": null
+      },
+      "dashboard.read_health_stats": {
+        "status": "PASS",
+        "seconds": 0.26,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "dashboard.read_health_services": {
+        "status": "PASS",
+        "seconds": 0.19,
+        "detail": {
+          "response_type": "list"
+        }
+      },
+      "dashboard.read_settings_about": {
+        "status": "PASS",
+        "seconds": 0.07,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "dashboard.read_experiments": {
+        "status": "PASS",
+        "seconds": 0.24,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "dashboard.read_models": {
+        "status": "PASS",
+        "seconds": 0.06,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "dashboard.read_deployments": {
+        "status": "PASS",
+        "seconds": 0.05,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "dashboard.read_monitoring_summary": {
+        "status": "PASS",
+        "seconds": 0.11,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "dashboard.read_alerts": {
+        "status": "PASS",
+        "seconds": 0.03,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "dashboard.read_alerts_summary": {
+        "status": "PASS",
+        "seconds": 0.08,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "dashboard.read_alerts_rules": {
+        "status": "PASS",
+        "seconds": 0.04,
+        "detail": {
+          "response_type": "list"
+        }
+      },
+      "dashboard.read_alerts_channels": {
+        "status": "PASS",
+        "seconds": 0.04,
+        "detail": {
+          "response_type": "list"
+        }
+      },
+      "dashboard.read_auth_security_activity": {
+        "status": "PASS",
+        "seconds": 0.03,
+        "detail": {
+          "response_type": "dict"
+        }
+      },
+      "security.personal_audit": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "entries": 13
+        }
+      },
+      "security.admin_denied_users": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "detail": "Insufficient permissions. Required role: ADMIN, your role: USER"
+        }
+      },
+      "security.admin_denied_audit_logs": {
+        "status": "PASS",
+        "seconds": 0.01,
+        "detail": {
+          "detail": "Missing permission: 'audit:view'. Your role 'USER' does not have this capability."
+        }
+      },
+      "security.admin_denied_settings_storage_": {
+        "status": "PASS",
+        "seconds": 0.01,
+        "detail": {
+          "detail": "Insufficient permissions. Required role: ADMIN, your role: USER"
+        }
+      },
+      "security.api_key_create_use_revoke": {
+        "status": "PASS",
+        "seconds": 0.2,
+        "detail": null
+      },
+      "training.real_model_v1": {
+        "status": "PASS",
+        "seconds": 18.97,
+        "detail": {
+          "run_id": "e5c21fa679164045b6a7356ff21158db",
+          "version": 1,
+          "metrics": {
+            "accuracy": 0.9666666666666667,
+            "f1_score": 0.9665831244778613,
+            "precision": 0.9696969696969696,
+            "recall": 0.9666666666666667
+          },
+          "experiment_id": "25",
+          "mlflow_version": "2.15.0",
+          "registered_id": "1970c777-97c5-4863-896e-52c3baeeea9b"
+        }
+      },
+      "training.real_model_v2": {
+        "status": "PASS",
+        "seconds": 15.04,
+        "detail": {
+          "run_id": "ab9d68e837e24644950383a52270dc56",
+          "version": 2,
+          "metrics": {
+            "accuracy": 0.9666666666666667,
+            "f1_score": 0.9665831244778613,
+            "precision": 0.9696969696969696,
+            "recall": 0.9666666666666667
+          },
+          "experiment_id": "25",
+          "mlflow_version": "2.15.0",
+          "registered_id": "f3f1046a-40f3-4666-b4d6-21f7e41ffe79"
+        }
+      },
+      "models.validation_v1": {
+        "status": "PASS",
+        "seconds": 0.21,
+        "detail": {
+          "artifact_available": true,
+          "signature": {
+            "inputs": "[{\"type\": \"double\", \"name\": \"sepal_length\", \"required\": true}, {\"type\": \"double\", \"name\": \"sepal_width\", \"required\": true}, {\"type\": \"double\", \"name\": \"petal_length\", \"required\": true}, {\"type\": \"double\", \"name\": \"petal_width\", \"required\": true}]",
+            "outputs": "[{\"type\": \"tensor\", \"tensor-spec\": {\"dtype\": \"int64\", \"shape\": [-1]}}]",
+            "params": null
+          }
+        }
+      },
+      "models.lineage_v1": {
+        "status": "PASS",
+        "seconds": 0.08,
+        "detail": {
+          "run_id": "e5c21fa679164045b6a7356ff21158db",
+          "metrics": {
+            "accuracy": 0.9666666666666667,
+            "loss": 0.2794388447842089,
+            "f1_score": 0.9665831244778613,
+            "precision": 0.9696969696969696,
+            "recall": 0.9666666666666667,
+            "size_mb": 0.002796
+          },
+          "git_commit": null,
+          "dataset_sha256": "cdf459dcf51753a4f3f56e59a9c81d8c2aaf68889c0ce19ab347e46ff542e6f4",
+          "matching_datasets": [
+            {
+              "name": "qa-solo-144234-da3a-reference",
+              "version": 1
+            }
+          ],
+          "model_artifact_present": true,
+          "dependency_files": [
+            "conda.yaml",
+            "python_env.yaml",
+            "requirements.txt"
+          ],
+          "tracking_available": true
+        }
+      },
+      "models.validation_v2": {
+        "status": "PASS",
+        "seconds": 0.1,
+        "detail": {
+          "artifact_available": true,
+          "signature": {
+            "inputs": "[{\"type\": \"double\", \"name\": \"sepal_length\", \"required\": true}, {\"type\": \"double\", \"name\": \"sepal_width\", \"required\": true}, {\"type\": \"double\", \"name\": \"petal_length\", \"required\": true}, {\"type\": \"double\", \"name\": \"petal_width\", \"required\": true}]",
+            "outputs": "[{\"type\": \"tensor\", \"tensor-spec\": {\"dtype\": \"int64\", \"shape\": [-1]}}]",
+            "params": null
+          }
+        }
+      },
+      "models.lineage_v2": {
+        "status": "PASS",
+        "seconds": 0.1,
+        "detail": {
+          "run_id": "ab9d68e837e24644950383a52270dc56",
+          "metrics": {
+            "loss": 0.1589107420692463,
+            "accuracy": 0.9666666666666667,
+            "f1_score": 0.9665831244778613,
+            "precision": 0.9696969696969696,
+            "recall": 0.9666666666666667,
+            "size_mb": 0.002796
+          },
+          "git_commit": null,
+          "dataset_sha256": "cdf459dcf51753a4f3f56e59a9c81d8c2aaf68889c0ce19ab347e46ff542e6f4",
+          "matching_datasets": [
+            {
+              "name": "qa-solo-144234-da3a-reference",
+              "version": 1
+            }
+          ],
+          "model_artifact_present": true,
+          "dependency_files": [
+            "conda.yaml",
+            "python_env.yaml",
+            "requirements.txt"
+          ],
+          "tracking_available": true
+        }
+      },
+      "experiments.real_runs": {
+        "status": "PASS",
+        "seconds": 0.11,
+        "detail": null
+      },
+      "experiments.metric_history": {
+        "status": "PASS",
+        "seconds": 0.12,
+        "detail": null
+      },
+      "experiments.artifacts": {
+        "status": "PASS",
+        "seconds": 0.09,
+        "detail": {
+          "artifacts": [
+            {
+              "path": "model",
+              "is_dir": true,
+              "size": null
+            }
+          ]
+        }
+      },
+      "models.promote_staging": {
+        "status": "PASS",
+        "seconds": 0.11,
+        "detail": {
+          "model_name": "qa-solo-144234-da3a-iris-final",
+          "version": 1,
+          "stage": "STAGING",
+          "promoted": true
+        }
+      },
+      "models.promote_production": {
+        "status": "PASS",
+        "seconds": 0.17,
+        "detail": {
+          "model_name": "qa-solo-144234-da3a-iris-final",
+          "version": 1,
+          "stage": "PRODUCTION",
+          "promoted": true
+        }
+      },
+      "datasets.quality_reference": {
+        "status": "PASS",
+        "seconds": 0.21,
+        "detail": {
+          "score": 91.5,
+          "status": "WARN",
+          "rows": 150
+        }
+      },
+      "datasets.quality_json": {
+        "status": "PASS",
+        "seconds": 0.17,
+        "detail": {
+          "score": 91.5,
+          "status": "WARN",
+          "rows": 150
+        }
+      },
+      "datasets.quality_parquet": {
+        "status": "PASS",
+        "seconds": 0.16,
+        "detail": {
+          "score": 91.5,
+          "status": "WARN",
+          "rows": 150
+        }
+      },
+      "monitoring.no_drift_reference": {
+        "status": "PASS",
+        "seconds": 1.89,
+        "detail": {
+          "share": 0.0,
+          "status": "LOW",
+          "html_bytes": 3791799,
+          "features": []
+        }
+      },
+      "monitoring.strong_drift": {
+        "status": "PASS",
+        "seconds": 1.17,
+        "detail": {
+          "share": 0.4,
+          "status": "HIGH",
+          "html_bytes": 3791117,
+          "features": [
+            "petal_length",
+            "sepal_length"
+          ]
+        }
+      },
+      "monitoring.unique_report_objects": {
+        "status": "PASS",
+        "seconds": 0.0,
+        "detail": null
+      },
+      "alerts.real_rule_trigger_acknowledge_resolve": {
+        "status": "PASS",
+        "seconds": 0.4,
+        "detail": {
+          "rule_id": "e14505c1-bdb2-4339-bab2-363be3d1cc16",
+          "alert_id": "b97956d1-22d9-46f2-abfb-9949e9bb61cb",
+          "resolved": true
+        }
+      },
+      "security.server_path_denied_inspect": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "detail": "Insufficient permissions. Required role: ADMIN, your role: USER"
+        }
+      },
+      "security.server_path_denied_validate": {
+        "status": "PASS",
+        "seconds": 0.04,
+        "detail": {
+          "detail": "Server file paths are reserved for installation administrators."
+        }
+      },
+      "security.server_path_version_denied": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "detail": "Server file paths are reserved for installation administrators. Upload your file instead."
+        }
+      },
+      "monitoring.summary_after_drift": {
+        "status": "PASS",
+        "seconds": 0.06,
+        "detail": null
+      },
+      "deployments.real_container_v1": {
+        "status": "PASS",
+        "seconds": 18.33,
+        "detail": {
+          "id": "780cf276-2e64-4e9f-b754-dacddfd28567",
+          "port": 8100,
+          "status": "RUNNING"
+        }
+      },
+      "inference.real_predictions_formats_and_feedback": {
+        "status": "PASS",
+        "seconds": 5.81,
+        "detail": {
+          "predictions": [
+            0,
+            1,
+            2
+          ],
+          "formats": 3,
+          "labelled_predictions": 30
+        }
+      },
+      "monitoring.performance_from_real_feedback": {
+        "status": "PASS",
+        "seconds": 0.04,
+        "detail": {
+          "samples": 30,
+          "metrics": {
+            "accuracy": 0.9667,
+            "precision": 0.9697,
+            "recall": 0.9667,
+            "f1": 0.9666
+          }
+        }
+      },
+      "monitoring.measured_latency_and_container_memory": {
+        "status": "PASS",
+        "seconds": 0.04,
+        "detail": {
+          "points": 1,
+          "requests": 5,
+          "memory_mb": 178.86,
+          "p95_ms": 40.648
+        }
+      },
+      "deployments.stop_v1": {
+        "status": "PASS",
+        "seconds": 1.81,
+        "detail": null
+      },
+      "models.promote_v2": {
+        "status": "PASS",
+        "seconds": 0.25,
+        "detail": {
+          "model_name": "qa-solo-144234-da3a-iris-final",
+          "version": 2,
+          "stage": "PRODUCTION",
+          "promoted": true
+        }
+      },
+      "deployments.real_container_v2": {
+        "status": "PASS",
+        "seconds": 13.12,
+        "detail": {
+          "id": "2a9b9f97-186d-47ae-8ce6-d1d6fd614dcc",
+          "port": 8100,
+          "status": "RUNNING"
+        }
+      },
+      "rollback.real_restore_and_prediction": {
+        "status": "PASS",
+        "seconds": 16.11,
+        "detail": {
+          "from_version": 2,
+          "to_version": 1,
+          "endpoint": "http://localhost:8101"
+        }
+      },
+      "validation.invalid_promotion_stage": {
+        "status": "PASS",
+        "seconds": 0.03,
+        "detail": {
+          "detail": "Invalid stage. Must be one of: ['DEVELOPMENT', 'CANDIDATE', 'STAGING', 'PRODUCTION', 'ARCHIVED']"
+        }
+      },
+      "validation.unregistered_deployment": {
+        "status": "PASS",
+        "seconds": 0.05,
+        "detail": {
+          "detail": "Model version qa-solo-144234-da3a-missing v1 is not registered."
+        }
+      },
+      "regression.real_training_and_registration": {
+        "status": "PASS",
+        "seconds": 0.0,
+        "detail": {
+          "run_id": "0ebbf2842690433e8b85605b21d58923",
+          "metrics": {
+            "rmse": 53.446111997699646,
+            "mae": 42.996932141596524,
+            "r2_score": 0.46085219464119265
+          },
+          "dataset_rows": 442,
+          "holdout_rows": 89
+        }
+      },
+      "regression.real_deployment_default_task": {
+        "status": "PASS",
+        "seconds": 16.27,
+        "detail": {
+          "id": "4a4e8aea-42e3-4b76-b7ce-8ac651903a66",
+          "status": "RUNNING"
+        }
+      },
+      "regression.predictions_feedback_and_real_rmse": {
+        "status": "PASS",
+        "seconds": 2.25,
+        "detail": {
+          "samples": 20,
+          "task": "regression",
+          "metrics": {
+            "mae": 47.2044,
+            "rmse": 57.3946,
+            "r2": 0.5095
+          }
+        }
+      },
+      "regression.invalid_feedback_rolls_back_then_recovers": {
+        "status": "PASS",
+        "seconds": 0.2,
+        "detail": {
+          "invalid_label_status": 422,
+          "valid_after_rejection": true,
+          "samples": 21
+        }
+      },
+      "regression.stop_qa_container": {
+        "status": "PASS",
+        "seconds": 1.66,
+        "detail": null
+      },
+      "validation.feedback_rejects_invalid_0": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "error": "Validation error",
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "prediction_id"
+              ],
+              "msg": "Field required"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "ground_truth"
+              ],
+              "msg": "Field required"
+            }
+          ]
+        }
+      },
+      "validation.feedback_rejects_invalid_1": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "error": "Validation error",
+          "detail": [
+            {
+              "type": "int_type",
+              "loc": [
+                "body",
+                "ground_truth",
+                "int"
+              ],
+              "msg": "Input should be a valid integer"
+            },
+            {
+              "type": "float_type",
+              "loc": [
+                "body",
+                "ground_truth",
+                "float"
+              ],
+              "msg": "Input should be a valid number"
+            },
+            {
+              "type": "string_type",
+              "loc": [
+                "body",
+                "ground_truth",
+                "str"
+              ],
+              "msg": "Input should be a valid string"
+            },
+            {
+              "type": "bool_type",
+              "loc": [
+                "body",
+                "ground_truth",
+                "bool"
+              ],
+              "msg": "Input should be a valid boolean"
+            }
+          ]
+        }
+      },
+      "validation.feedback_rejects_invalid_2": {
+        "status": "PASS",
+        "seconds": 0.03,
+        "detail": {
+          "error": "Validation error",
+          "detail": [
+            {
+              "type": "greater_than_equal",
+              "loc": [
+                "body",
+                "latency_ms"
+              ],
+              "msg": "Input should be greater than or equal to 0"
+            }
+          ]
+        }
+      },
+      "security.validation_does_not_echo_credentials": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "status": 422,
+          "input_omitted": true
+        }
+      },
+      "datasets.diabetes_uploaded_and_quality": {
+        "status": "PASS",
+        "seconds": 2.69,
+        "detail": {
+          "rows": 442,
+          "score": 100.0
+        }
+      },
+      "models.compare_real_versions": {
+        "status": "PASS",
+        "seconds": 0.03,
+        "detail": {
+          "model_name": "qa-solo-144234-da3a-iris-final",
+          "v1": 1,
+          "v2": 2,
+          "v1_stage": "PRODUCTION",
+          "v2_stage": "ARCHIVED",
+          "v1_metrics": {
+            "accuracy": 0.9666666666666667,
+            "loss": 0.2794388447842089,
+            "f1_score": 0.9665831244778613,
+            "precision": 0.9696969696969696,
+            "recall": 0.9666666666666667,
+            "size_mb": 0.002796
+          },
+          "v2_metrics": {
+            "loss": 0.1589107420692463,
+            "accuracy": 0.9666666666666667,
+            "f1_score": 0.9665831244778613,
+            "precision": 0.9696969696969696,
+            "recall": 0.9666666666666667,
+            "size_mb": 0.002796
+          }
+        }
+      },
+      "experiments.artifact_download_real": {
+        "status": "PASS",
+        "seconds": 0.09,
+        "detail": {
+          "bytes": 1060
+        }
+      },
+      "security.user_admin_denied__admin_workspaces_unassigned": {
+        "status": "PASS",
+        "seconds": 0.01,
+        "detail": {
+          "detail": "Insufficient permissions. Required role: ADMIN, your role: USER"
+        }
+      },
+      "security.user_admin_denied__datasets_dvc_status": {
+        "status": "PASS",
+        "seconds": 0.01,
+        "detail": {
+          "detail": "Insufficient permissions. Required role: ADMIN, your role: USER"
+        }
+      },
+      "security.user_bucket_creation_denied": {
+        "status": "PASS",
+        "seconds": 0.01,
+        "detail": {
+          "detail": "Insufficient permissions. Required role: ADMIN, your role: USER"
+        }
+      },
+      "security.invalid_notification_url_rejected": {
+        "status": "PASS",
+        "seconds": 0.01,
+        "detail": {
+          "error": "Validation error",
+          "detail": [
+            {
+              "type": "url_parsing",
+              "loc": [
+                "body",
+                "url"
+              ],
+              "msg": "Input should be a valid URL, relative URL without a base"
+            }
+          ]
+        }
+      },
+      "security.main_direct_container_protected": {
+        "status": "PASS",
+        "seconds": 0.07,
+        "detail": {
+          "/metadata": 401,
+          "/telemetry": 401,
+          "/predict": 401
+        }
+      },
+      "cli.real_login_inventory_logout": {
+        "status": "PASS",
+        "seconds": 4.19,
+        "detail": {
+          "commands": [
+            "whoami",
+            "status",
+            "data list",
+            "experiment list",
+            "model list",
+            "deployment list",
+            "alert list"
+          ],
+          "count": 9
+        }
+      },
+      "rollback.real_automatic_approval_violation_restore_cooldown": {
+        "status": "PASS",
+        "seconds": 39.62,
+        "detail": {
+          "approval": "PENDING_APPROVAL",
+          "consecutive_violations": 2,
+          "execution": "ROLLBACK_EXECUTED",
+          "cooldown": "COOLDOWN",
+          "restored_version": 1
+        }
+      },
+      "regression.preserved_running_demo_with_feedback": {
+        "status": "PASS",
+        "seconds": 14.91,
+        "detail": {
+          "deployment_id": "57d1d15e-9583-4bb4-9cd7-814af033851d",
+          "samples": 20,
+          "metrics": {
+            "mae": 47.2044,
+            "rmse": 57.3946,
+            "r2": 0.5095
+          }
+        }
+      },
+      "overview.final_inventory": {
+        "status": "PASS",
+        "seconds": 0.33,
+        "detail": {
+          "projects_count": 1,
+          "models_count": 2,
+          "datasets_count": 5,
+          "experiments_count": 3,
+          "active_deployments": 2,
+          "alerts_count": 0,
+          "stages": {
+            "production": 1,
+            "candidate": 0,
+            "staging": 0,
+            "development": 1,
+            "archived": 1
+          },
+          "funnel": [
+            {
+              "name": "Datasets ingested",
+              "value": 5
+            },
+            {
+              "name": "Experiments run",
+              "value": 3
+            },
+            {
+              "name": "Models registered",
+              "value": 2
+            },
+            {
+              "name": "Candidates & Staged",
+              "value": 0
+            },
+            {
+              "name": "In production",
+              "value": 1
+            }
+          ],
+          "benchmarks": [
+            {
+              "model": "qa-solo-144234-da3a-regression v1",
+              "full_name": "qa-solo-144234-da3a-regression (v1)",
+              "stage": "DEVELOPMENT",
+              "auc": null,
+              "f1": null,
+              "accuracy": null,
+              "has_metrics": false
+            },
+            {
+              "model": "qa-solo-144234-da3a-iris-final v1",
+              "full_name": "qa-solo-144234-da3a-iris-final (v1)",
+              "stage": "PRODUCTION",
+              "auc": null,
+              "f1": 0.9665831244778613,
+              "accuracy": 0.9666666666666667,
+              "has_metrics": true
+            }
+          ],
+          "latency_telemetry": [
+            {
+              "time": "14:43",
+              "p50": 5.396,
+              "p95": 7.816,
+              "p99": null,
+              "reqs": 29
+            },
+            {
+              "time": "14:44",
+              "p50": 48.973,
+              "p95": 48.973,
+              "p99": null,
+              "reqs": 1
+            },
+            {
+              "time": "14:47",
+              "p50": 11.055,
+              "p95": 48.973,
+              "p99": null,
+              "reqs": 4
+            },
+            {
+              "time": "14:47",
+              "p50": 5.712,
+              "p95": 16.553,
+              "p99": null,
+              "reqs": 25
+            },
+            {
+              "time": "14:49",
+              "p50": 6.425,
+              "p95": 43.249,
+              "p99": null,
+              "reqs": 12
+            },
+            {
+              "time": "14:49",
+              "p50": 5.909,
+              "p95": 40.648,
+              "p99": null,
+              "reqs": 5
+            },
+            {
+              "time": "14:50",
+              "p50": 5.409,
+              "p95": 9.209,
+              "p99": null,
+              "reqs": 25
+            }
+          ],
+          "drift_trajectory": [
+            {
+              "id": "c35f16bc-ec37-4fda-bcd1-d13bdcfa5a1a",
+              "date": "Dec 01, 14:43 UTC",
+              "model_name": "qa-solo-144234-da3a-iris-final",
+              "drift_share": 0.0,
+              "drift_status": "LOW"
+            },
+            {
+              "id": "42c85d92-fe68-4e8e-8196-50ec9c3aa37c",
+              "date": "Dec 01, 14:43 UTC",
+              "model_name": "qa-solo-144234-da3a-iris-final",
+              "drift_share": 0.4,
+              "drift_status": "HIGH"
+            }
+          ],
+          "system_healthy": true,
+          "infrastructure": {
+            "cpu": 38.5,
+            "memory": 51.5,
+            "storage": 89.1
+          },
+          "time_range": "all",
+          "timestamp": "2026-12-01T14:50:14.099386+00:00"
+        }
+      },
+      "models.regression_signature_and_production_promotion": {
+        "status": "PASS",
+        "seconds": 0.96,
+        "detail": {
+          "artifact_available": true,
+          "signature_available": true,
+          "stage": "PRODUCTION"
+        }
+      },
+      "alerts.preserved_open_incident_from_measured_drift": {
+        "status": "PASS",
+        "seconds": 0.48,
+        "detail": {
+          "status": "OPEN",
+          "metric": "drift_share",
+          "measured_share": 0.4,
+          "rule_disabled_after_demo": true
+        }
+      },
+      "datasets.distinct_versions_and_repeat_upload_fingerprints": {
+        "status": "PASS",
+        "seconds": 0.14,
+        "detail": {
+          "versions": 3,
+          "distinct_hashes": 2,
+          "rows": 150,
+          "behavior": "Every upload creates an immutable version; identical content shares a SHA-256, without automatic deduplication."
+        }
+      }
+    },
+    "secondary_checks": {
+      "auth.public_registration": {
+        "status": "PASS",
+        "seconds": 0.73,
+        "detail": {
+          "token_type": "bearer",
+          "expires_in": 3600
+        }
+      },
+      "security.invalid_login_denied": {
+        "status": "PASS",
+        "seconds": 0.6,
+        "detail": {
+          "detail": "Incorrect username or password"
+        }
+      },
+      "security.invalid_refresh_denied": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "detail": "Invalid or expired refresh token"
+        }
+      },
+      "security.profile_role_injection_denied": {
+        "status": "PASS",
+        "seconds": 0.02,
+        "detail": {
+          "error": "Validation error",
+          "detail": [
+            {
+              "type": "extra_forbidden",
+              "loc": [
+                "body",
+                "role"
+              ],
+              "msg": "Extra inputs are not permitted"
+            }
+          ]
+        }
+      },
+      "auth.refresh_real_token": {
+        "status": "PASS",
+        "seconds": 0.77,
+        "detail": null
+      },
+      "security.anonymous_profile_denied": {
+        "status": "PASS",
+        "seconds": 0.15,
+        "detail": null
+      },
+      "security.qa_password_change_login_restore": {
+        "status": "PASS",
+        "seconds": 5.85,
+        "detail": {
+          "changed_and_restored": true
+        }
+      }
+    },
+    "isolation_checks": {
+      "empty_private_projects": "PASS",
+      "empty_private_datasets": "PASS",
+      "empty_private_models": "PASS",
+      "empty_private_deployments": "PASS",
+      "empty_private_experiments": "PASS",
+      "foreign_GET_/projects/970b8b77-30d6-4dfd-adee-96b0b880450e": "PASS",
+      "foreign_GET_/datasets/9f41fa95-8d60-4e2f-959d-e8a11ab89e21": "PASS",
+      "foreign_GET_/datasets/9f41fa95-8d60-4e2f-959d-e8a11ab89e21/versions": "PASS",
+      "foreign_POST_/datasets/9f41fa95-8d60-4e2f-959d-e8a11ab89e21/validate": "PASS",
+      "foreign_DELETE_/datasets/9f41fa95-8d60-4e2f-959d-e8a11ab89e21": "PASS",
+      "foreign_GET_/models/qa-solo-144234-da3a-iris-final/versions": "PASS",
+      "foreign_GET_/models/qa-solo-144234-da3a-iris-final/versions/1/lineage": "PASS",
+      "foreign_POST_/models/qa-solo-144234-da3a-iris-final/versions/1/promote": "PASS",
+      "foreign_POST_/models/register": "PASS",
+      "foreign_GET_/deployments/1b4f5d32-687b-4b7c-b94e-0ca62270dab3": "PASS",
+      "foreign_POST_/deployments/1b4f5d32-687b-4b7c-b94e-0ca62270dab3/stop": "PASS",
+      "foreign_GET_/deployments/1b4f5d32-687b-4b7c-b94e-0ca62270dab3/metadata": "PASS",
+      "foreign_POST_/deployments/1b4f5d32-687b-4b7c-b94e-0ca62270dab3/predict": "PASS",
+      "foreign_GET_/experiments/25/runs": "PASS",
+      "foreign_GET_/experiments/25/runs/e5c21fa679164045b6a7356ff21158db/artifacts": "PASS",
+      "foreign_GET_/experiments/25/runs/e5c21fa679164045b6a7356ff21158db/artifacts/download?path=model": "PASS",
+      "foreign_DELETE_/experiments/25": "PASS",
+      "own_uploaded_dataset_quality": "PASS",
+      "same_display_name_different_remote_ids": "PASS",
+      "same_display_name_no_cross_access": "PASS",
+      "cannot_register_another_users_run": "PASS",
+      "cannot_append_version_to_foreign_model": "PASS",
+      "private_internal_tokens_not_serialized": "PASS",
+      "direct_container_metadata_denied": "PASS",
+      "direct_container_telemetry_denied": "PASS",
+      "direct_container_predict_denied": "PASS",
+      "owner_authenticated_metadata": "PASS",
+      "owner_authenticated_prediction": "PASS",
+      "a_cannot_read_b_/datasets/76a0657f-6442-4845-8885-5cbe2e97071f": "PASS",
+      "a_cannot_read_b_/models/qa-private-03800a3094-iris/versions": "PASS",
+      "a_cannot_read_b_/deployments/3df5190d-da63-4002-9588-6bcf03372209/metadata": "PASS",
+      "a_cannot_stop_b": "PASS",
+      "b_still_running_after_foreign_stop_attempt": "PASS",
+      "b_dashboard_private_inventory": "PASS",
+      "admin_accounts_retained": "NOT_TESTED_ADMIN_CREDENTIALS_UNAVAILABLE",
+      "normal_user_administration_denied": "PASS",
+      "stop_only_own_qa_deployment": "PASS"
+    },
+    "notifications": {
+      "WEBHOOK": {
+        "status": "PASS",
+        "delivered": true,
+        "persisted": true,
+        "destination": "local HTTP test receiver; external provider not tested"
+      },
+      "SLACK": {
+        "status": "PASS",
+        "delivered": true,
+        "persisted": true,
+        "destination": "local HTTP test receiver; external provider not tested"
+      },
+      "DISCORD": {
+        "status": "PASS",
+        "delivered": true,
+        "persisted": true,
+        "destination": "local HTTP test receiver; external provider not tested"
+      },
+      "payloads": {
+        "status": "PASS",
+        "received": 3,
+        "formats": [
+          "generic JSON",
+          "Slack attachments",
+          "Discord embeds"
+        ]
+      },
+      "cleanup_4b2e9500-9381-48a5-b600-ce210cbaab5d": {
+        "status": "PASS"
+      },
+      "cleanup_41aba3f3-7889-4334-9ae6-cf2ad2ad6eb1": {
+        "status": "PASS"
+      },
+      "cleanup_6aabc308-9e3a-4004-850d-563e03ef329a": {
+        "status": "PASS"
+      }
+    },
+    "minio": {
+      "status": "PASS",
+      "verified_dataset_versions": 7,
+      "dataset_objects": 7,
+      "dataset_bytes": 124180,
+      "evaluation_objects": 10
+    },
+    "restart": {
+      "catalogs_after_api_restart": {
+        "status": "PASS",
+        "counts": {
+          "projects": 1,
+          "datasets": 5,
+          "models": 3,
+          "deployments": 8,
+          "experiments": 3
+        }
+      },
+      "iris_after_api_restart": {
+        "status": "PASS",
+        "predictions": [
+          0
+        ]
+      },
+      "regression_after_api_restart": {
+        "status": "PASS",
+        "predictions": [
+          143.8644810291661
+        ]
+      },
+      "anonymous_catalogs_denied": {
+        "status": "PASS",
+        "endpoints": 9
+      },
+      "dashboard_api_proxy": {
+        "status": "PASS"
+      },
+      "dashboard_html_delivery": {
+        "status": "PASS",
+        "scope": "HTTP delivery only; browser rendering not verified"
+      },
+      "original_account_preserved": {
+        "status": "PASS"
+      },
+      "final_inventory": {
+        "projects_count": 1,
+        "models_count": 2,
+        "datasets_count": 5,
+        "experiments_count": 3,
+        "active_deployments": 2,
+        "alerts_count": 0,
+        "stages": {
+          "production": 1,
+          "candidate": 0,
+          "staging": 0,
+          "development": 1,
+          "archived": 1
+        },
+        "funnel": [
+          {
+            "name": "Datasets ingested",
+            "value": 5
+          },
+          {
+            "name": "Experiments run",
+            "value": 3
+          },
+          {
+            "name": "Models registered",
+            "value": 2
+          },
+          {
+            "name": "Candidates & Staged",
+            "value": 0
+          },
+          {
+            "name": "In production",
+            "value": 1
+          }
+        ],
+        "benchmarks": [
+          {
+            "model": "qa-solo-144234-da3a-regression v1",
+            "full_name": "qa-solo-144234-da3a-regression (v1)",
+            "stage": "DEVELOPMENT",
+            "auc": null,
+            "f1": null,
+            "accuracy": null,
+            "has_metrics": false
+          },
+          {
+            "model": "qa-solo-144234-da3a-iris-final v1",
+            "full_name": "qa-solo-144234-da3a-iris-final (v1)",
+            "stage": "PRODUCTION",
+            "auc": null,
+            "f1": 0.9665831244778613,
+            "accuracy": 0.9666666666666667,
+            "has_metrics": true
+          }
+        ],
+        "latency_telemetry": [
+          {
+            "time": "14:43",
+            "p50": 5.396,
+            "p95": 7.816,
+            "p99": null,
+            "reqs": 29
+          },
+          {
+            "time": "14:44",
+            "p50": 48.973,
+            "p95": 48.973,
+            "p99": null,
+            "reqs": 1
+          },
+          {
+            "time": "14:47",
+            "p50": 11.055,
+            "p95": 48.973,
+            "p99": null,
+            "reqs": 4
+          },
+          {
+            "time": "14:47",
+            "p50": 5.712,
+            "p95": 16.553,
+            "p99": null,
+            "reqs": 25
+          },
+          {
+            "time": "14:49",
+            "p50": 6.425,
+            "p95": 43.249,
+            "p99": null,
+            "reqs": 12
+          },
+          {
+            "time": "14:49",
+            "p50": 5.909,
+            "p95": 40.648,
+            "p99": null,
+            "reqs": 5
+          },
+          {
+            "time": "14:50",
+            "p50": 5.409,
+            "p95": 9.209,
+            "p99": null,
+            "reqs": 25
+          },
+          {
+            "time": "14:50",
+            "p50": 35.577,
+            "p95": 35.577,
+            "p99": null,
+            "reqs": 1
+          }
+        ],
+        "drift_trajectory": [
+          {
+            "id": "c35f16bc-ec37-4fda-bcd1-d13bdcfa5a1a",
+            "date": "Dec 01, 14:43 UTC",
+            "model_name": "qa-solo-144234-da3a-iris-final",
+            "drift_share": 0.0,
+            "drift_status": "LOW"
+          },
+          {
+            "id": "42c85d92-fe68-4e8e-8196-50ec9c3aa37c",
+            "date": "Dec 01, 14:43 UTC",
+            "model_name": "qa-solo-144234-da3a-iris-final",
+            "drift_share": 0.4,
+            "drift_status": "HIGH"
+          }
+        ],
+        "system_healthy": true,
+        "infrastructure": {
+          "cpu": 10.3,
+          "memory": 47.8,
+          "storage": 89.0
+        },
+        "time_range": "all",
+        "timestamp": "2026-12-01T14:53:41.945436+00:00"
+      }
+    }
+  }
+}

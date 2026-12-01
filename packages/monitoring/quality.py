@@ -41,10 +41,12 @@ class DataQualityEngine:
         if _POLARS_AVAILABLE:
             if path.suffix.lower() in (".parquet", ".pq"):
                 df = pl.read_parquet(path)
-            elif path.suffix.lower() in (".json", ".jsonl"):
+            elif path.suffix.lower() == ".json":
                 df = pl.read_json(path)
+            elif path.suffix.lower() == ".jsonl":
+                df = pl.read_ndjson(path)
             else:
-                df = pl.read_csv(path, ignore_errors=True, raise_if_empty=False)
+                df = pl.read_csv(path, separator="\t" if path.suffix.lower() == ".tsv" else ",", ignore_errors=True, raise_if_empty=False)
 
             total_rows = len(df)
             total_cols = len(df.columns)

@@ -142,7 +142,13 @@ class TestCompleteMLLifecycleE2E:
                 port=8106,
                 status=DeploymentStatus.RUNNING,
             )
-            v1_model = ModelVersion(id="mv-1", model_id="m-1", version=1, stage=ModelStage.ARCHIVED)
+            v1_model = ModelVersion(
+                id="mv-1",
+                model_id="m-1",
+                version=1,
+                stage=ModelStage.ARCHIVED,
+                mlflow_model_uri="runs:/e2e-run-v1/model",
+            )
 
             mock_get_dep.return_value = current_dep
             mock_get_ver.return_value = v1_model

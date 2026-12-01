@@ -80,3 +80,13 @@ class ModelVersion(Base, UUIDMixin, TimestampMixin):
 
     # Relationships
     model: Mapped["RegisteredModel"] = relationship("RegisteredModel", back_populates="versions")
+
+
+class ModelValidationReport(Base, UUIDMixin, TimestampMixin):
+    """Persisted runtime checks; validation never changes a model's stage."""
+
+    __tablename__ = "model_validation_reports"
+
+    version_id: Mapped[str] = mapped_column(String(36), ForeignKey("model_versions.id", ondelete="CASCADE"), nullable=False, index=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    report: Mapped[dict] = mapped_column(JSON, nullable=False)

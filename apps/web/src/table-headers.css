@@ -1,0 +1,30 @@
+/* Shared neutral table headers, matching the Parameters card palette. */
+:root {
+  --ui-table-header-background:#f5f7f9;
+  --ui-table-header-text:#111a2d;
+  --ui-table-header-border:#eceff2;
+}
+html[data-theme="dark"] {
+  --ui-table-header-background:var(--ui-raised);
+  --ui-table-header-text:var(--ui-text);
+  --ui-table-header-border:var(--ui-border);
+}
+#root table > thead > tr > th {
+  height:34px;
+  padding:7px 8px;
+  background:var(--ui-table-header-background);
+  color:var(--ui-table-header-text);
+  border-bottom:1px solid var(--ui-table-header-border);
+  border-radius:0;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:11px;
+  font-weight:750;
+  line-height:1.35;
+  letter-spacing:normal;
+  text-transform:none;
+  vertical-align:middle;
+}
+#root table > thead > tr > th > button {
+  font:inherit;
+  color:inherit;
+}

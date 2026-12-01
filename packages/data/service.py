@@ -1,5 +1,6 @@
 """Dataset service — business logic for dataset registry, versioning, and MinIO storage."""
 
+import asyncio
 import logging
 import tempfile
 from pathlib import Path
@@ -13,6 +14,7 @@ from packages.core.models.dataset import (
     DatasetFormat,
     DatasetVersion,
 )
+from packages.core.models.model_registry import ModelVersion, RegisteredModel
 from packages.core.storage.client import StorageClient, get_storage_client
 from packages.core.storage.layout import dataset_version_key, resource_prefix
 from packages.data.parser import TabularDataParser
@@ -30,6 +32,62 @@ class DatasetService:
     ) -> None:
         self.session = session
         self.storage = storage_client or get_storage_client()
+
+    async def downstream_models(self, datasets: list[Dataset]) -> dict[str, list[str] | None]:
+        """Resolve recorded training lineage across every version in this workspace."""
+        result: dict[str, list[str] | None] = {dataset.id: [] for dataset in datasets}
+        if not datasets:
+            return result
+        hashes = (await self.session.execute(select(
+            DatasetVersion.dataset_id, DatasetVersion.hash_sha256,
+        ).where(DatasetVersion.dataset_id.in_(result)))).all()
+        if not hashes:
+            return result
+        by_hash: dict[str, set[str]] = {}
+        by_id = {dataset.id: dataset for dataset in datasets}
+        for identifier, checksum in hashes:
+            by_hash.setdefault(checksum, set()).add(identifier)
+        project_ids = {dataset.project_id for dataset in datasets}
+        versions = (await self.session.execute(select(
+            RegisteredModel.name, RegisteredModel.project_id, ModelVersion.mlflow_run_id,
+        ).join(ModelVersion, ModelVersion.model_id == RegisteredModel.id))).all()
+        versions = [(name, project, run) for name, project, run in versions if project in project_ids and run]
+        if not versions:
+            return result
+
+        def read_tags():
+            from packages.tracking.mlflow_client import MLiteMLflowManager
+
+            client = MLiteMLflowManager().client
+            tags, failed = {}, set()
+            for _, _, run in versions:
+                if run in tags or run in failed:
+                    continue
+                try:
+                    tags[run] = dict(client.get_run(run).data.tags)
+                except Exception:
+                    failed.add(run)
+            return tags, failed
+
+        try:
+            tags, failed = await asyncio.to_thread(read_tags)
+        except Exception:
+            return {identifier: None for identifier in result}
+        linked: dict[str, set[str]] = {identifier: set() for identifier in result}
+        unavailable = set()
+        for name, project, run in versions:
+            if run in failed:
+                unavailable.update(dataset.id for dataset in datasets if dataset.project_id == project)
+                continue
+            metadata = tags[run]
+            matches = set(by_hash.get(metadata.get("mlite.dataset.sha256"), ()))
+            explicit = metadata.get("mlite.dataset.id") or metadata.get("mlite.dataset_id")
+            if explicit in by_id:
+                matches.add(explicit)
+            for identifier in matches:
+                if by_id[identifier].project_id == project:
+                    linked[identifier].add(name)
+        return {identifier: None if identifier in unavailable else sorted(names) for identifier, names in linked.items()}
 
     async def dataset_name_exists(self, name: str, project_id: str | None) -> bool:
         """Check for a name in the same workspace or among unassigned datasets."""

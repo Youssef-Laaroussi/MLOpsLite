@@ -1,3 +1,6 @@
+import { resourceLabel } from "../utils/resourceNames";
+import { ResourceName } from "../components/ResourceName";
+import { displayMetrics, metricLabel } from "../utils/metrics";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import {
@@ -79,7 +82,7 @@ function Badge({ label, tone = "neutral", icon: Icon }: { label: string; tone?: 
 function ChartKeyItem({ label, color }: { label: string; color?: string }) {
   return <span>
     {color ? <i className="monitoring-key-line" style={{ color }} aria-hidden="true" /> : <i className="monitoring-key-bars" aria-hidden="true" />}
-    {label}
+    {resourceLabel(label)}
   </span>;
 }
 
@@ -250,20 +253,20 @@ export function MonitoringPage() {
   const measured = performanceSources.flatMap(query => query.data ?? []).filter(item =>
     (!project && !env || (item.deployment_id !== null && scopeIds.has(item.deployment_id))) && dayKeys.has(dayKey(item.created_at)));
   const versionSamples = versions.filter(item => dayKeys.has(dayKey(item.created_at)));
-  const metricOptions = [...new Set([...measured, ...versionSamples].flatMap(item => Object.keys(item.metrics ?? {})))].sort();
+  const metricOptions = [...new Set([...measured, ...versionSamples].flatMap(item => Object.keys(displayMetrics(item.metrics))))].sort();
   const activeMetric = metricOptions.includes(metric) ? metric
     : Object.keys(metricLabels).find(key => metricOptions.includes(key)) ?? metricOptions[0];
-  const measuredMetric = measured.filter(item => activeMetric && Number.isFinite(item.metrics?.[activeMetric]));
+  const measuredMetric = measured.filter(item => activeMetric && Number.isFinite(displayMetrics(item.metrics)[activeMetric]));
   const sampled = measuredMetric.length ? measuredMetric.map(item => ({ ...item, name: item.model_name }))
-    : versionSamples.filter(item => activeMetric && Number.isFinite(item.metrics?.[activeMetric]));
+    : versionSamples.filter(item => activeMetric && Number.isFinite(displayMetrics(item.metrics)[activeMetric]));
   const series = [...new Set(sampled.map(item => item.name))].slice(0, 5);
-  const performanceLabel = activeMetric ? metricLabels[activeMetric] ?? titleCase(activeMetric) : "";
+  const performanceLabel = activeMetric ? metricLabel(activeMetric) : "";
   const performance = period.map<{ date: string; [key: `series${number}`]: number | null }>(day => ({
     date: day.date,
     ...Object.fromEntries(series.map((name, index) => {
       const point = sampled.filter(item => item.name === name && dayKey(item.created_at) === day.key)
         .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
-      return [`series${index}`, point?.metrics?.[activeMetric] ?? null];
+      return [`series${index}`, displayMetrics(point?.metrics)[activeMetric] ?? null];
     })),
   }));
   const performanceValues = performance.flatMap(day => series.flatMap((_, index) => {
@@ -375,12 +378,12 @@ export function MonitoringPage() {
     <div className="monitoring-toolbar" role="group" aria-label="Monitoring filters" aria-busy={refreshing}>
       <label><FolderGit2 size={15} /><b>Project:</b><select aria-label="Project" value={project} onChange={event => {
         setProject(event.target.value); setEnv(""); setModel("");
-      }}><option value="">All Projects</option>{projects.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      }}><option value="">All Projects</option>{projects.data?.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}</select></label>
       <label><Layers size={15} /><b>Environment:</b><select aria-label="Environment" value={env} onChange={event => {
         setEnv(event.target.value); setModel("");
       }}><option value="">All Environments</option>{environments.map(item => <option key={item} value={item}>{titleCase(item)}</option>)}<option value="unassigned">Unassigned</option></select></label>
       <label><Box size={15} /><b>Model:</b><select aria-label="Model" value={model} onChange={event => setModel(event.target.value)}>
-        <option value="">All Models</option>{modelNames.map(name => <option key={name}>{name}</option>)}</select></label>
+        <option value="">All Models</option>{modelNames.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
       <label><CalendarDays size={15} /><b>Time Range:</b><select aria-label="Time Range" value={days} onChange={event => setDays(Number(event.target.value))}>
         {[7, 14, 30, 90].map(value => <option key={value} value={value}>Last {value} days</option>)}</select></label>
       <button className="primary-action" disabled={refreshing} onClick={() => void refresh()}><RefreshCw size={15} aria-hidden="true" />{refreshing ? "Refreshing…" : "Refresh Metrics"}</button>
@@ -420,7 +423,7 @@ export function MonitoringPage() {
 
       <Panel id="monitoring-performance" title="Model Performance Trends" action={<label className="monitoring-metric">
         <span>Metric:</span><select aria-label="Performance metric" value={activeMetric ?? ""} disabled={!metricOptions.length} onChange={event => setMetric(event.target.value)}>
-          {!activeMetric && <option value="">—</option>}{metricOptions.map(key => <option key={key} value={key}>{metricLabels[key] ?? titleCase(key)}</option>)}
+          {!activeMetric && <option value="">—</option>}{metricOptions.map(key => <option key={key} value={key}>{metricLabel(key)}</option>)}
         </select>
       </label>}>
         {series.length ? <>
@@ -434,7 +437,7 @@ export function MonitoringPage() {
                 tickFormatter={value => aucScale ? value.toFixed(2) : axisNumber(value)}
                 label={{ value: performanceLabel, angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
               <Tooltip formatter={(value: number, name: string) => [numeric(value), name]} cursor={chartAxis} />
-              {series.map((name, index) => <Line key={name} dataKey={`series${index}`} name={name} stroke={colors[index]} strokeWidth={2}
+              {series.map((name, index) => <Line key={name} dataKey={`series${index}`} name={resourceLabel(name)} stroke={colors[index]} strokeWidth={2}
                 dot={{ r: 2.5, fill: "#fff" }} connectNulls isAnimationActive={false} />)}
             </ComposedChart>
           </ResponsiveContainer></div>
@@ -494,7 +497,7 @@ export function MonitoringPage() {
 
       <Panel id="monitoring-freshness" title="Data Freshness & Validation" action={freshnessDataset && <label className="monitoring-metric">
         <span>Dataset</span><select aria-label="Freshness dataset" value={freshnessDataset.id} onChange={event => setFreshnessDatasetId(event.target.value)}>
-          {dataScope.map(dataset => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}
+          {dataScope.map(dataset => <option key={dataset.id} value={dataset.id}>{resourceLabel(dataset.name)}</option>)}
         </select>
       </label>}>
         <div className="monitoring-freshness">
@@ -515,7 +518,7 @@ export function MonitoringPage() {
           </div>
           <Table headings={["Dataset", "Quality Score"]}>
             {quality && qualityDataset && dayKeys.has(dayKey(quality.created_at))
-              ? <tr><td>{qualityDataset.name}</td><td><Badge label={`${quality.score.toFixed(2)}%`} tone={quality.status === "PASS" ? "good" : quality.status === "FAIL" ? "danger" : "warning"} /></td></tr>
+              ? <tr><td><ResourceName name={qualityDataset.name} /></td><td><Badge label={`${quality.score.toFixed(2)}%`} tone={quality.status === "PASS" ? "good" : quality.status === "FAIL" ? "danger" : "warning"} /></td></tr>
               : <tr><td colSpan={2} className="monitoring-validation-empty">{summary.isError ? "Validation unavailable." : summary.isPending ? "Loading validation…" : "No validation report available in this period."}</td></tr>}
           </Table>
         </div>
@@ -542,7 +545,7 @@ export function MonitoringPage() {
             const metric = ruleMetrics[rule.metric];
             const Icon = metric?.Icon ?? AlertTriangle;
             return <tr key={rule.id}>
-              <td><span className="monitoring-inline"><Icon size={15} aria-hidden="true" />{rule.name}</span></td>
+              <td><span className="monitoring-inline"><Icon size={15} aria-hidden="true" /><ResourceName name={rule.name} /></span></td>
               <td>{metric?.label ?? titleCase(rule.metric)}</td>
               <td>{rule.operator} {metric?.format(rule.threshold) ?? numeric(rule.threshold)}</td>
               <td><Badge label={rule.enabled ? "Active" : "Disabled"} tone={rule.enabled ? "good" : "neutral"} /></td>
@@ -570,17 +573,17 @@ export function MonitoringPage() {
         {latest.length ? <Table headings={["Model", "Stage", "Current Metric", "Drift Score (PSI)", "Status", "Last Evaluated"]}>
           {latest.slice(0, 5).map(item => {
             const points = indexedReports.find(entry => entry.model_name === item.name && dayKeys.has(dayKey(entry.created_at)));
-            const availableMetrics = Object.entries(item.metrics ?? {}).filter(([, value]) => Number.isFinite(value));
-            const preferredMetric = Object.keys(metricLabels).find(key => Number.isFinite(item.metrics?.[key]));
+            const availableMetrics = Object.entries(displayMetrics(item.metrics)).filter(([, value]) => Number.isFinite(value));
+            const preferredMetric = Object.keys(metricLabels).find(key => Number.isFinite(displayMetrics(item.metrics)[key]));
             const currentMetric = availableMetrics.find(([key]) => key === preferredMetric) ?? availableMetrics[0];
             const itemDeployments = running.filter(deployment => deployment.model_name === item.name);
             const states = itemDeployments.map(deployment => probes[deployment.id] ?? "Unknown");
             const status = item.stage === "ARCHIVED" && !states.length ? "Inactive"
               : states.includes("Unhealthy") ? "Unhealthy" : states.includes("Degraded") ? "Degraded"
               : states.length && states.every(state => state === "Healthy") ? "Healthy" : "Unknown";
-            return <tr key={item.name}><td><span className="monitoring-inline"><Box size={17} aria-hidden="true" />{item.name}</span></td>
+            return <tr key={item.name}><td><span className="monitoring-inline"><Box size={17} aria-hidden="true" /><ResourceName name={item.name} /></span></td>
               <td><Badge label={titleCase(item.stage)} tone={item.stage === "PRODUCTION" ? "good" : "neutral"} /></td>
-              <td>{currentMetric ? `${metricLabels[currentMetric[0]] ?? titleCase(currentMetric[0])}: ${numeric(currentMetric[1])}` : "—"}</td>
+              <td>{currentMetric ? `${metricLabel(currentMetric[0])}: ${numeric(currentMetric[1])}` : "—"}</td>
               <td><span title="Model-level PSI is unavailable" aria-label="PSI unavailable">—</span></td>
               <td><Badge label={status} tone={status === "Healthy" ? "good" : status === "Degraded" ? "warning" : status === "Unhealthy" ? "danger" : "neutral"}
                 icon={status === "Degraded" ? AlertTriangle : status === "Unhealthy" ? AlertCircle : undefined} /></td>
@@ -604,9 +607,9 @@ export function MonitoringPage() {
     {showEvaluation && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog" role="dialog" aria-modal="true" aria-label="Run Drift Evaluation">
       <header><h2>Run Drift Evaluation</h2><button aria-label="Close" disabled={evaluating} onClick={() => setShowEvaluation(false)}><X size={18} /></button></header>
       <form onSubmit={evaluate}>
-        <label>Model<select value={evaluationModel} required onChange={event => setEvaluationModel(event.target.value)}><option value="">Select a model</option>{modelNames.map(name => <option key={name}>{name}</option>)}</select></label>
-        <label>Reference dataset<select value={reference} required onChange={event => setReference(event.target.value)}><option value="">Select a dataset</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} disabled={current === dataset.id}>{dataset.name}</option>)}</select></label>
-        <label>Current dataset<select value={current} required onChange={event => setCurrent(event.target.value)}><option value="">Select a dataset</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} disabled={reference === dataset.id}>{dataset.name}</option>)}</select></label>
+        <label>Model<select value={evaluationModel} required onChange={event => setEvaluationModel(event.target.value)}><option value="">Select a model</option>{modelNames.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
+        <label>Reference dataset<select value={reference} required onChange={event => setReference(event.target.value)}><option value="">Select a dataset</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} disabled={current === dataset.id}>{resourceLabel(dataset.name)}</option>)}</select></label>
+        <label>Current dataset<select value={current} required onChange={event => setCurrent(event.target.value)}><option value="">Select a dataset</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} disabled={reference === dataset.id}>{resourceLabel(dataset.name)}</option>)}</select></label>
         {datasets.isError && <p role="alert">Could not load the datasets.</p>}
         {message && <p role="alert">{message}</p>}
         <button className="primary-action" disabled={evaluating || !evaluationModel || !reference || !current}>{evaluating ? "Evaluating…" : "Run Drift Evaluation"}</button>
@@ -614,7 +617,7 @@ export function MonitoringPage() {
     </section></div>}
 
     {report && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog monitoring-report-dialog" role="dialog" aria-modal="true" aria-label="Drift Report">
-      <header><h2>Drift Report · {report.model_name}</h2><button aria-label="Close" onClick={() => setReport(undefined)}><X size={18} /></button></header>
+      <header><h2>Drift Report · {resourceLabel(report.model_name)}</h2><button aria-label="Close" onClick={() => setReport(undefined)}><X size={18} /></button></header>
       <p>{new Date(report.created_at).toLocaleString()} · {(report.drift_share * 100).toFixed(1)}% drift share</p>
       <Table headings={["Feature", "Statistical Test", "Test Value", "Threshold", "Reference Mean", "Current Mean", "Status"]}>
         {Object.entries(features(report)).map(([name, result]) => <tr key={name}><td>{name}</td><td>{result.stat_test ?? result.stattest_name ?? "—"}</td>

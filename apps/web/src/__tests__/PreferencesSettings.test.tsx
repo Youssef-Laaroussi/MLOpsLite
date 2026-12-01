@@ -18,7 +18,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe("Preferences settings", () => {
   it("remembers appearance, real project selection, and switches after remount", async () => {
-    const view = mount(); await screen.findByRole("option", { name: "Personal" });
+    const view = mount(); await screen.findByRole("option", { name: "Personal" }, { timeout: 5000 });
     fireEvent.click(screen.getByRole("button", { name: "Dark" }));
     fireEvent.change(screen.getByLabelText("Default project"), { target: { value: "project-1" } });
     fireEvent.click(screen.getByRole("switch", { name: "Show timestamps in logs" }));

@@ -167,12 +167,15 @@ class ModelRegistryService:
         model_name: str,
         version_number: int,
         target_stage: ModelStage,
+        *, force: bool = False, force_reason: str | None = None,
     ) -> ModelVersion | None:
         """Promote a model version to a new stage.
 
         If promoting to PRODUCTION, automatically demotes the current
         production version to ARCHIVED.
         """
+        if force and (target_stage != ModelStage.PRODUCTION or not force_reason or len(force_reason.strip()) < 8):
+            raise ValueError("Forced Production promotion requires an explicit justification of at least 8 characters.")
         model = await self.get_model_by_name(model_name)
         if model is None:
             return None
@@ -180,6 +183,23 @@ class ModelRegistryService:
         version = await self.get_version(model_name, version_number)
         if version is None:
             return None
+
+        if target_stage == ModelStage.PRODUCTION:
+            from packages.core.models.audit import AuditAction
+            from packages.core.security.audit import AuditService
+            from packages.registry.validation import ModelValidationService, PromotionBlocked
+
+            report = await ModelValidationService(self.session).check(version, force=True)
+            await AuditService(self.session).log(
+                action=AuditAction.MODEL_VALIDATE, resource_type="model", resource_id=version.id,
+                resource_name=f"{model_name}:v{version_number}",
+                user_id=self.session.info.get("workspace_user_id") if isinstance(self.session.info, dict) else None,
+                changes={"version": version_number, "reason": "production_promotion",
+                         "signature_present": report["checks"]["signature_valid"], "validation": report,
+                         "override_requested": force, "override_reason": force_reason.strip() if force_reason else None},
+            )
+            if not report["ready"] and not force:
+                raise PromotionBlocked(report)
 
         # Automatic demotion: only one PRODUCTION version allowed
         if target_stage == ModelStage.PRODUCTION:

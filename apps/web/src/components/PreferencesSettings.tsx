@@ -1,3 +1,4 @@
+import { PREFERENCES_CHANGED } from "../context/ThemeProvider";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Box, Check, ChevronDown, Code2, Cpu, Database, FileText, Folder, Globe, Layers, Monitor, Moon, RefreshCw, Settings, Sun } from "lucide-react";
@@ -63,6 +64,7 @@ export function PreferencesSettings() {
       localStorage.setItem(storageKey, JSON.stringify(next));
       localStorage.setItem("mlite_pref_refresh", next.refresh);
       setPreferences(next); setError(""); setFeedback("Preferences saved in this browser.");
+      window.dispatchEvent(new Event(PREFERENCES_CHANGED));
     } catch { setError("Could not save preferences in this browser. Please try again."); setFeedback(""); }
   }
   function change<K extends keyof Preferences>(field: K, value: Preferences[K]) { save({ ...preferences, [field]: value }); }

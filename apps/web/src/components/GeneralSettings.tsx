@@ -1,3 +1,4 @@
+import { PREFERENCES_CHANGED } from "../context/ThemeProvider";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Building2, Calendar, Cpu, Database, FileText, FlaskConical, Globe, Info, Layers, Lock, Monitor, RefreshCw, Save, Settings, SlidersHorizontal, Clock } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -12,12 +13,26 @@ function readPreferences(key: string): GeneralPreferences {
     return result;
   } catch { return { ...defaults }; }
 }
+function readTheme(key: string): string {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "{}").appearance;
+    return ["light", "dark", "system"].includes(value) ? value : "light";
+  } catch { return "light"; }
+}
 function SectionTitle({ icon, title, description }: { icon: ReactNode; title: string; description: string }) {
   return <header className="general-section-title">{icon}<div><h2>{title}</h2><p>{description}</p></div></header>;
 }
 export function GeneralSettings() {
   const { user } = useAuth();
   const storageKey = `mlite_general_${user?.id ?? "guest"}`;
+  const themeKey = `mlite_preferences_${user?.id ?? "guest"}`;
+  const [appearance, setAppearance] = useState(() => readTheme(themeKey));
+  useEffect(() => {
+    const sync = () => setAppearance(readTheme(themeKey));
+    const storage = (event: StorageEvent) => { if (event.key === themeKey || event.key === null) sync(); };
+    sync(); window.addEventListener(PREFERENCES_CHANGED, sync); window.addEventListener("storage", storage);
+    return () => { window.removeEventListener(PREFERENCES_CHANGED, sync); window.removeEventListener("storage", storage); };
+  }, [themeKey]);
   const [saved, setSaved] = useState(() => readPreferences(storageKey));
   const [draft, setDraft] = useState(saved);
   const [success, setSuccess] = useState("");
@@ -33,6 +48,18 @@ export function GeneralSettings() {
       localStorage.setItem(storageKey, JSON.stringify(next)); setDraft(next); setSaved(next);
       setSuccess("General preferences saved in this browser.");
     } catch { setError("Could not save preferences in this browser. Your changes have been kept."); }
+  }
+  function changeTheme(value: string) {
+    try {
+      let existing: Record<string, unknown> = {};
+      try {
+        const parsed = JSON.parse(localStorage.getItem(themeKey) || "{}");
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) existing = parsed;
+      } catch { /* Recover from malformed saved preferences. */ }
+      localStorage.setItem(themeKey, JSON.stringify({ ...existing, appearance: value }));
+      setAppearance(value); window.dispatchEvent(new Event(PREFERENCES_CHANGED));
+      setError(""); setSuccess("Theme applied and saved in this browser.");
+    } catch { setSuccess(""); setError("Could not save the theme. Please try again."); }
   }
   function discard() { setDraft({ ...saved }); setSuccess(""); setError(""); }
   const timezones = Array.from(new Set(["Africa/Casablanca", "UTC", "Europe/Paris", "America/New_York", "Asia/Dubai", draft.timezone]));
@@ -73,7 +100,7 @@ export function GeneralSettings() {
           <SectionTitle icon={<Globe/>} title="Regional & Display" description="Set your language, theme, and time zone." />
           <div className="general-option-list">
             <label><span><Globe/>Language</span><select disabled><option>English</option></select></label>
-            <label><span><Monitor/>Theme</span><select disabled><option>Light</option></select></label>
+            <label><span><Monitor/>Theme</span><select aria-label="Theme" value={appearance} onChange={event => changeTheme(event.target.value)}><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label>
             <label><span><Clock/>Time zone</span><select value={draft.timezone} onChange={event => change("timezone",event.target.value)}>{timezones.map(zone => <option key={zone}>{zone}</option>)}</select></label>
             <label><span><Calendar/>Date format</span><select value={draft.dateFormat} onChange={event => change("dateFormat",event.target.value)}><option value="medium">Jan 31, 2026</option><option value="day-first">31/01/2026</option><option value="iso">2026-01-31</option></select></label>
             <label><span><span className="general-number-icon">123</span>Number format</span><select value={draft.numberFormat} onChange={event => change("numberFormat",event.target.value)}><option value="en-US">1,234.56</option><option value="fr-FR">1 234,56</option><option value="de-DE">1.234,56</option></select></label>
@@ -88,7 +115,7 @@ export function GeneralSettings() {
         </section>
       </div>
     </div>
-    <div className="general-feedback">{error ? <p className="profile-error" role="alert">{error}</p> : success ? <p className="profile-success" role="status">{success}</p> : <p className="general-scope-note"><Info size={13}/>Editable choices are saved in this browser. They do not change workspace services or defaults in other sections.</p>}</div>
+    <div className="general-feedback">{error ? <p className="profile-error" role="alert">{error}</p> : success ? <p className="profile-success" role="status">{success}</p> : <p className="general-scope-note"><Info size={13}/>Theme applies immediately across the app. Other editable choices are saved with Save Changes.</p>}</div>
     <footer className="general-actions"><button type="button" onClick={discard} disabled={!dirty}>Discard</button><button type="submit" className="general-save" disabled={!dirty || !draft.workspaceName.trim()}><Save size={16}/>Save Changes</button></footer>
   </form>;
 }

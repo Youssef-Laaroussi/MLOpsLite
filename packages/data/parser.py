@@ -37,6 +37,28 @@ class TabularDataParser:
     """Inspects and extracts schema, null counts, and stats from CSV, Parquet, and JSON files."""
 
     @staticmethod
+    def preview(file_path: str | Path, offset: int, limit: int) -> dict[str, Any]:
+        """Read a page of actual stored rows, preserving JSON-compatible values."""
+        import polars as pl
+
+        path = Path(file_path)
+        suffix = path.suffix.lower()
+        if suffix in (".csv", ".tsv"):
+            frame = pl.scan_csv(path, separator="\t" if suffix == ".tsv" else ",").slice(offset, limit).collect()
+        elif suffix in (".parquet", ".pq"):
+            frame = pl.scan_parquet(path).slice(offset, limit).collect()
+        elif suffix == ".json":
+            frame = pl.read_json(path).slice(offset, limit)
+        elif suffix == ".jsonl":
+            frame = pl.scan_ndjson(path).slice(offset, limit).collect()
+        else:
+            raise ValueError("Preview supports CSV, TSV, Parquet, JSON and JSONL files.")
+        return {
+            "columns": [{"name": name, "dtype": str(dtype)} for name, dtype in frame.schema.items()],
+            "rows": json.loads(frame.write_json()),
+        }
+
+    @staticmethod
     def inspect(file_path: str | Path) -> dict[str, Any]:
         """Parse file and return structural metadata and schema summary."""
         path = Path(file_path)

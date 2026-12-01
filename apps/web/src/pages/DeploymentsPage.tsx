@@ -1,3 +1,4 @@
+import { resourceLabel } from "../utils/resourceNames";
 import { useActionFeedback } from "../components/ActionFeedback";
 import { DeploymentDashboard } from "../components/DeploymentDashboard";
 import React, { useEffect, useState } from "react";
@@ -30,6 +31,8 @@ export const DeploymentsPage: React.FC = () => {
   const [modelName, setModelName] = useState(registryModel);
   const [modelVersion, setModelVersion] = useState(Number.isInteger(registryVersion) && registryVersion > 0 ? registryVersion : 1);
   const [port, setPort] = useState<number | undefined>(undefined);
+  const [environment, setEnvironment] = useState("");
+  const [description, setDescription] = useState("");
   const [deployError, setDeployError] = useState<string | null>(null);
 
   // Rollback modal
@@ -62,12 +65,17 @@ export const DeploymentsPage: React.FC = () => {
     setDeploying(true);
     setDeployError(null);
     try {
-      await deployModel(modelName, modelVersion, port);
+      await deployModel(modelName, modelVersion, port, {
+        ...(environment ? { environment } : {}),
+        ...(description.trim() ? { description: description.trim() } : {}),
+      });
       showSuccess("Deployment created.");
       setShowModal(false);
       setModelName("");
       setModelVersion(1);
       setPort(undefined);
+      setEnvironment("");
+      setDescription("");
       await loadDeployments();
     } catch (err: any) {
       setDeployError(err?.response?.data?.detail || err?.message || "Container deployment failed");
@@ -124,7 +132,7 @@ export const DeploymentsPage: React.FC = () => {
       {/* Deploy Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-slate-900/30 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-150">
-          <div className="creation-dialog bg-white border border-slate-200 rounded-md max-w-md w-full p-5 space-y-4 shadow-xl">
+          <div className="creation-dialog bg-white border border-slate-200 rounded-md max-w-md w-full p-5 space-y-4 shadow-xl max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[#3BB48C]"></span>
@@ -185,6 +193,14 @@ export const DeploymentsPage: React.FC = () => {
                   placeholder="Auto (8100-8200)"
                   className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#3BB48C] transition font-sans"
                 />
+              </div>
+              <div>
+                <label htmlFor="deployment-environment" className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">Environment (optional)</label>
+                <select id="deployment-environment" value={environment} onChange={event => setEnvironment(event.target.value)} disabled={deploying} className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900"><option value="">Not set</option><option value="production">Production</option><option value="staging">Staging</option><option value="development">Development</option></select>
+              </div>
+              <div>
+                <label htmlFor="deployment-description" className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">Description (optional)</label>
+                <textarea id="deployment-description" rows={2} maxLength={500} value={description} onChange={event => setDescription(event.target.value)} disabled={deploying} placeholder="Defaults to the registered model description." className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900" />
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
@@ -250,7 +266,8 @@ export const DeploymentsPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  value={rollbackTarget?.model_name ?? ""}
+                  value={resourceLabel(rollbackTarget?.model_name)}
+                  title={rollbackTarget?.model_name}
                   readOnly
                   className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#3BB48C] transition font-sans"
                 />

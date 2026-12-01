@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import math
 import shutil
 import time
 from datetime import UTC, datetime, timedelta
@@ -154,28 +155,33 @@ async def get_system_stats(
 
         # 9. Real benchmarks from ModelVersion
         bm_q = (
-            select(ModelVersion, RegisteredModel.name)
+            select(ModelVersion, RegisteredModel.name, Project.id, Project.name)
             .join(RegisteredModel, ModelVersion.model_id == RegisteredModel.id)
+            .outerjoin(Project, RegisteredModel.project_id == Project.id)
             .where(ModelVersion.stage.in_([ModelStage.PRODUCTION, ModelStage.STAGING, ModelStage.CANDIDATE, ModelStage.DEVELOPMENT]))
         )
         if cutoff:
             bm_q = bm_q.where(ModelVersion.created_at >= cutoff)
-        bm_q = bm_q.order_by(ModelVersion.created_at.desc()).limit(5)
+        bm_q = bm_q.order_by(ModelVersion.created_at.desc())
         bm_res = await db.execute(bm_q)
         benchmarks = []
-        for mv, model_name in bm_res.all():
-            m_dict = mv.metrics or {}
+        for mv, model_name, project_id, project_name in bm_res.all():
+            m_dict = {key: value for key, value in (mv.metrics or {}).items()
+                      if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)}
             auc_val = _score(m_dict, "auc", "roc_auc")
             f1_val = _score(m_dict, "f1", "f1_score")
             accuracy = _score(m_dict, "accuracy")
             benchmarks.append({
                 "model": f"{model_name} v{mv.version}",
                 "full_name": f"{model_name} (v{mv.version})",
+                "project_id": project_id,
+                "project_name": project_name,
                 "stage": mv.stage.value if hasattr(mv.stage, "value") else str(mv.stage),
                 "auc": auc_val,
                 "f1": f1_val,
                 "accuracy": accuracy,
-                "has_metrics": any(score is not None for score in (auc_val, f1_val, accuracy)),
+                "metrics": m_dict,
+                "has_metrics": bool(m_dict),
             })
 
         # 10. Real Latency Telemetry from DeploymentMetric (no fake p99 multiplier)

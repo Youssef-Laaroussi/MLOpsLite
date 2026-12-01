@@ -1,3 +1,6 @@
+import { BiTooltip } from "../components/charts/ChartKit";
+import { resourceLabel } from "../utils/resourceNames";
+import { ResourceName } from "../components/ResourceName";
 import githubMark from "../assets/github-invertocat-black.svg";
 import { ArrowRight, Building2, ChevronDown, ChevronRight, Clock, Code2, Layers, Rocket } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Line as ChartLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -292,7 +295,7 @@ export const ProjectsPage: React.FC = () => {
   }, []);
   const experimentCount = (project: Project) => experiments.filter(item => item.tags?.["mlite.project"] === project.slug).length;
   const distribution = filteredProjects.map(project => ({
-    name: project.name, datasets: project.datasets_count ?? 0, models: project.models_count ?? 0, experiments: experimentCount(project),
+    name: resourceLabel(project.name), datasets: project.datasets_count ?? 0, models: project.models_count ?? 0, experiments: experimentCount(project),
   }));
   const maxResourceTotal = Math.max(1, ...distribution.map(item => item.datasets + item.models + item.experiments));
   const totals = [
@@ -336,7 +339,7 @@ export const ProjectsPage: React.FC = () => {
             <Building2 size={16} aria-hidden="true" />
             <select aria-label="Filter by workspace" value={workspace} onChange={event => setWorkspace(event.target.value)}>
               <option value="">All Workspaces</option>
-              {projects.map(project => <option key={project.id} value={project.slug}>{project.name}</option>)}
+              {projects.map(project => <option key={project.id} value={project.slug}>{resourceLabel(project.name)}</option>)}
             </select>
             <ChevronDown size={15} aria-hidden="true" />
           </div>
@@ -395,7 +398,7 @@ export const ProjectsPage: React.FC = () => {
                   <div className="project-tile-copy">
                     <div className="project-tile-heading">
                       <Box size={19} aria-hidden="true" />
-                      <h2>{project.name}</h2>
+                      <h2><ResourceName name={project.name} /></h2>
                       <span className={archived ? "project-status is-archived" : "project-status"}>
                         {archived ? "Archived" : "Active"}
                       </span>
@@ -438,16 +441,16 @@ export const ProjectsPage: React.FC = () => {
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={monthlyActivity} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
                   <CartesianGrid vertical={false} stroke="#edf0f2" />
-                  <XAxis dataKey="date" minTickGap={16} tick={{ fontSize: 9 }} tickLine={false} />
+                  <XAxis dataKey="date" interval="preserveStartEnd" minTickGap={16} tick={{ fontSize: 9 }} tickLine={false} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 9 }} tickLine={false} />
-                  <Tooltip />
+                  <Tooltip content={<BiTooltip valueFormatter={value => value.toLocaleString("en-US")} />} cursor={{ stroke: "#dce2e9", strokeWidth: 1 }} offset={12} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
                   <Bar dataKey="datasets" name="Dataset Updates" fill="#60c771" />
                   <ChartLine dataKey="experiments" name="New Experiments" stroke="#087d3b" strokeWidth={2} dot={{ r: 2, fill: "white" }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
           </section>
-          <section className="overview-card">
+          <section className="overview-card project-distribution-card">
             <h3>Resource Distribution by Project <Info /></h3>
             <div className="project-legend">
               <span style={{ "--legend-color": "#087d3b" } as React.CSSProperties}>Datasets</span>
@@ -476,7 +479,7 @@ export const ProjectsPage: React.FC = () => {
             <table className="overview-table"><thead><tr><th>Event</th><th>Project</th>{workspaceFeatures.projectCollaboration && <th>Owner</th>}<th>Time</th><th>Status</th></tr></thead><tbody>
               {projectEvents.slice(0, 5).map(({ key, project, label, date, icon: Icon }) => (
                 <tr key={key}><td><span className="project-event"><Icon size={13} />{label}</span></td>
-                  <td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}>{project.name}</Link></td>
+                  <td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}><ResourceName name={project.name} /></Link></td>
                   {workspaceFeatures.projectCollaboration && <td>—</td>}<td title={new Date(date).toLocaleString()}>{projectUpdatedLabel(date).replace(/^Last updated /, "").replace("Updated just now", "Just now")}</td>
                   <td><span className="health-pill">✓ Recorded</span></td>
                 </tr>
@@ -487,7 +490,7 @@ export const ProjectsPage: React.FC = () => {
             <h3>Repository &amp; Integration Health <Info /></h3>
             <table className="overview-table project-integrations"><thead><tr><th>Project</th><th>Git Remote</th><th>DVC Remote</th><th>MLflow</th><th>CI Checks</th></tr></thead><tbody>
               {filteredProjects.map(project => <tr key={project.id}>
-                <td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}>{project.name}</Link></td>
+                <td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}><ResourceName name={project.name} /></Link></td>
                 <td>{project.git_url ? <span className="project-check" title="Git URL configured">✓</span> : "—"}</td>
                 <td title="DVC status unavailable">—</td>
                 <td>{experimentCount(project) > 0 ? <span className="project-check" title="MLflow experiments linked">✓</span> : "—"}</td>
@@ -498,7 +501,7 @@ export const ProjectsPage: React.FC = () => {
           {workspaceFeatures.projectCollaboration && <section className="overview-card" id="project-ownership">
             <h3>Project Ownership &amp; Access <Info /></h3>
             <table className="overview-table"><thead><tr><th>Project</th><th>Owner</th><th>Collaborators</th></tr></thead><tbody>
-              {filteredProjects.map(project => <tr key={project.id}><td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}>{project.name}</Link></td><td>—</td><td>—</td></tr>)}
+              {filteredProjects.map(project => <tr key={project.id}><td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}><ResourceName name={project.name} /></Link></td><td>—</td><td>—</td></tr>)}
             </tbody></table>
             <p className="chart-caption ownership-note">Ownership information is not available.</p>
           </section>}

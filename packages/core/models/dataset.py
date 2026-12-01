@@ -93,3 +93,14 @@ class DatasetVersion(Base, UUIDMixin, TimestampMixin):
 
     # Relationships
     dataset: Mapped["Dataset"] = relationship("Dataset", back_populates="versions")
+
+
+class DatasetFreshnessPolicy(Base, TimestampMixin):
+    """Expected upload cadence; this does not schedule or fetch external data."""
+
+    __tablename__ = "dataset_freshness_policies"
+
+    dataset_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("datasets.id", ondelete="CASCADE"), primary_key=True,
+    )
+    expected_interval_seconds: Mapped[int] = mapped_column(Integer, nullable=False)

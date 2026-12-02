@@ -32,6 +32,8 @@ from packages.core.schemas.monitoring import (
     MonitoringSummaryResponse,
     TelemetryMetricPoint,
 )
+from packages.core.security.dependencies import require_permission
+from packages.core.security.rbac import Permission
 from packages.core.storage.client import get_storage_client
 from packages.monitoring.drift_detector import DataDriftDetector
 
@@ -197,7 +199,7 @@ async def get_monitoring_summary(
 
 @router.post(
     "/drift/check", response_model=DriftEvaluationResponse, status_code=status.HTTP_201_CREATED
-)
+, dependencies=[Depends(require_permission(Permission.MONITORING_CONFIGURE))])
 async def trigger_drift_check(
     payload: DriftCheckRequest,
     db: AsyncSession = Depends(get_db),

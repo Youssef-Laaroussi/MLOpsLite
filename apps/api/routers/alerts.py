@@ -31,6 +31,8 @@ from packages.core.schemas.alert import (
     NotificationChannelResponse,
     RuleEvaluationResponse,
 )
+from packages.core.security.dependencies import require_permission
+from packages.core.security.rbac import Permission
 
 router = APIRouter(prefix="/api/v1/alerts", tags=["Alerts"])
 
@@ -44,7 +46,7 @@ async def _get_engine(session: AsyncSession = Depends(get_db)) -> AlertEngine:
 # ── Alerts CRUD & Actions ──────────────────────────────────────────
 
 
-@router.post("/", response_model=AlertResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=AlertResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
 async def create_alert(
     payload: AlertCreate,
     engine: AlertEngine = Depends(_get_engine),
@@ -148,7 +150,7 @@ async def get_alerts_summary(
     )
 
 
-@router.post("/{alert_id}/acknowledge", response_model=AlertResponse)
+@router.post("/{alert_id}/acknowledge", response_model=AlertResponse, dependencies=[Depends(require_permission(Permission.ALERT_ACKNOWLEDGE))])
 async def acknowledge_alert(
     alert_id: str,
     user: str = Query("operator", description="Acknowledged by operator name"),
@@ -161,7 +163,7 @@ async def acknowledge_alert(
     return alert
 
 
-@router.post("/{alert_id}/resolve", response_model=AlertResponse)
+@router.post("/{alert_id}/resolve", response_model=AlertResponse, dependencies=[Depends(require_permission(Permission.ALERT_ACKNOWLEDGE))])
 async def resolve_alert(
     alert_id: str,
     engine: AlertEngine = Depends(_get_engine),
@@ -185,7 +187,7 @@ async def list_alert_rules(
     return list(result.scalars().all())
 
 
-@router.post("/rules", response_model=AlertRuleResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/rules", response_model=AlertRuleResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
 async def create_alert_rule(
     payload: AlertRuleCreate,
     db: AsyncSession = Depends(get_db),
@@ -206,7 +208,7 @@ async def create_alert_rule(
     return rule
 
 
-@router.patch("/rules/{rule_id}", response_model=AlertRuleResponse)
+@router.patch("/rules/{rule_id}", response_model=AlertRuleResponse, dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
 async def update_alert_rule(
     rule_id: str,
     payload: AlertRuleUpdate,
@@ -223,7 +225,7 @@ async def update_alert_rule(
     return rule
 
 
-@router.delete("/rules/{rule_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/rules/{rule_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
 async def delete_alert_rule(
     rule_id: str,
     db: AsyncSession = Depends(get_db),
@@ -237,7 +239,7 @@ async def delete_alert_rule(
     await db.flush()
 
 
-@router.post("/rules/evaluate", response_model=RuleEvaluationResponse)
+@router.post("/rules/evaluate", response_model=RuleEvaluationResponse, dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
 async def trigger_rule_evaluation(
     db: AsyncSession = Depends(get_db),
     engine: AlertEngine = Depends(_get_engine),
@@ -266,7 +268,7 @@ async def list_notification_channels(
 
 @router.post(
     "/channels", response_model=NotificationChannelResponse, status_code=status.HTTP_201_CREATED
-)
+, dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
 async def create_notification_channel(
     payload: NotificationChannelCreate,
     db: AsyncSession = Depends(get_db),
@@ -284,7 +286,7 @@ async def create_notification_channel(
     return channel
 
 
-@router.delete("/channels/{channel_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/channels/{channel_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
 async def delete_notification_channel(
     channel_id: str,
     db: AsyncSession = Depends(get_db),
@@ -300,7 +302,7 @@ async def delete_notification_channel(
     await db.flush()
 
 
-@router.post("/channels/{channel_id}/test")
+@router.post("/channels/{channel_id}/test", dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
 async def test_notification_channel(
     channel_id: str,
     db: AsyncSession = Depends(get_db),

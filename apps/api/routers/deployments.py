@@ -3,14 +3,13 @@
 CRUD, lifecycle control, and real-time health monitoring for container deployments.
 """
 
-from typing import Any
-from typing import Literal
 import asyncio
 import json
+from typing import Any, Literal
 
 import httpx
-from pydantic import BaseModel, Field, model_validator
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -307,6 +306,7 @@ async def configure_rollout(deployment_id: str, payload: RolloutUpdate, request:
             raise HTTPException(422, "Both versions require registered MLflow signatures.")
         def signatures():
             from mlflow.models import get_model_info
+
             from packages.tracking.mlflow_client import configure_mlflow_environment
             configure_mlflow_environment()
             values = [get_model_info(version.mlflow_model_uri).signature for version in versions]
@@ -372,7 +372,7 @@ async def owned_deployment_readiness(deployment_id: str, service: DeploymentServ
     return await _proxy_inference(deployment_id, service, "ready")
 
 
-@router.post("/{deployment_id}/feedback", status_code=status.HTTP_201_CREATED)
+@router.post("/{deployment_id}/feedback", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(Permission.MONITORING_CONFIGURE))])
 async def ingest_prediction_feedback(
     deployment_id: str,
     payload: DeploymentFeedbackCreate,

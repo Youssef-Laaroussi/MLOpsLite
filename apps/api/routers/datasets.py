@@ -31,7 +31,8 @@ from packages.core.schemas.dataset import (
     DatasetVersionResponse,
 )
 from packages.core.schemas.monitoring import DataQualityReportResponse
-from packages.core.security.dependencies import get_current_user, require_role
+from packages.core.security.dependencies import get_current_user, require_permission, require_role
+from packages.core.security.rbac import Permission
 from packages.core.storage.layout import evaluation_key, resource_prefix
 from packages.data.parser import TabularDataParser
 from packages.data.service import DatasetService
@@ -68,7 +69,7 @@ def _version_response(version: Any, user: User) -> DatasetVersionResponse:
     return response
 
 
-@router.post("/", response_model=DatasetResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/", response_model=DatasetResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(Permission.DATASET_CREATE))])
 async def create_dataset(
     payload: DatasetCreate,
     current_user: User = Depends(get_current_user),
@@ -137,7 +138,7 @@ async def get_freshness_summary(
     return await freshness_summary(db, dataset_id)
 
 
-@router.put("/{dataset_id}/freshness")
+@router.put("/{dataset_id}/freshness", dependencies=[Depends(require_permission(Permission.DATASET_CREATE))])
 async def set_freshness_policy(
     dataset_id: str,
     payload: DatasetFreshnessUpdate,
@@ -166,7 +167,7 @@ async def get_dataset(
     "/{dataset_id}/versions",
     response_model=DatasetVersionResponse,
     status_code=status.HTTP_201_CREATED,
-)
+dependencies=[Depends(require_permission(Permission.DATASET_CREATE))])
 async def create_dataset_version(
     dataset_id: str,
     payload: DatasetVersionCreate,
@@ -265,7 +266,7 @@ async def preview_dataset(
     "/{dataset_id}/validate",
     response_model=DataQualityReportResponse,
     status_code=status.HTTP_201_CREATED,
-)
+dependencies=[Depends(require_permission(Permission.DATASET_CREATE))])
 async def validate_dataset(
     dataset_id: str,
     file_path: str | None = Query(None, description="Optional explicit file path to validate"),
@@ -291,12 +292,14 @@ async def validate_dataset(
     with tempfile.TemporaryDirectory(prefix="mlite-quality-") as directory:
         target_file = file_path
         validated_version = None
+        validated_version_id = None
         if not target_file:
             versions = await service.get_versions(dataset_id)
             if not versions or not versions[0].s3_key:
                 raise HTTPException(status_code=400, detail="No stored dataset version available to validate")
             location = versions[0].s3_key
             validated_version = versions[0].version_num
+            validated_version_id = versions[0].id
             bucket = service.storage.default_bucket
             key = location
             if location.startswith("s3://"):
@@ -312,6 +315,7 @@ async def validate_dataset(
             max_null_pct=max_null_pct,
             max_dup_pct=max_dup_pct,
         )
+        eval_result["dataset_version_id"] = validated_version_id
 
     report = DataQualityReport(
         id=str(uuid4()),
@@ -346,7 +350,7 @@ async def validate_dataset(
 
 
 
-@router.post("/{dataset_id}/upload", response_model=DatasetVersionResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/{dataset_id}/upload", response_model=DatasetVersionResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(Permission.DATASET_CREATE))])
 async def upload_dataset_file(
     dataset_id: str,
     file: UploadFile = File(..., description="CSV, Parquet, or JSON tabular data file"),
@@ -393,7 +397,7 @@ async def get_dvc_status() -> dict[str, Any]:
     }
 
 
-@router.delete("/{dataset_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{dataset_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_permission(Permission.DATASET_DELETE))])
 async def delete_dataset(
     dataset_id: str,
     service: DatasetService = Depends(_get_service),

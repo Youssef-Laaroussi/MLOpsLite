@@ -1,10 +1,11 @@
+import { ChartTooltip as Tooltip } from "./charts/ChartTooltip";
 import { DatasetFreshness } from "./DatasetFreshness";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "./ResourceName";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, Award, CalendarDays, Check, ChevronRight, CloudUpload, Copy, Database, FileSpreadsheet, FolderGit2, GitBranch, HardDrive, Info, Layers, Plus, Search, TriangleAlert } from "lucide-react";
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { api, fetchDatasetVersions, fetchMonitoringSummary } from "../api/client";
 import type { Dataset, DatasetColumn, DatasetVersion, Project } from "../api/types";
 

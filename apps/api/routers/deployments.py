@@ -3,14 +3,14 @@
 CRUD, lifecycle control, and real-time health monitoring for container deployments.
 """
 
-from typing import Any
-from typing import Literal
 import asyncio
 import json
+from datetime import UTC, datetime
+from typing import Any, Literal
 
 import httpx
-from pydantic import BaseModel, Field, model_validator
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -78,6 +78,7 @@ async def create_deployment(
             "model_name": payload.model_name,
             "model_version": payload.model_version,
             "port": deployment.port,
+            "status": deployment.status.value,
         },
     )
 
@@ -169,6 +170,11 @@ async def check_deployment_health(
     if deployment is None:
         raise NotFoundError("Deployment", deployment_id)
 
+    return await _probe_deployment_health(deployment)
+
+
+async def _probe_deployment_health(deployment) -> dict[str, Any]:
+    deployment_id = deployment.id
     if deployment.status != DeploymentStatus.RUNNING:
         return {
             "deployment_id": deployment_id,
@@ -216,6 +222,66 @@ async def check_deployment_health(
     }
 
 
+class HealthSyncRequest(BaseModel):
+    deployment_ids: list[str] = Field(min_length=1, max_length=100)
+    model_config = {"extra": "forbid"}
+
+
+@router.post("/health/sync")
+async def sync_deployment_health(
+    payload: HealthSyncRequest,
+    request: Request,
+    user: User = Depends(get_current_user),
+    service: DeploymentService = Depends(_get_service),
+):
+    # Resolve every ID through the scoped session before making any network calls.
+    deployments = []
+    for identifier in dict.fromkeys(payload.deployment_ids):
+        deployment = await service.get_deployment(identifier)
+        if deployment is None:
+            raise NotFoundError("Deployment", identifier)
+        deployments.append(deployment)
+    semaphore = asyncio.Semaphore(10)
+
+    async def probe(item):
+        async with semaphore:
+            started = asyncio.get_running_loop().time()
+            result = await _probe_deployment_health(item)
+            return {"deployment_id": item.id, "model_name": item.model_name,
+                    "model_version": item.model_version, "status": result["status"],
+                    "checked_at": datetime.now(UTC).isoformat(),
+                    "latency_ms": round((asyncio.get_running_loop().time() - started) * 1000, 2)}
+
+    results = await asyncio.gather(*(probe(item) for item in deployments))
+    entry = await AuditService(service.session).log(
+        action=AuditAction.DEPLOYMENT_HEALTH_SYNC, resource_type="deployment",
+        resource_name="Endpoint health checks", user_id=user.id, user_email=user.email,
+        ip_address=request.client.host if request.client else None,
+        changes={"results": results},
+    )
+    return {"results": results, "event_id": entry.id}
+
+
+@router.get("/{deployment_id}/readiness")
+async def deployment_readiness(deployment_id: str, target_version: int | None = Query(None, ge=1),
+                               service: DeploymentService = Depends(_get_service)):
+    from packages.deployment.readiness import DeploymentReadinessService
+    deployment = await service.get_deployment(deployment_id)
+    if deployment is None:
+        raise NotFoundError("Deployment", deployment_id)
+    return await DeploymentReadinessService(service.session).check(deployment, target_version=target_version)
+
+
+@router.post("/{deployment_id}/readiness", dependencies=[Depends(require_permission(Permission.DEPLOYMENT_VIEW))])
+async def verify_deployment_readiness(deployment_id: str, target_version: int | None = Query(None, ge=1), force_validation: bool = False,
+                                      service: DeploymentService = Depends(_get_service)):
+    from packages.deployment.readiness import DeploymentReadinessService
+    deployment = await service.get_deployment(deployment_id)
+    if deployment is None:
+        raise NotFoundError("Deployment", deployment_id)
+    return await DeploymentReadinessService(service.session).check(deployment, refresh=True, target_version=target_version, force=force_validation)
+
+
 @router.get("/{deployment_id}/metrics", response_model=list[DeploymentMetricResponse])
 async def get_deployment_metrics(
     deployment_id: str,
@@ -250,8 +316,19 @@ async def _proxy_inference(deployment_id, service, path, payload=None):
         raise HTTPException(502, "The inference container could not be reached.") from exc
 
 
+class RolloutAnalysis(BaseModel):
+    window_seconds: int = Field(300, ge=30, le=3600)
+    min_requests: int = Field(20, ge=1, le=100000)
+    error_rate_threshold: float = Field(0.05, ge=0, le=1, allow_inf_nan=False)
+    latency_p95_ms: float = Field(500.0, gt=0, allow_inf_nan=False)
+    failure_limit: int = Field(3, ge=1, le=20)
+    health_failure_limit: int = Field(3, ge=1, le=10)
+    model_config = {"extra": "forbid"}
+
+
 class RolloutUpdate(BaseModel):
     mode: Literal["stable", "staging", "canary"]
+    analysis: RolloutAnalysis = Field(default_factory=RolloutAnalysis)
     canary_id: str | None = None
     canary_percent: int = Field(0, ge=0, le=100, strict=True)
     model_config = {"extra": "forbid"}
@@ -270,7 +347,8 @@ async def list_rollout_configurations(service: DeploymentService = Depends(_get_
     from packages.deployment.rollouts import rollout_config, rollout_view
     deployments = await service.list_deployments()
     indexed = {item.id: item for item in deployments}
-    targets = {rollout_config(item).get("canary_id") for item in deployments}
+    targets = {rollout_config(item).get("canary_id") if rollout_config(item).get("mode") == "canary"
+               else rollout_config(item).get("aborted_canary_id") for item in deployments}
     routes = [rollout_view(item, indexed.get(rollout_config(item).get("canary_id")))
               for item in deployments if item.id not in targets]
     return {"rollouts": [item for item in routes if item["active"]]}
@@ -279,9 +357,10 @@ async def list_rollout_configurations(service: DeploymentService = Depends(_get_
 @router.put("/{deployment_id}/rollout", dependencies=[Depends(require_permission(Permission.DEPLOYMENT_CREATE))])
 async def configure_rollout(deployment_id: str, payload: RolloutUpdate, request: Request,
                             user: User = Depends(get_current_user), service: DeploymentService = Depends(_get_service)):
+    from packages.deployment.guardrails import lock_rollout
     from packages.deployment.rollouts import ROLLOUT_KEY, rollout_config, rollout_view
     from packages.registry.service import ModelRegistryService
-    stable = await service.get_deployment(deployment_id)
+    stable = await lock_rollout(service.session, deployment_id)
     if stable is None:
         raise NotFoundError("Deployment", deployment_id)
     if stable.status != DeploymentStatus.RUNNING:
@@ -307,6 +386,7 @@ async def configure_rollout(deployment_id: str, payload: RolloutUpdate, request:
             raise HTTPException(422, "Both versions require registered MLflow signatures.")
         def signatures():
             from mlflow.models import get_model_info
+
             from packages.tracking.mlflow_client import configure_mlflow_environment
             configure_mlflow_environment()
             values = [get_model_info(version.mlflow_model_uri).signature for version in versions]
@@ -320,7 +400,7 @@ async def configure_rollout(deployment_id: str, payload: RolloutUpdate, request:
             raise HTTPException(502, "Could not check rollout input/output compatibility.") from exc
         if not schemas or schemas[0] != schemas[1]:
             raise HTTPException(422, "Stable and Canary input/output signatures must match.")
-    for item in ([canary] if payload.mode == "canary" and payload.canary_percent == 100 else [stable, canary]):
+    for item in ([] if payload.mode == "staging" else [stable, canary]):
         if item is not None:
             try:
                 ready = await asyncio.wait_for(_proxy_inference(item.id, service, "ready"), timeout=5)
@@ -329,30 +409,64 @@ async def configure_rollout(deployment_id: str, payload: RolloutUpdate, request:
             if ready.status_code != 200:
                 raise HTTPException(409, f"Version {item.model_version} is not ready to serve requests.")
     previous = rollout_config(stable)
-    configured = {"mode": payload.mode, "canary_id": payload.canary_id, "canary_percent": payload.canary_percent}
+    configured = {"mode": payload.mode, "canary_id": payload.canary_id, "canary_percent": payload.canary_percent,
+                  "analysis": payload.analysis.model_dump(), "started_at": datetime.now(UTC).isoformat(),
+                  "state": "running", "analysis_state": "pending", "stable_ready": True,
+                  "canary_ready": True if canary else None}
     stable.config = {**(stable.config or {}), ROLLOUT_KEY: configured}
     await service.session.flush()
     await AuditService(service.session).log(action=AuditAction.DEPLOYMENT_ROLLOUT_UPDATE,
         resource_type="deployment", resource_id=stable.id, resource_name=stable.model_name,
         user_id=user.id, user_email=user.email, ip_address=request.client.host if request.client else None,
-        changes={"previous": previous, "current": configured})
+        changes={"previous": previous, "current": configured,
+                 "model_version": stable.model_version,
+                 "canary_version": canary.model_version if canary else None})
     return rollout_view(stable, canary)
 
 
 @router.post("/{deployment_id}/rollout/predict")
 async def predict_rollout(deployment_id: str, payload: PredictionRequest, service: DeploymentService = Depends(_get_service)):
-    from packages.deployment.rollouts import choose_target, rollout_config
+    from packages.deployment.guardrails import abort_canary, ready
+    from packages.deployment.rollouts import choose_target, rollout_config, rollout_view
     stable = await service.get_deployment(deployment_id)
     if stable is None:
         raise NotFoundError("Deployment", deployment_id)
-    target_id, role = choose_target(stable.id, rollout_config(stable))
+    config = rollout_config(stable)
+    canary = await service.get_deployment(config.get("canary_id")) if config.get("mode") == "canary" else None
+    invalid_canary = config.get("mode") == "canary" and (canary is None or canary.status != DeploymentStatus.RUNNING
+        or canary.model_name != stable.model_name or canary.project_id != stable.project_id
+        or canary.id == stable.id or canary.model_version == stable.model_version)
+    if invalid_canary:
+        # No prediction was sent yet: switching this request to Stable is safe.
+        applied = await abort_canary(service.session, stable.id, config.get("canary_id"), "Canary deployment is stopped, missing or incompatible.")
+        await service.session.commit()  # Preserve the incident even when no safe fallback exists.
+        if not applied:
+            # A concurrent operator may have changed the route while we waited for its lock.
+            await service.session.refresh(stable)
+        config = rollout_config(stable)
+        canary = None if config.get("mode") != "canary" else canary
+    route = rollout_view(stable, canary)
+    if config.get("mode") != "staging" and not route["available"]:
+        raise HTTPException(503, route["unavailable_reason"])
+    target_id, role = choose_target(stable.id, config)
     target = await service.get_deployment(target_id)
     if target is None or target.model_name != stable.model_name or target.project_id != stable.project_id:
-        raise HTTPException(409, "The configured rollout target is unavailable.")
-    response = await _proxy_inference(target_id, service, "predict", payload.model_dump(exclude_none=True))
+        raise HTTPException(503, "The configured rollout target is unavailable.")
+    try:
+        response = await _proxy_inference(target_id, service, "predict", payload.model_dump(exclude_none=True))
+    except HTTPException as exc:
+        if role == "canary" and exc.status_code >= 500 and not await ready(target):
+            await abort_canary(service.session, stable.id, target.id, "Canary prediction failed and its readiness check failed.")
+            await service.session.commit()
+        raise
+    if role == "canary" and response.status_code >= 500 and not await ready(target):
+        await abort_canary(service.session, stable.id, target.id, f"Canary prediction returned HTTP {response.status_code} and its readiness check failed.")
+        await service.session.commit()
+        # Do not replay a request whose execution on the Canary may have started.
     response.headers["X-MLite-Deployment-Id"] = target_id
     response.headers["X-MLite-Model-Version"] = str(target.model_version)
     response.headers["X-MLite-Traffic-Role"] = role
+    response.headers["X-MLite-Rollout-State"] = rollout_config(stable).get("state", "running")
     return response
 
 
@@ -372,7 +486,7 @@ async def owned_deployment_readiness(deployment_id: str, service: DeploymentServ
     return await _proxy_inference(deployment_id, service, "ready")
 
 
-@router.post("/{deployment_id}/feedback", status_code=status.HTTP_201_CREATED)
+@router.post("/{deployment_id}/feedback", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_permission(Permission.MONITORING_CONFIGURE))])
 async def ingest_prediction_feedback(
     deployment_id: str,
     payload: DeploymentFeedbackCreate,
@@ -386,6 +500,10 @@ async def ingest_prediction_feedback(
     if deployment is None:
         raise NotFoundError("Deployment", deployment_id)
 
+    if payload.dataset_version_id is not None:
+        from packages.core.models.dataset import DatasetVersion
+        if await db.scalar(select(DatasetVersion.id).where(DatasetVersion.id == payload.dataset_version_id)) is None:
+            raise NotFoundError("DatasetVersion", payload.dataset_version_id)
     monitor = ModelPerformanceMonitor(session=db)
     feedback = await monitor.ingest_feedback(
         deployment_id=deployment_id,
@@ -393,6 +511,7 @@ async def ingest_prediction_feedback(
         ground_truth=payload.ground_truth,
         predicted_value=payload.predicted_value,
         latency_ms=payload.latency_ms,
+        dataset_version_id=payload.dataset_version_id,
     )
     # Persist measured performance once enough real labelled predictions exist.
     # Previously feedback was stored but never reached the dashboard's history.
@@ -401,8 +520,9 @@ async def ingest_prediction_feedback(
 
     history = (await db.execute(select(PredictionFeedback).where(
         PredictionFeedback.deployment_id == deployment_id,
+        PredictionFeedback.dataset_version_id == payload.dataset_version_id,
     ).order_by(PredictionFeedback.created_at.desc()).limit(1000))).scalars().all()
-    pairs = [item for item in history if item.ground_truth is not None and item.predicted_value is not None]
+    pairs = list({item.prediction_id: item for item in reversed(history) if item.ground_truth is not None and item.predicted_value is not None}.values())
     if len(pairs) >= 5:
         registered = await ModelRegistryService(db).get_version(deployment.model_name, deployment.model_version)
         baseline = dict(registered.metrics or {}) if registered else {}
@@ -412,7 +532,7 @@ async def ingest_prediction_feedback(
             task_type = monitor.resolve_task_type((deployment.config or {}).get("task_type"), baseline)
             await monitor.record_performance_snapshot(
                 model_name=deployment.model_name, deployment_id=deployment_id,
-                task_type=task_type,
+                task_type=task_type, model_version=deployment.model_version, dataset_version_id=payload.dataset_version_id,
                 y_true=[item.ground_truth for item in pairs],
                 y_pred=[item.predicted_value for item in pairs], baseline_metrics=baseline,
             )

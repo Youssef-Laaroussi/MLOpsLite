@@ -1,3 +1,4 @@
+import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -6,7 +7,7 @@ import {
   Database, EllipsisVertical, FolderGit2, Info, Layers, LayoutGrid, MapPin, MemoryStick, Monitor, Network, Plus, RefreshCw, RotateCcw,
   Rocket, Search, Server, Settings, ShieldCheck, Timer, X,
 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { api, fetchDeployments, fetchProjects, fetchSystemServices, fetchSystemStats, pingDeployment } from "../api/client";
 import "./ServicesPage.css";
 
@@ -281,7 +282,7 @@ export function ServicesPage() {
               <CartesianGrid vertical={false} stroke="#edf0f3" />
               <XAxis dataKey="observedAt" tickFormatter={timestamp => chartDate.format(timestamp)} minTickGap={8} tick={{ fill: "#182031", fontSize: 12, fontWeight: 600 }} tickLine={false} axisLine={false} height={23} />
               <YAxis allowDecimals={false} domain={[0, (max: number) => max + 1]} tickCount={7} tick={{ fill: "#182031", fontSize: 12, fontWeight: 600 }} tickLine={false} axisLine={false} interval={0} width={33} />
-              <Tooltip labelFormatter={(_, items) => items[0] ? clock.format(items[0].payload.observedAt) : ""} itemStyle={{ color: "#121b31" }} cursor={{ fill: "#edf7ef" }} />
+              <Tooltip labelFormatter={(_, items) => items[0] ? clock.format(items[0].payload.observedAt) : ""} cursor={{ fill: "#edf7ef" }} />
               {Object.entries(chartColors).map(([label, color]) => <Bar key={label} dataKey={label} stackId="services" fill={label === "Healthy" ? `url(#${chartGradientId})` : color} maxBarSize={50} isAnimationActive={false} />)}
             </BarChart>
           </ResponsiveContainer></div>

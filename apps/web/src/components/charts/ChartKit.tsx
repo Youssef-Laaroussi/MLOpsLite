@@ -241,6 +241,7 @@ interface BiTooltipProps {
   label?: any;
   unit?: string;
   labelPrefix?: string;
+  labelFormatter?: (label: any, payload: any[]) => React.ReactNode;
   valueFormatter?: (v: number, name: string) => string;
   showTotal?: boolean;
 }
@@ -251,6 +252,7 @@ export const BiTooltip: React.FC<BiTooltipProps> = ({
   label,
   unit = "",
   labelPrefix = "",
+  labelFormatter,
   valueFormatter,
   showTotal,
 }) => {
@@ -264,7 +266,7 @@ export const BiTooltip: React.FC<BiTooltipProps> = ({
     <div className="bi-tooltip min-w-[190px] rounded-md bg-white border border-slate-200 shadow-md text-slate-800 overflow-hidden text-xs">
       {label !== undefined && label !== "" && (
         <div className="px-3 py-2 font-medium text-slate-500 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
-          <span>{labelPrefix}{label}</span>
+          <span>{labelPrefix}{labelFormatter ? labelFormatter(label, rows) : label}</span>
         </div>
       )}
       <div className="px-3 py-2.5 space-y-1.5">

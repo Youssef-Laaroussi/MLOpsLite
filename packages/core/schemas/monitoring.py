@@ -93,6 +93,9 @@ class FeedbackRequest(BaseModel):
 
 
 class ModelPerformanceResponse(BaseModel):
+    model_version: int | None = None
+    dataset_version_id: str | None = None
+    evaluation_context: dict[str, Any] | None = None
     id: str
     model_name: str
     deployment_id: str | None

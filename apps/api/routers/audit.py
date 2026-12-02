@@ -30,15 +30,21 @@ router = APIRouter(prefix="/api/v1/audit", tags=["Audit Logs"])
 @router.get("/me/logs", response_model=AuditLogListResponse)
 async def list_my_audit_logs(
     limit: int = Query(50, ge=1, le=500, description="Max personal entries to return"),
+    resource_type: str | None = Query(None),
+    from_date: datetime | None = Query(None),
+    to_date: datetime | None = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Any:
-    """Return only the authenticated account's actions, regardless of its role.
+    """Return account actions and system deployment events in its owned workspace.
 
     The actor is derived from authentication, never from a client-supplied ID.
     Installation-wide administration remains on the permission-protected /logs API.
     """
-    logs = await AuditService(session=db).query(user_id=current_user.id, limit=limit)
+    logs = await AuditService(session=db).query(
+        user_id=current_user.id, include_owned_deployment_events=True, resource_type=resource_type,
+        from_date=from_date, to_date=to_date, limit=limit,
+    )
     return {"logs": logs, "total": len(logs)}
 
 
@@ -49,7 +55,7 @@ async def get_my_audit_log(
     current_user: User = Depends(get_current_user),
 ) -> Any:
     """Return a personal entry without revealing whether another account's ID exists."""
-    entry = await AuditService(session=db).get_entry(entry_id, user_id=current_user.id)
+    entry = await AuditService(session=db).get_entry(entry_id, user_id=current_user.id, include_owned_deployment_events=True)
     if entry is None:
         raise NotFoundError("AuditLog", entry_id)
     return entry

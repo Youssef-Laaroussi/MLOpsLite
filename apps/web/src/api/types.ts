@@ -116,7 +116,16 @@ export interface DeploymentRollout {
   mode: "stable" | "staging" | "canary";
   stable_id: string; stable_version: number; stable_percent: number; stable_status: string;
   canary_id: string | null; canary_version: number | null; canary_percent: number; canary_status: string | null;
-  endpoint_path: string; active: boolean;
+  endpoint_path: string; active: boolean; available?: boolean; unavailable_reason?: string | null;
+  state?: "running" | "aborted" | "blocked" | "degraded";
+  reason?: string | null; analysis_state?: string; checked_at?: string; last_window_end?: string;
+  last_measurement?: { window_start: string; window_end: string; requests: number; errors: number; error_rate: number | null; max_sampled_p95_ms: number | null } | null;
+  signals?: {
+    errors: { state: string; value: number | null; threshold: number; failures: number; limit: number };
+    latency: { state: string; value: number | null; threshold: number; failures: number; limit: number };
+    readiness: { state: string; value: boolean | null; failures: number; limit: number };
+  };
+  analysis?: { window_seconds: number; min_requests: number; error_rate_threshold: number; latency_p95_ms: number; failure_limit: number; health_failure_limit: number } | null;
 }
 
 export interface DeploymentMetric {
@@ -233,9 +242,12 @@ export interface SystemStats {
 
 export interface SubsystemService {
   name: string;
-  status: "online" | "offline";
+  status: "online" | "offline" | "degraded" | "unavailable";
   latency: string;
   uptime: string;
+  p95_response_time_ms?: number | null;
+  sample_count?: number;
+  window_seconds?: number;
 }
 
 export interface ExperimentRun {
@@ -297,6 +309,14 @@ export interface DataQualitySummary {
   null_percentage: number;
   duplicate_percentage: number;
   created_at: string;
+}
+
+export interface DataHealth {
+  series: { date: string; freshness_minutes: number | null }[];
+  datasets: { dataset_id: string; name: string; version_id: string | null; validation_pass_rate: number | null;
+    validation_status: "PASS" | "WARN" | "FAIL" | null; evaluated_rows: number | null; passed_rows: number | null; validated_at: string | null }[];
+  freshness_definition: string;
+  validation_definition: string;
 }
 
 export interface MonitoringSummary {
@@ -373,4 +393,19 @@ export interface DatasetFreshnessSummary {
   datasets: { dataset_id: string; name: string; status: "on_time" | "late" | "no_rule" | "no_data";
     last_refresh_at: string | null; age_seconds: number | null; expected_interval_seconds: number | null;
     next_due_at: string | null; validation_status: string }[];
+}
+
+export interface DeploymentReadiness {
+  deployment_id: string; model_version: number;
+  status: "Ready" | "Warning" | "Pending Checks" | "Not Applicable";
+  checked_at: string; expires_at: string; validation_checked_at?: string | null;
+  checks: { health: boolean | null; schema: boolean | null; signature: boolean | null; artifact: boolean | null };
+  details: Record<string, string>;
+  rollback: { version: number | null; available: boolean; reasons: string[]; checked_at?: string | null };
+}
+
+export interface TrafficHistory {
+  series: { date: string; requests: number | null; errors: number | null; p95: number | null; rate: number | null }[];
+  average_p95: number | null; error_rate: number | null;
+  timezone: string; latency_aggregation: "mean_reported_p95"; invalid_samples: number; checked_at: string;
 }

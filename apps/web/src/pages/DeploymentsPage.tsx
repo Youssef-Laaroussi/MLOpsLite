@@ -2,11 +2,11 @@ import { resourceLabel } from "../utils/resourceNames";
 import { useActionFeedback } from "../components/ActionFeedback";
 import { DeploymentDashboard } from "../components/DeploymentDashboard";
 import React, { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, RotateCcw } from "lucide-react";
-import { fetchDeployments, deployModel, stopDeployment, rollbackDeployment } from "../api/client";
-import type { Deployment } from "../api/types";
+import { api, fetchDeployments, deployModel, stopDeployment, rollbackDeployment } from "../api/client";
+import type { Deployment, DeploymentReadiness } from "../api/types";
 import { useAuth } from "../context/AuthContext";
 import "./DeploymentsPage.css";
 
@@ -42,6 +42,14 @@ export const DeploymentsPage: React.FC = () => {
   const [targetVersion, setTargetVersion] = useState<number>(1);
   const [rollbackSuccess, setRollbackSuccess] = useState<string | null>(null);
   const [rollbackError, setRollbackError] = useState<string | null>(null);
+
+  const rollbackPreflight = useQuery({
+    queryKey: ["rollback-preflight", rollbackTarget?.id, targetVersion],
+    enabled: showRollbackModal && Boolean(rollbackTarget) && !rollbackSuccess && !rollingBack,
+    queryFn: async () => (await api.post<DeploymentReadiness>(`/deployments/${encodeURIComponent(rollbackTarget!.id)}/readiness`, undefined,
+      { params: { target_version: targetVersion }, timeout: 240000 })).data,
+    retry: false, staleTime: 0, refetchInterval: 60000,
+  });
 
   const loadDeployments = async () => {
     setLoading(true);
@@ -97,7 +105,7 @@ export const DeploymentsPage: React.FC = () => {
 
   const handleRollbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!rollbackTarget || rollingBack) return;
+    if (!rollbackTarget || rollingBack || !rollbackPreflight.data?.rollback.available || rollbackPreflight.isFetching) return;
     setRollingBack(true);
     setRollbackSuccess(null);
     setRollbackError(null);
@@ -118,13 +126,13 @@ export const DeploymentsPage: React.FC = () => {
   return (
     <div className="deployment-dashboard">
       <DeploymentDashboard deployments={deployments} loading={loading} error={error}
-        canDeploy={canDeploy} canViewAudit={hasPermission("audit:view")}
-        canRollback={canRollback} canStop={canStop} onReload={loadDeployments}
+        canDeploy={canDeploy}
+        canRollback={canRollback} canValidate={hasPermission("model:register")} canStop={canStop} onReload={loadDeployments}
         onCreate={() => { setDeployError(null); setShowModal(true); }}
         onStop={handleStop}
-        onRollback={deployment => {
+        onRollback={(deployment, checkedTarget) => {
           setRollbackTarget(deployment);
-          setTargetVersion(Math.max(1, deployment.model_version - 1));
+          setTargetVersion(checkedTarget ?? Math.max(1, deployment.model_version - 1));
           setRollbackSuccess(null);
           setRollbackError(null);
           setShowRollbackModal(true);
@@ -201,6 +209,10 @@ export const DeploymentsPage: React.FC = () => {
               <div>
                 <label htmlFor="deployment-description" className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">Description (optional)</label>
                 <textarea id="deployment-description" rows={2} maxLength={500} value={description} onChange={event => setDescription(event.target.value)} disabled={deploying} placeholder="Defaults to the registered model description." className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900" />
+              </div>
+              <div className="text-xs" role="status">
+                {rollbackPreflight.isFetching ? "Checking the selected rollback target…" : rollbackPreflight.isError ? "Target checks unavailable. Retry before confirming." : rollbackPreflight.data?.rollback.available ? `Target v${rollbackPreflight.data.rollback.version} validated. Readiness is checked again before cutover.` : rollbackPreflight.data?.rollback.reasons.join(" ")}
+                {rollbackPreflight.isError && <button type="button" onClick={() => void rollbackPreflight.refetch()}>Retry checks</button>}
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
@@ -298,7 +310,7 @@ export const DeploymentsPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={rollingBack || Boolean(rollbackSuccess)}
+                  disabled={rollingBack || Boolean(rollbackSuccess) || rollbackPreflight.isFetching || rollbackPreflight.isError || !rollbackPreflight.data?.rollback.available}
                   className="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
                 >
                   {rollingBack ? "Rolling back…" : "Confirm Rollback"}

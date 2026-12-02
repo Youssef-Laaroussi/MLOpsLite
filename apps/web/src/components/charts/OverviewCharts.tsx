@@ -1,52 +1,41 @@
-import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { resourceLabel } from "../../utils/resourceNames";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { SubsystemService, SystemStats } from "../../api/types";
 
-const colors = ["#287A65", "#0891b2", "#6366f1"];
+import { formatMetric, metricLabel, displayMetrics } from "../../utils/metrics";
+
+const colors = ["#00823b", "#59bd75", "#98dba6", "#287a65"];
 const axis = { fontSize: 11, fill: "#64748b" };
 
 export function ModelScoreChart({ versions }: { versions: NonNullable<SystemStats["benchmarks"]> }) {
-  const [selected, setSelected] = useState("");
-  const version = versions.find((item) => item.model === selected) ?? versions[0];
-  if (!version) return null;
-  const scores = [
-    { metric: "Accuracy", score: version.accuracy ?? null },
-    { metric: "F1", score: version.f1 },
-    { metric: "ROC AUC", score: version.auc },
-  ];
-  const measured = scores.filter((item) => item.score !== null);
-  return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <select aria-label="Model version for scores" value={version.model} onChange={(event) => setSelected(event.target.value)}
-          className="max-w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800">
-          {versions.map((item) => <option key={item.model} value={item.model}>{item.model}</option>)}
-        </select>
-        <span className="text-[10px] font-semibold tracking-wider text-slate-500">{version.stage}</span>
-      </div>
-      <div className="h-64 min-w-0" role="img" aria-label={`Recorded scores for ${version.model}, scale 0 to 1`}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={measured} margin={{ top: 26, right: 16, bottom: 8, left: -20 }} barSize={48}>
-            <CartesianGrid vertical={false} stroke="#e2e8f0" strokeDasharray="3 4" />
-            <XAxis dataKey="metric" tick={axis} axisLine={false} tickLine={false} dy={8} />
-            <YAxis domain={[0, 1]} ticks={[0, .25, .5, .75, 1]} tick={axis} axisLine={false} tickLine={false} />
-            <Tooltip cursor={{ fill: "#f1f5f9" }} formatter={(value: number) => [value.toFixed(3), "Score"]}
-              contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }} />
-            <Bar dataKey="score" radius={[5, 5, 0, 0]} isAnimationActive={false}>
-              {measured.map((item) => <Cell key={item.metric} fill={colors[scores.findIndex((score) => score.metric === item.metric)]} />)}
-              <LabelList dataKey="score" position="top" formatter={(value: number) => value.toFixed(3)} style={{ fontSize: 12, fill: "#0f172a", fontFamily: "monospace" }} />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
-        {scores.map((item, index) => <span key={item.metric} className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full" style={{ background: colors[index] }} />
-          {item.metric} <span className="font-mono text-slate-800">{item.score === null ? "Not recorded" : item.score.toFixed(3)}</span>
-        </span>)}
-      </div>
-    </>
-  );
+  const recorded = versions.map(version => ({
+    ...version,
+    values: displayMetrics(version.metrics ?? { accuracy: version.accuracy, f1: version.f1, auc: version.auc }),
+  }));
+  const keys = [...new Set(recorded.flatMap(version => Object.keys(version.values)))];
+  return <div style={{ maxHeight: 420, overflowY: "auto", minWidth: 0 }}>
+    {keys.map((key, index) => {
+      const rows = recorded.filter(version => key in version.values).map(version => ({ model: version.model, value: version.values[key] }));
+      return <section key={key} style={{ marginTop: 12 }} aria-label={`${metricLabel(key)} comparison`}>
+        <h4 style={{ fontSize: 12, fontWeight: 650, color: "#263249" }}>{metricLabel(key)}</h4>
+        <div style={{ height: 235, minWidth: 0 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={rows} margin={{ top: 25, right: 20, bottom: 35, left: 10 }} maxBarSize={48}>
+              <CartesianGrid vertical={false} stroke="#edf0f2" />
+              <XAxis type="category" dataKey="model" tick={axis} axisLine={false} tickLine={false} height={55} interval={0}
+                tickFormatter={(name: string) => resourceLabel(name, true)} />
+              <YAxis type="number" domain={["auto", "auto"]} tick={axis} axisLine={false} tickLine={false} tickFormatter={formatMetric} width={65} />
+              <Tooltip formatter={(value: number) => [formatMetric(value), metricLabel(key)]} />
+              <Bar dataKey="value" name={metricLabel(key)} fill={colors[index % colors.length]} radius={[3, 3, 0, 0]} isAnimationActive={false}>
+                <LabelList dataKey="value" position="top" formatter={formatMetric} style={{ fontSize: 10, fill: "#263249" }} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="sr-only">{rows.map(row => <span key={row.model}>{row.model}: {metricLabel(key)} {formatMetric(row.value)}</span>)}</div>
+      </section>;
+    })}
+  </div>;
 }
 
 export function ServiceResponseChart({ services }: { services: SubsystemService[] }) {

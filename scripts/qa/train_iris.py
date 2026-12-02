@@ -43,6 +43,8 @@ with mlflow.start_run(
         model = LogisticRegression(C=c_value, max_iter=iterations, random_state=42)
         model.fit(x_train, y_train)
         mlflow.log_metric("loss", log_loss(y_test, model.predict_proba(x_test)), step=step)
+    mlflow.log_params(model.get_params(deep=False))
+    mlflow.log_param("split_random_state", 42)
     prediction = model.predict(x_test)
     metrics = {
         "accuracy": accuracy_score(y_test, prediction),

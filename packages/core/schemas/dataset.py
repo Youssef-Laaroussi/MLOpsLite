@@ -71,6 +71,7 @@ class DatasetResponse(BaseModel):
     has_storage_reference: bool = False
     quality_score: float | None = None
     quality_report: DataQualityReportResponse | None = None
+    downstream_models: list[str] | None = None
 
     model_config = {"from_attributes": True}
 
@@ -93,3 +94,9 @@ class DatasetInspectionResponse(BaseModel):
     size_bytes: int
     columns: list[dict[str, Any]]
     sample_records: list[dict[str, Any]]
+
+
+class DatasetFreshnessUpdate(BaseModel):
+    """Null removes the expectation. This is an upload SLA, not an import schedule."""
+
+    expected_interval_seconds: int | None = Field(None, ge=60, le=31536000)

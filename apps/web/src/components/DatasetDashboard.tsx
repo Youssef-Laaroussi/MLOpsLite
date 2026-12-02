@@ -1,8 +1,11 @@
+import { DatasetFreshness } from "./DatasetFreshness";
+import { resourceLabel } from "../utils/resourceNames";
+import { ResourceName } from "./ResourceName";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, Award, CalendarDays, Check, ChevronRight, CloudUpload, Copy, Database, FileSpreadsheet, FolderGit2, GitBranch, HardDrive, Info, Layers, Plus, Search, TriangleAlert } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { fetchDatasetVersions, fetchMonitoringSummary } from "../api/client";
+import { api, fetchDatasetVersions, fetchMonitoringSummary } from "../api/client";
 import type { Dataset, DatasetColumn, DatasetVersion, Project } from "../api/types";
 
 type Props = {
@@ -15,6 +18,7 @@ type Props = {
   onDvc?: () => void;
   onCopy: (hash: string) => void;
   copiedHash: string | null;
+  onValidated?: () => void | Promise<void>;
 };
 
 const dayMs = 86400000;
@@ -35,17 +39,20 @@ function age(value: string) {
 }
 
 function schemaChanges(versions: DatasetVersion[] | undefined) {
-  if (!versions || versions.length < 2) return "—";
+  if (!versions) return "Unavailable";
+  if (!versions.length) return "No versions";
+  if (versions.length === 1) return `Baseline (v${versions[0].version_num})`;
   const [latest, previous] = [...versions].sort((a, b) => b.version_num - a.version_num);
   const currentColumns = latest.schema_json?.columns as DatasetColumn[] | undefined;
   const previousColumns = previous.schema_json?.columns as DatasetColumn[] | undefined;
-  if (!Array.isArray(currentColumns) || !currentColumns.length ||
-      !Array.isArray(previousColumns) || !previousColumns.length) return "—";
-  const currentNames = new Set(currentColumns.map(column => column.name));
-  const previousNames = new Set(previousColumns.map(column => column.name));
-  const added = [...currentNames].filter(name => !previousNames.has(name)).length;
-  const removed = [...previousNames].filter(name => !currentNames.has(name)).length;
-  return `+${added} / −${removed}`;
+  if (!Array.isArray(currentColumns) || !Array.isArray(previousColumns)) return "Schema unavailable";
+  const current = new Map(currentColumns.map(column => [column.name, column.dtype]));
+  const previousTypes = new Map(previousColumns.map(column => [column.name, column.dtype]));
+  const added = [...current.keys()].filter(name => !previousTypes.has(name)).length;
+  const removed = [...previousTypes.keys()].filter(name => !current.has(name)).length;
+  const changed = [...current.keys()].filter(name => previousTypes.has(name) && current.get(name) !== previousTypes.get(name)).length;
+  if (!added && !removed && !changed) return "No changes";
+  return `+${added} / −${removed}${changed ? ` / ${changed} type changes` : ""}`;
 }
 
 const validationLabels = { PASS: "Healthy", WARN: "Warning", FAIL: "Failed" } as const;
@@ -57,8 +64,19 @@ function Panel({ title, action, children, id }: { title: string; action?: ReactN
   </section>;
 }
 
-export function DatasetDashboard({ datasets, projects, loading, formatBytes, onOpen, onCreate, onDvc, onCopy, copiedHash }: Props) {
+export function DatasetDashboard({ datasets, projects, loading, formatBytes, onOpen, onCreate, onDvc, onCopy, copiedHash, onValidated }: Props) {
   const [query, setQuery] = useState("");
+  const [validating, setValidating] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState("");
+  async function validate(datasetId: string) {
+    setValidating(datasetId); setValidationError("");
+    try {
+      await api.post(`/datasets/${datasetId}/validate`);
+      await onValidated?.();
+    } catch {
+      setValidationError("Could not validate the stored dataset. Please try again.");
+    } finally { setValidating(null); }
+  }
   const [project, setProject] = useState("");
   const [format, setFormat] = useState("");
   const [qualityFilter, setQualityFilter] = useState("");
@@ -70,7 +88,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
   const projectName = (dataset: Dataset) => projects.find(item => item.id === dataset.project_id)?.name ?? "—";
   const formats = [...new Set(datasets.map(item => item.format.toUpperCase()))].sort();
   const filtered = datasets.filter(item => {
-    const text = `${item.name} ${item.description ?? ""}`.toLowerCase();
+    const text = `${item.name} ${resourceLabel(item.name)} ${item.description ?? ""}`.toLowerCase();
     const score = quality(item);
     return text.includes(query.trim().toLowerCase()) &&
       (!project || item.project_id === project) &&
@@ -160,7 +178,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
     <div className="projects-toolbar dataset-toolbar">
       <label><Search size={16} /><input aria-label="Search datasets" placeholder="Search datasets…" value={query} onChange={event => setQuery(event.target.value)} /></label>
       <label><FolderGit2 size={15} /><select aria-label="Project" value={project} onChange={event => setProject(event.target.value)}>
-        <option value="">All Projects</option>{projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        <option value="">All Projects</option>{projects.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}
       </select></label>
       <label><FileSpreadsheet size={15} /><select aria-label="Format" value={format} onChange={event => setFormat(event.target.value)}>
         <option value="">All Formats</option>{formats.map(item => <option key={item}>{item}</option>)}
@@ -195,12 +213,12 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
         </tr></thead>
         <tbody>{catalog.map(item => <tr key={item.id} className={selected.includes(item.id) ? "dataset-row-selected" : undefined}>
           <td><input type="checkbox" aria-label={`Select ${item.name}`} checked={selected.includes(item.id)} onChange={() => setSelected(existing => existing.includes(item.id) ? existing.filter(id => id !== item.id) : [...existing, item.id])} /></td>
-          <td><div className="dataset-name"><Database size={16} /><div><strong>{item.name}</strong><small>{item.description}</small></div></div></td>
+          <td><div className="dataset-name"><Database size={16} /><div><strong><ResourceName name={item.name} /></strong><small>{item.description}</small></div></div></td>
           <td><span className="health-pill">{projectName(item)}</span></td><td>{version(item) ? <span className="health-pill">v{version(item)}</span> : "—"}</td>
           <td><span className="dataset-inline"><FileSpreadsheet size={14} />{({ PARQUET: "Parquet", FEATHER: "Feather" } as Record<string, string>)[item.format.toUpperCase()] ?? item.format}</span></td>
           <td>{count(item.row_count ?? item.latest_version?.row_count)}</td><td>{count(item.column_count ?? item.latest_version?.column_count)}</td>
           <td>{quality(item) === null ? "—" : <span className="health-pill">{quality(item)!.toFixed(1)}%</span>}</td>
-          <td>{item.downstream_models ? <span className="dataset-inline"><Layers size={13} />{item.downstream_models.length}</span> : "—"}</td>
+          <td>{item.downstream_models != null ? <span className="dataset-inline" title={item.downstream_models.length ? item.downstream_models.map(name => resourceLabel(name)).join(", ") : "No recorded model links"}><Layers size={13} />{item.downstream_models.length}</span> : <span title="Model lineage could not be loaded">Unavailable</span>}</td>
           <td title={new Date(timestamp(item)).toLocaleString()}>{age(timestamp(item))}</td>
           <td>
             {minio(item) ? <span className="catalog-status"><CloudUpload size={14} />Linked</span>
@@ -230,7 +248,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
       <Panel title="Dataset Quality Scores">
         {scored.length ? <div className="dataset-bars dataset-quality-bars">{scored.slice(0, 4).map(item => {
           const score = quality(item)!;
-          return <div key={item.id}><button title={item.name} onClick={() => onOpen(item, "profiling")}>{item.name}</button><span className="dataset-bar"><i style={{ width: `${score}%` }} /></span><strong>{score.toFixed(1)}%</strong></div>;
+          return <div key={item.id}><button title={item.name} onClick={() => onOpen(item, "profiling")}><ResourceName name={item.name} /></button><span className="dataset-bar"><i style={{ width: `${score}%` }} /></span><strong>{score.toFixed(1)}%</strong></div>;
         })}</div> : empty}
       </Panel>
       <Panel title="Storage Distribution by Dataset">
@@ -239,40 +257,30 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
           const size = formatBytes(bytesFor(item)).replace(/\.0+(?= )/, "");
           const barStyle = { "--storage-share": `${share}%` } as CSSProperties;
           return <div key={item.id}>
-            <button title={item.name} onClick={() => onOpen(item)}>{item.name}</button>
+            <button title={item.name} onClick={() => onOpen(item)}><ResourceName name={item.name} /></button>
             <span className="dataset-storage-bar" style={barStyle} title={size}><b>{size}</b></span>
             <strong>{share.toFixed(1)}%</strong>
           </div>;
         })}</div> : empty}
       </Panel>
-      <Panel title="Freshness & Validation Status">
-        <div className="dataset-freshness"><div className="dataset-donut" style={{ background: "#e4e8ec" }}><div><strong>{filtered.length}</strong><small>Datasets</small></div></div>
-          <dl>
-            <div><dt><i className="freshness-dot" />On-time</dt><dd>—</dd></div>
-            <div><dt><i className="freshness-dot is-light" />Late</dt><dd>—</dd></div>
-            <div><dt><CalendarDays size={13} />Last refresh (avg)</dt><dd>—</dd></div>
-            <div><dt><CalendarDays size={13} />Next scheduled refresh</dt><dd>—</dd></div>
-          </dl>
-        </div>
-      </Panel>
+      <DatasetFreshness datasets={filtered} />
+      {validationError && <p role="alert">{validationError}</p>}
       <Panel title="Schema & Null Monitoring" action={<button className="dataset-panel-action" onClick={() => setAllSchema(value => !value)}>{allSchema ? "Show Fewer" : "View Schema Details"} <ChevronRight size={13} /></button>}>
         {filtered.length ? <div className="dataset-scroll"><table className="overview-table dataset-table"><thead><tr><th>Dataset</th><th>Missing %</th><th>Duplicate %</th><th>Schema Changes</th><th>Status</th></tr></thead><tbody>
           {schemaRows.map((item, index) => {
-            const rows = item.row_count ?? item.latest_version?.row_count;
-            const columns = item.columns ?? item.latest_version?.schema_json?.columns;
             const report = item.quality_report ?? (validation?.dataset_id === item.id &&
               Date.parse(validation.created_at) >= Date.parse(item.latest_version?.created_at ?? item.created_at)
               ? validation : null);
-            const profiledMissing = rows && Array.isArray(columns) && columns.length && columns.every(column => Number.isFinite(column.null_count))
-              ? columns.reduce((total, column) => total + column.null_count, 0) / (rows * columns.length) * 100
-              : null;
-            const missing = report?.null_percentage ?? profiledMissing;
-            const status = report ? validationLabels[report.status] : columns?.length ? "Profiled" : null;
-            return <tr key={item.id}><td><button onClick={() => onOpen(item, "profiling")}>{item.name}</button></td>
-              <td>{missing == null ? "—" : `${missing.toFixed(2)}%`}</td>
-              <td>{report ? `${report.duplicate_percentage.toFixed(2)}%` : "—"}</td>
-              <td>{schemaChanges(schemaHistories[index].data)}</td>
-              <td>{status ? <span className={report && report.status !== "PASS" ? undefined : "health-pill"}>{status}</span> : "—"}</td>
+            const missing = report?.null_percentage;
+            const status = report ? validationLabels[report.status] : "Not validated";
+            const history = schemaHistories[index];
+            return <tr key={item.id}><td><button onClick={() => onOpen(item, "profiling")}><ResourceName name={item.name} /></button></td>
+              <td>{missing == null ? "Not checked" : `${missing.toFixed(2)}%`}</td>
+              <td>{report ? `${report.duplicate_percentage.toFixed(2)}%` : "Not checked"}</td>
+              <td>{history.isPending ? "Loading…" : history.isError ? "Unavailable" : schemaChanges(history.data)}</td>
+              <td><span className={`dataset-quality-status ${report?.status === "PASS" ? "is-healthy" : report?.status === "WARN" ? "is-warning" : report?.status === "FAIL" ? "is-failed" : "is-unchecked"}`}>
+                {report?.status === "PASS" ? <i aria-hidden="true" /> : report && <TriangleAlert size={12} aria-hidden="true" />}{status}
+              </span>{!report && item.latest_version && <button type="button" className="dataset-validate-action" disabled={validating !== null} onClick={() => void validate(item.id)}>{validating === item.id ? "Validating…" : "Validate"}</button>}</td>
             </tr>;
           })}
         </tbody></table></div> : empty}
@@ -283,7 +291,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
             <tr key={id}>
               <td title={new Date(date).toLocaleString()}>{age(date)}</td>
               <td><span className="dataset-inline"><Icon size={15} />{label}</span></td>
-              <td><button onClick={() => onOpen(item)}>{item.name}</button></td>
+              <td><button onClick={() => onOpen(item)}><ResourceName name={item.name} /></button></td>
               <td><span className="health-pill">{projectName(item)}</span></td>
             </tr>
           ))}
@@ -296,7 +304,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
           {filtered.slice(0, 4).map(item => {
             const hash = hashFor(item);
             return <tr key={item.id}>
-              <td><button onClick={() => onOpen(item, "dvc")}>{item.name}</button></td>
+              <td><button onClick={() => onOpen(item, "dvc")}><ResourceName name={item.name} /></button></td>
               <td title="Git tracking status unavailable">—</td>
               <td title="DVC hash unavailable">—</td>
               <td title="MinIO synchronization status unavailable">{minio(item) ? "Key recorded" : "—"}</td>
@@ -312,8 +320,8 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
       </Panel>
       <Panel title="Dataset Consumers">
         {filtered.some(item => item.downstream_models?.length) ? <div className="dataset-consumers-list">{filtered.filter(item => item.downstream_models?.length).map(item => (
-          <button key={item.id} onClick={() => onOpen(item)}>{item.name}<span>{item.downstream_models!.join(", ")}</span></button>
-        ))}</div> : <div className="dataset-consumers-empty"><span><Layers size={29} /></span><strong>Downstream status unavailable</strong><small>Dataset availability for training, experiments, and deployments is unknown.</small></div>}
+          <button key={item.id} onClick={() => onOpen(item)}><ResourceName name={item.name} /><span>{item.downstream_models!.map(name => resourceLabel(name)).join(", ")}</span></button>
+        ))}</div> : <div className="dataset-consumers-empty"><span><Layers size={29} /></span><strong>{loading ? "Loading model links…" : !filtered.length ? "No datasets in this view" : filtered.some(item => item.downstream_models == null) ? "Model lineage unavailable" : "No recorded consumers"}</strong><small>{filtered.some(item => item.downstream_models == null) ? "Some model links could not be loaded. Refresh to try again." : "Only model links recorded during training are shown here."}</small></div>}
       </Panel>
     </div>
   </>;

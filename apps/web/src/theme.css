@@ -1,0 +1,83 @@
+/* Resolved from the signed-in account's Light / Dark / System preference. */
+:root {
+  --ui-background:#fcfdfc;
+  --ui-surface:#fff;
+  --ui-raised:#f8fafc;
+  --ui-border:#dce2e9;
+  --ui-text:#17213a;
+  --ui-muted:#647186;
+}
+html[data-theme="dark"] {
+  color-scheme:dark;
+  --ui-background:#0d141d;
+  --ui-surface:#151f2b;
+  --ui-raised:#1c2938;
+  --ui-border:#304052;
+  --ui-text:#e4ebf3;
+  --ui-muted:#a0b0c2;
+  background:var(--ui-background);
+}
+html[data-theme="dark"] body { background:var(--ui-background); color:var(--ui-text); }
+html[data-theme="dark"] :is(.workspace-settings-layout,[class~="bg-[#fcfdfc]"],[class~="bg-background"]) { background:var(--ui-background)!important; color:var(--ui-text)!important; }
+html[data-theme="dark"] :is(.overview-card,.profile-card,.profile-banner,.settings-general .general-banner,.dataset-inspector-dialog,.creation-dialog,.lineage-dialog,.bi-tooltip,.profile-photo-edit,.infrastructure-metric,[class~="bg-white"],header) {
+  background:var(--ui-surface)!important;
+  border-color:var(--ui-border)!important;
+  color:var(--ui-text)!important;
+  box-shadow:0 2px 10px #00000024;
+}
+html[data-theme="dark"] :is(.overview-card,.profile-card,.dataset-panel,.models-panel,.experiments-panel,.settings-content,.settings-navigation,.dataset-inspector-dialog) :is(h1,h2,h3,h4) { color:var(--ui-text)!important; }
+html[data-theme="dark"] :is(.settings-breadcrumb,.settings-navigation,.settings-content,.settings-dashboard,.settings-preferences,.settings-general,.settings-security) { color:var(--ui-text); }
+html[data-theme="dark"] :is(.settings-navigation nav button,.settings-navigation nav a) { color:var(--ui-muted); }
+html[data-theme="dark"] :is(.settings-navigation nav button,.settings-navigation nav a):hover { background:var(--ui-raised); color:var(--ui-text); }
+html[data-theme="dark"] .settings-navigation nav [aria-current="page"] { background:#153729; color:#82e8a7; }
+html[data-theme="dark"] .profile-landscape { background:linear-gradient(110deg,transparent,#16342b); }
+html[data-theme="dark"] :is(.preferences-intro,.profile-banner p,.settings-navigation p,.profile-card p,.profile-card label,.profile-card dt,.overview-card small,.dataset-preview-toolbar,.dataset-preview-pagination,.dataset-inspector-header p,.settings-breadcrumb) { color:var(--ui-muted)!important; }
+html[data-theme="dark"] :is([class*="text-slate-9"],[class*="text-slate-8"],[class*="text-slate-7"],[class*="text-[#17213a]"],[class*="text-[#172035]"]) { color:var(--ui-text)!important; }
+html[data-theme="dark"] :is([class*="text-slate-6"],[class*="text-slate-5"],[class*="text-slate-4"]) { color:var(--ui-muted)!important; }
+html[data-theme="dark"] :is([class*="border-slate-"],[class*="border-[#dce"],[class*="divide-slate-"]) { border-color:var(--ui-border)!important; }
+html[data-theme="dark"] :is([class~="bg-slate-50"],[class~="bg-slate-100"],[class~="bg-[#F9FAFB]"],[class~="bg-[#f9fafb]"],.dataset-inspector-header,.dataset-inspector-tabs,.profile-input,.preferences-input,.general-field,.security-password-field,.settings-info li,.security-session-current) { background:var(--ui-raised)!important; border-color:var(--ui-border)!important; }
+html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) { color:var(--ui-text)!important; background-color:var(--ui-raised)!important; border-color:var(--ui-border)!important; }
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder { color:#7e91a8!important; }
+html[data-theme="dark"] :is(select option,select::picker(select)) { color:var(--ui-text); background:var(--ui-raised); }
+html[data-theme="dark"] :is(.secondary-action,.range-button,.chart-period,.preferences-theme-options button,.preferences-reset button,.profile-personal footer button:not(.profile-save),.general-actions button:not(.general-save),.dataset-preview-pagination button) { background:var(--ui-raised)!important; color:var(--ui-text)!important; border-color:var(--ui-border)!important; }
+html[data-theme="dark"] .preferences-theme-options button[aria-pressed="true"] { background:#16382b!important; border-color:#43b982!important; color:#8af0b1!important; }
+html[data-theme="dark"] :is(.preferences-selected,.profile-save,.general-save) { color:#fff!important; }
+html[data-theme="dark"] :is(table,thead,tbody,tr,th,td) { border-color:var(--ui-border)!important; }
+html[data-theme="dark"] :is(table,tbody) { background:var(--ui-surface)!important; }
+html[data-theme="dark"] :is(thead,thead th,.dataset-inspector-table thead,.dataset-preview-scroll thead th) { background:var(--ui-raised)!important; color:var(--ui-text)!important; }
+html[data-theme="dark"] :is(.overview-table td,.overview-table th,.dataset-preview-scroll td,.dataset-preview-scroll tbody th,.dataset-inspector-table td) { color:var(--ui-text)!important; }
+html[data-theme="dark"] .dataset-preview-scroll { background:var(--ui-surface); border-color:var(--ui-border); }
+html[data-theme="dark"] .dataset-preview-scroll tbody tr { background:var(--ui-surface); }
+html[data-theme="dark"] .dataset-preview-scroll tbody tr:nth-child(even) { background:#192633; }
+html[data-theme="dark"] :is(.overview-table tbody tr,.dataset-preview-scroll tbody tr):hover { background:#20372f!important; }
+html[data-theme="dark"] :is(.dataset-preview-scroll tbody th,.dataset-donut > div) { background:inherit; }
+html[data-theme="dark"] .dataset-donut > div { background:var(--ui-surface); color:var(--ui-text); }
+html[data-theme="dark"] :is(.dataset-preview-message,.activity-empty,.dataset-grid-field-type small,.dataset-grid-field-name,.recent-run-metric > strong,.run-metric-cell) { color:var(--ui-muted)!important; }
+html[data-theme="dark"] :is(.health-pill,.profile-badge,.security-badge,.catalog-status,.dataset-quality-status.is-healthy) { background:#163b2a!important; color:#8ceab0!important; }
+html[data-theme="dark"] .dataset-quality-status.is-warning { background:#493714; color:#f6ce7b; }
+html[data-theme="dark"] .dataset-quality-status.is-failed { background:#4b252b; color:#ffabb4; }
+html[data-theme="dark"] .dataset-quality-status.is-unchecked { background:var(--ui-raised); color:var(--ui-muted); }
+html[data-theme="dark"] :is([class~="bg-[#e7f5e7]"],[class~="bg-emerald-50"],[class~="bg-green-50"]) { background:#163b2a!important; color:#8ceab0!important; }
+html[data-theme="dark"] [class~="text-[#096235]"] { color:#8ceab0!important; }
+html[data-theme="dark"] :is(.recharts-text,.recharts-label,.recharts-legend-item-text) { fill:var(--ui-muted)!important; color:var(--ui-muted)!important; }
+html[data-theme="dark"] .recharts-label-list text { fill:var(--ui-text)!important; }
+html[data-theme="dark"] :is(.recharts-cartesian-grid line,.recharts-cartesian-axis-line,.recharts-cartesian-axis-tick-line) { stroke:var(--ui-border)!important; }
+html[data-theme="dark"] .bi-tooltip > div { border-color:var(--ui-border)!important; background:var(--ui-surface)!important; }
+html[data-theme="dark"] .bi-tooltip span { color:var(--ui-text)!important; }
+html[data-theme="dark"] .dataset-inspector-actions button,.dark .recent-metrics-toggle { background:var(--ui-raised); color:var(--ui-text); border-color:var(--ui-border); }
+html[data-theme="dark"] ::-webkit-scrollbar-track { background:var(--ui-background); }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background:#41536a; }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background:#42966d; }
+html[data-theme="dark"] img[src*="github-invertocat-black"] { filter:brightness(0) invert(.9); }
+html[data-theme="dark"] :is(.settings-preferences,.settings-apikeys,.settings-about) {
+  --preferences-ink:var(--ui-text); --preferences-green:#70db9b;
+  --apikeys-ink:var(--ui-text); --apikeys-green:#70db9b;
+  --about-ink:var(--ui-text); --about-green:#70db9b;
+}
+html[data-theme="dark"] :is(.preferences-banner,.apikeys-banner,.about-banner) { background:var(--ui-surface)!important; color:var(--ui-text)!important; border-color:var(--ui-border)!important; }
+html[data-theme="dark"] .preferences-reset { background:linear-gradient(110deg,#173026,#18362b); color:var(--ui-text); }
+html[data-theme="dark"] .preferences-reset p { color:var(--ui-muted); }
+html[data-theme="dark"] .preferences-card-title > span { background:#19392b; }
+html[data-theme="dark"] :is(.preferences-input > svg,.profile-input > svg) { color:var(--ui-muted); }
+html[data-theme="dark"] .preferences-toggle:not([aria-checked="true"]) { background:#35455a; border-color:#526277; }
+html[data-theme="dark"] :is(.preferences-feedback,.profile-card small,.settings-breadcrumb > span:first-child) { color:var(--ui-muted); }

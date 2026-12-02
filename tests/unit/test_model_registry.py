@@ -129,7 +129,9 @@ class TestModelRegistryService:
         assert promoted is not None
         assert promoted.stage == ModelStage.STAGING
 
-    async def test_promote_to_production_auto_demotes_existing_production(self):
+    async def test_promote_to_production_auto_demotes_existing_production(self, monkeypatch):
+        monkeypatch.setattr("packages.registry.validation.ModelValidationService.check", AsyncMock(return_value={"ready": True, "checks": {"signature_valid": True}}))
+        monkeypatch.setattr("packages.core.security.audit.AuditService.log", AsyncMock())
         session = AsyncMock()
         model = RegisteredModel(id="model-1", name="churn-predictor")
         v1 = ModelVersion(id="v1", model_id="model-1", version=1, stage=ModelStage.PRODUCTION)

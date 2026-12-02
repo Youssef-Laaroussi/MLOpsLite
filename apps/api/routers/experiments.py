@@ -171,8 +171,27 @@ def get_run_metric_history(
     return {"points": [{"step": step, "value": values[step]} for step in sorted(values)]}
 
 
+def artifact_size(client: Any, run_id: str, item: Any) -> int | None:
+    """Sum original file bytes recursively; an unknown file size stays unknown."""
+    pending = [item]
+    visited = set()
+    total = 0
+    while pending:
+        entry = pending.pop()
+        if entry.path in visited:
+            continue
+        visited.add(entry.path)
+        if entry.is_dir:
+            pending.extend(client.list_artifacts(run_id, entry.path))
+        elif entry.file_size is None or entry.file_size < 0:
+            return None
+        else:
+            total += entry.file_size
+    return total
+
+
 @router.get("/{experiment_id}/runs/{run_id}/artifacts", dependencies=[Depends(require_experiment_access)])
-async def list_run_artifacts(
+def list_run_artifacts(
     experiment_id: str,
     run_id: str,
     settings: Settings = Depends(get_app_settings),
@@ -188,15 +207,17 @@ async def list_run_artifacts(
         if run.info.experiment_id != experiment_id:
             raise HTTPException(status_code=404, detail="Run not found in this experiment.")
         artifacts = client.list_artifacts(run.info.run_id)
+        result = [
+            {"path": item.path, "is_dir": item.is_dir,
+             "size": artifact_size(client, run.info.run_id, item)}
+            for item in artifacts
+        ]
     except MlflowException as exc:
         if exc.error_code == "RESOURCE_DOES_NOT_EXIST":
             raise HTTPException(status_code=404, detail="Run not found.") from exc
         raise HTTPException(status_code=502, detail="Could not load run artifacts from MLflow.") from exc
 
-    return {"artifacts": [
-        {"path": item.path, "is_dir": item.is_dir, "size": item.file_size}
-        for item in artifacts
-    ]}
+    return {"artifacts": result}
 
 
 @router.get("/{experiment_id}/runs/{run_id}/artifacts/download", dependencies=[Depends(require_experiment_access)])

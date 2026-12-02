@@ -17,8 +17,10 @@ from packages.core.models.monitoring import (
     DataQualityStatus,
     DriftEvaluation,
     DriftSeverity,
+    EndpointHealthState,
     ModelPerformanceHistory,
     PredictionFeedback,
+    ServiceHealthSample,
 )
 from packages.core.models.project import Project, ProjectMembership, ProjectRole, ProjectStatus
 from packages.core.models.rollback import (
@@ -50,8 +52,10 @@ __all__ = [
     "DataQualityStatus",
     "DriftEvaluation",
     "DriftSeverity",
+    "EndpointHealthState",
     "ModelPerformanceHistory",
     "PredictionFeedback",
+    "ServiceHealthSample",
     "Alert",
     "AlertSeverity",
     "AlertStatus",

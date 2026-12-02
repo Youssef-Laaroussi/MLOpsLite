@@ -1,4 +1,7 @@
+import { boundedScore, performanceMetrics, performanceTime, trendDayValue, trendPoints } from "../utils/performanceTrend";
+import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
+import { BiTooltip } from "../components/charts/ChartKit";
 import { ResourceName } from "../components/ResourceName";
 import { displayMetrics, metricLabel } from "../utils/metrics";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
@@ -6,21 +9,22 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import {
   Activity, AlertCircle, AlertTriangle, ArrowRight, Bell, Box, Boxes, CalendarDays, Check, ChevronRight, CircuitBoard, Cpu,
   Database, Download, FileText, FolderGit2, Gauge, HardDrive, Heart, Info, Layers, MemoryStick, Monitor, RefreshCw,
-  Server, Settings, ShieldCheck, Ship, Timer, Workflow, X,
+  Network, Server, Settings, ShieldCheck, Timer, Workflow, X,
 } from "lucide-react";
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis, type LabelProps } from "recharts";
 import {
-  api, fetchAlerts, fetchAlertRules, fetchDatasets, fetchDatasetVersions, fetchDeployments, fetchModels, fetchMonitoringSummary,
-  fetchProjects, fetchSystemServices, fetchSystemStats, pingDeployment, triggerDriftCheck,
+  api, fetchAlerts, fetchAlertRules, fetchDatasets, fetchDeployments, fetchModels, fetchMonitoringSummary,
+  fetchProjects, fetchSystemServices, fetchSystemStats, triggerDriftCheck,
 } from "../api/client";
-import type { AlertRule, AlertSeverity, Deployment, DeploymentMetric, DriftEvaluationItem } from "../api/types";
+import type { AlertRule, AlertSeverity, DataHealth, Deployment, DriftEvaluationItem, SubsystemService, TrafficHistory } from "../api/types";
 import { useAuth } from "../context/AuthContext";
 import "./MonitoringPage.css";
 
 const lifecycle = [[Database, "Ingest"], [ShieldCheck, "Validate"], [Boxes, "Serve"], [Monitor, "Observe"], [Bell, "Alert"]] as const;
-const serviceIcons: Record<string, typeof Database> = { Database: Box, MinIO: HardDrive, Docker: Ship, "Inference Gateway": Workflow };
+const serviceIcons: Record<string, typeof Database> = { Database: Box, "Inference Gateway": Network };
 const gatewayName = "Inference Gateway";
 function serviceLabel(name: string) {
+  if (/database/i.test(name)) return "Database";
   if (name.startsWith("Model Serving")) return "Docker";
   if (name.toLowerCase().startsWith(gatewayName.toLowerCase())) return gatewayName;
   return name.split(" ")[0];
@@ -47,11 +51,8 @@ const dateLabel = (date: Date) => date.toLocaleDateString("en-US", { month: "sho
 const titleCase = (value: string) => value.toLowerCase().split("_").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 const numeric = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 4 });
 const axisNumber = (value: number) => value.toLocaleString("en-US", { maximumSignificantDigits: 3 });
-const mean = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 const environment = (deployment: Deployment) => typeof deployment.config?.environment === "string" ? deployment.config.environment.trim().toLowerCase() : "";
 const dayKey = (date: string) => new Date(date).toDateString();
-const healthState = (prediction: { healthy?: boolean; status?: string } | undefined) =>
-  prediction?.healthy === true ? "Healthy" : prediction?.status === "degraded" ? "Degraded" : prediction?.healthy === false ? "Unhealthy" : "Unknown";
 
 function relativeTime(value: string) {
   const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 60_000));
@@ -97,23 +98,175 @@ function Trend({ values }: { values: (number | null)[] }) {
 }
 
 type Feature = { drift_detected?: boolean; p_value?: number; drift_score?: number; stat_test?: string; stattest_name?: string; stattest_threshold?: number; reference_mean?: number; current_mean?: number };
-type PerformanceSample = { model_name: string; deployment_id: string | null; created_at: string; metrics: Record<string, number> | null };
+type PerformanceSample = { model_name: string; model_version?: number | null; dataset_version_id?: string | null; deployment_id: string | null; created_at: string; metrics: Record<string, number> | null };
 function features(report: DriftEvaluationItem) {
   const details = report.metrics?.metrics;
   if (!Array.isArray(details)) return {} as Record<string, Feature>;
   return (details.find(item => item?.result?.drift_by_columns)?.result.drift_by_columns ?? {}) as Record<string, Feature>;
 }
 
+export function MonitoringTrafficPanel({ traffic, loading = false, error = false }: {
+  traffic: TrafficHistory["series"]; loading?: boolean; error?: boolean;
+}) {
+  const requestGradient = useId();
+  const requestScale = traffic.some(day => (day.requests ?? 0) >= 1000) ? 1000 : 1;
+  const requestLabel = requestScale === 1000 ? "Requests (k)" : "Requests";
+  const noData = (text: string) => <p className="monitoring-empty">{text}</p>;
+  return (<Panel id="monitoring-traffic" title="Traffic, Latency & Error Rate">
+        <div className="monitoring-chart-key">
+          <ChartKeyItem label="Request Volume" />
+          <ChartKeyItem label="p95 Latency (ms)" color={trafficLatencyColor} />
+          <ChartKeyItem label="Error Rate (%)" color={trafficErrorColor} />
+        </div>
+        {traffic.some(day => day.requests !== null) && !error ? <div className="monitoring-chart monitoring-traffic-chart"><ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={traffic} margin={{ top: 8, left: 0, right: 5, bottom: 0 }}>
+            <defs><linearGradient id={requestGradient} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#d1f8d3" /><stop offset="100%" stopColor="#9ae99f" />
+            </linearGradient></defs>
+            <CartesianGrid vertical={false} stroke="#edf0f3" />
+            <XAxis dataKey="date" height={23} minTickGap={6} tickLine={false} axisLine={chartAxis} tick={chartTick} />
+            <YAxis yAxisId="requests" width={53} tickLine={false} axisLine={chartAxis} tick={chartTick} tickFormatter={value => axisNumber(value / requestScale)}
+              label={{ value: requestLabel, angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
+            <YAxis yAxisId="latency" width={47} orientation="right" unit=" ms" tickLine={false} axisLine={false} tick={chartTick} tickFormatter={axisNumber} />
+            <YAxis yAxisId="error" width={68} orientation="right" unit="%" tickLine={false} axisLine={chartAxis} tick={chartTick} tickFormatter={axisNumber}
+              label={{ content: ({ viewBox }: LabelProps) => {
+                const box = viewBox as { x: number; y: number; width: number; height: number };
+                if (!box?.height) return null;
+                const x = box.x + box.width - 10, y = box.y + box.height / 2;
+                return <text x={x} y={y} transform={`rotate(-90 ${x} ${y})`} textAnchor="middle" dominantBaseline="middle" fontSize={10} fontWeight={600} fill={chartTick.fill}>Latency (ms) / Error Rate (%)</text>;
+              } }} />
+            <Tooltip content={<BiTooltip valueFormatter={(value, name) => name === "Request Volume" ? value.toLocaleString("en-US") : `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}${name.includes("p95") ? " ms" : " %"}`} />} cursor={{ fill: "#edf7ef" }} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
+            <Bar yAxisId="requests" dataKey="requests" name="Request Volume" fill={`url(#${requestGradient})`} maxBarSize={28} isAnimationActive={false} />
+            <Line yAxisId="latency" dataKey="p95" name="p95 Latency (ms)" stroke={trafficLatencyColor} strokeWidth={2} dot={{ r: 2.8, fill: trafficLatencyColor }} isAnimationActive={false} />
+            <Line yAxisId="error" dataKey="rate" name="Error Rate (%)" stroke={trafficErrorColor} strokeWidth={2} dot={{ r: 2.8, fill: "#fff" }} isAnimationActive={false} />
+          </ComposedChart>
+        </ResponsiveContainer></div> : noData(loading ? "Loading recorded traffic…" : error ? "Telemetry unavailable. Retry using Refresh." : "No recorded telemetry in this period.")}
+      </Panel>);
+}
+
+export function ModelPerformancePanel({ performance, series, activeMetric, metricOptions, onMetricChange, loading = false, error = false }: {
+  performance: { date: string; [key: string]: string | number | null }[]; series: string[]; activeMetric?: string;
+  metricOptions: string[]; onMetricChange: (metric: string) => void; loading?: boolean; error?: boolean;
+}) {
+  const performanceLabel = activeMetric ? metricLabel(activeMetric) : "";
+  const unitScale = Boolean(activeMetric && boundedScore(activeMetric));
+  const noData = (text: string) => <p className="monitoring-empty">{text}</p>;
+  return (<Panel id="monitoring-performance" title="Model Performance Trends" action={<label className="monitoring-metric">
+        <span>Metric:</span><select aria-label="Performance metric" value={activeMetric ?? ""} disabled={!metricOptions.length} onChange={event => onMetricChange(event.target.value)}>
+          {!activeMetric && <option value="">—</option>}{metricOptions.map(key => <option key={key} value={key}>{metricLabel(key)}</option>)}
+        </select>
+      </label>}>
+        {!loading && !error && series.length ? <>
+          <div className="monitoring-chart-key">{series.map((name, index) => <ChartKeyItem key={name} label={name} color={colors[index % colors.length]} />)}</div>
+          <div className="monitoring-chart monitoring-performance-chart"><ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={performance} margin={{ top: 8, left: 0, right: 9, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="#edf0f3" />
+              <XAxis dataKey="date" height={23} minTickGap={6} tickLine={false} axisLine={chartAxis} tick={chartTick} />
+              <YAxis width={57} domain={unitScale ? [0, 1] : ["auto", "auto"]} ticks={unitScale ? [0, 0.25, 0.5, 0.75, 1] : undefined} allowDataOverflow={unitScale} tickCount={5} tick={chartTick} tickLine={false} axisLine={chartAxis}
+                tickFormatter={value => unitScale ? value.toFixed(2) : numeric(value)}
+                label={{ value: performanceLabel, angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
+              <Tooltip content={<BiTooltip valueFormatter={numeric} />} cursor={chartAxis} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
+              {series.map((name, index) => <Line key={name} dataKey={`series${index}`} name={resourceLabel(name)} stroke={colors[index % colors.length]} strokeWidth={2}
+                dot={{ r: 2.5, fill: "#fff" }} connectNulls={false} isAnimationActive={false} />)}
+            </ComposedChart>
+          </ResponsiveContainer></div>
+        </> : noData(loading ? "Loading performance history…" : error ? "Performance history unavailable. Retry using Refresh." : "No performance metrics in this period.")}
+      </Panel>);
+}
+
+function DockerIcon() {
+  return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d="M2 12h16c2 0 3-1 4-3 1 5-3 11-10 11-6 0-9-3-10-8Z" />
+    <path d="M4 8h4v4H4zM9 8h4v4H9zM14 8h4v4h-4zM9 3h4v4H9zM14 3h4v4h-4z" />
+  </svg>;
+}
+
+function StorageBucketIcon() {
+  return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+    <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="m4 5 2 15c2 3 10 3 12 0l2-15" />
+  </svg>;
+}
+
+export function ServiceHealthPanel({ services, loading = false, error = false }: {
+  services: SubsystemService[]; loading?: boolean; error?: boolean;
+}) {
+  return <Panel id="monitoring-services" title="Service Health">
+    {!error && services.length ? <Table headings={["Service", "Status", "p95 Response Time"]}>
+      {services.map(service => {
+        const name = serviceLabel(service.name);
+        const Icon = serviceIcons[name] ?? Server;
+        const status = {
+          online: { label: "Healthy", tone: "good" }, offline: { label: "Offline", tone: "danger" },
+          degraded: { label: "Degraded", tone: "warning" }, unavailable: { label: "Unavailable", tone: "neutral" },
+        }[service.status] as { label: string; tone: "good" | "danger" | "warning" | "neutral" };
+        return <tr key={service.name}><td><span className="monitoring-inline" title={service.name}>
+          {name === "MLflow" ? <span className="monitoring-mlflow-icon" aria-hidden="true">ml</span>
+            : name === "Docker" ? <DockerIcon /> : name === "MinIO" ? <StorageBucketIcon /> : <Icon size={21} aria-hidden="true" />}{name}
+        </span></td>
+          <td><Badge label={status.label} tone={status.tone} /></td>
+          <td>{service.status === "online" && typeof service.p95_response_time_ms === "number"
+            ? `${service.p95_response_time_ms.toLocaleString("en-US", { maximumFractionDigits: 1 })} ms` : "—"}</td>
+        </tr>;
+      })}
+    </Table> : <p className="monitoring-empty">{loading ? "Checking services…" : "Service health unavailable."}</p>}
+  </Panel>;
+}
+
+export function DataFreshnessPanel({ data, loading = false, error = false }: { data?: DataHealth; loading?: boolean; error?: boolean }) {
+  const freshness = (error ? [] : data?.series ?? []).map(day => ({ date: dateLabel(new Date(`${day.date}T12:00:00`)), age: day.freshness_minutes }));
+  return <Panel id="monitoring-freshness" title="Data Freshness & Validation">
+    <div className="monitoring-freshness">
+      <div>
+        <div className="monitoring-chart-key"><ChartKeyItem label="Freshness (min)" color="#088b21" /></div>
+        {freshness.some(day => day.age !== null) ? <div className="monitoring-chart monitoring-freshness-chart"><ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={freshness} margin={{ top: 8, left: 0, right: 14, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="#edf0f3" />
+            <XAxis dataKey="date" height={23} tick={chartTick} minTickGap={8} tickLine={false} axisLine={chartAxis} />
+            <YAxis width={64} tickCount={5} domain={[0, "auto"]} tick={chartTick} tickLine={false} axisLine={chartAxis} tickFormatter={numeric}
+              label={{ value: "Freshness (min)", angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
+            <Tooltip content={<BiTooltip valueFormatter={value => `${Math.round(value).toLocaleString()} min`} />} />
+            <Line dataKey="age" name="Freshness (min)" stroke="#088b21" strokeWidth={2} dot={{ r: 3, fill: "#fff" }} connectNulls={false} isAnimationActive={false} />
+          </ComposedChart>
+        </ResponsiveContainer></div> : <p className="monitoring-empty">{loading ? "Loading dataset history…" : error ? "Dataset history unavailable." : "No dataset version history in this period."}</p>}
+      </div>
+      <Table headings={["Dataset", "Validation Pass Rate"]}>
+        {!error && data?.datasets.length ? data.datasets.map(dataset => <tr key={dataset.dataset_id}>
+          <td><ResourceName name={dataset.name} /></td><td>{dataset.validation_pass_rate !== null
+            ? <Badge label={`${dataset.validation_pass_rate.toFixed(2)}%`} tone={dataset.validation_status === "PASS" ? "good" : dataset.validation_status === "FAIL" ? "danger" : "warning"} /> : "—"}</td>
+        </tr>) : <tr><td colSpan={2} className="monitoring-validation-empty">{loading ? "Loading validation…" : error ? "Validation unavailable." : "No datasets in this project."}</td></tr>}
+      </Table>
+    </div>
+  </Panel>;
+}
+
+type MonitoringFilterValues = { project: string; env: string; model: string; days: number };
+export function MonitoringFilters({ filters, options, onChange, onRefresh, refreshing = false }: {
+  filters: MonitoringFilterValues; options: { projects: { id: string; name: string }[]; environments: string[]; models: string[] };
+  onChange: (value: MonitoringFilterValues) => void; onRefresh: () => void; refreshing?: boolean;
+}) {
+  const { project, env, model, days } = filters;
+  return (<div className="monitoring-toolbar" role="group" aria-label="Monitoring filters" aria-busy={refreshing}>
+      <label><FolderGit2 size={15} /><b>Project:</b><select aria-label="Project" value={project} onChange={event => {
+        onChange({ ...filters, project: event.target.value, env: "", model: "" });
+      }}><option value="">All Projects</option>{options.projects.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}</select></label>
+      <label><Layers size={15} /><b>Environment:</b><select aria-label="Environment" value={env} onChange={event => {
+        onChange({ ...filters, env: event.target.value, model: "" });
+      }}><option value="">All Environments</option>{options.environments.map(item => <option key={item} value={item}>{titleCase(item)}</option>)}<option value="unassigned">Unassigned</option></select></label>
+      <label><Box size={15} /><b>Model:</b><select aria-label="Model" value={model} onChange={event => onChange({ ...filters, model: event.target.value })}>
+        <option value="">All Models</option>{options.models.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
+      <label><CalendarDays size={15} /><b>Time Range:</b><select aria-label="Time Range" value={days} onChange={event => onChange({ ...filters, days: Number(event.target.value) })}>
+        {[7, 14, 30, 90].map(value => <option key={value} value={value}>Last {value} days</option>)}</select></label>
+      <button className="primary-action" disabled={refreshing} onClick={() => onRefresh()}><RefreshCw size={15} aria-hidden="true" />{refreshing ? "Refreshing…" : "Refresh Metrics"}</button>
+    </div>);
+}
+
 export function MonitoringPage() {
   const { user } = useAuth();
-  const requestGradient = useId();
   const [project, setProject] = useState("");
   const [env, setEnv] = useState("");
   const [model, setModel] = useState("");
   const [days, setDays] = useState(14);
   const [metric, setMetric] = useState("");
-  const [freshnessDatasetId, setFreshnessDatasetId] = useState("");
-  const [healthSyncs, setHealthSyncs] = useState<{ date: string; scope: string; checked: number; healthy: number }[]>([]);
   const [showAllActivity, setShowAllActivity] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [showEvaluation, setShowEvaluation] = useState(false);
@@ -128,9 +281,9 @@ export function MonitoringPage() {
 
   const projects = useQuery({ queryKey: ["monitoring-projects"], queryFn: fetchProjects });
   const registry = useQuery({ queryKey: ["monitoring-models", project], queryFn: () => fetchModels(project || undefined) });
-  const deployments = useQuery({ queryKey: ["monitoring-deployments"], queryFn: fetchDeployments });
+  const deployments = useQuery({ queryKey: ["monitoring-deployments"], queryFn: fetchDeployments, refetchInterval: 30_000 });
   const datasets = useQuery({ queryKey: ["monitoring-datasets"], queryFn: fetchDatasets });
-  const services = useQuery({ queryKey: ["monitoring-services"], queryFn: fetchSystemServices, staleTime: 60_000 });
+  const services = useQuery({ queryKey: ["monitoring-services"], queryFn: fetchSystemServices, staleTime: 30_000, refetchInterval: 30_000 });
   const stats = useQuery({ queryKey: ["monitoring-system"], queryFn: () => fetchSystemStats() });
   const alerts = useQuery({ queryKey: ["monitoring-alerts"], queryFn: () => fetchAlerts({ limit: 100 }) });
   const rules = useQuery({ queryKey: ["monitoring-alert-rules"], queryFn: fetchAlertRules });
@@ -146,28 +299,27 @@ export function MonitoringPage() {
     .filter(name => !env || envDeployments.some(deployment => deployment.model_name === name)).sort();
   const scope = envDeployments.filter(deployment => !model || deployment.model_name === model);
   const running = scope.filter(deployment => deployment.status === "RUNNING");
-  const endpointQueries = useQueries({ queries: running.map(deployment => ({
-    queryKey: ["monitoring-endpoint-health", deployment.id],
-    queryFn: async () => healthState((await pingDeployment(deployment.id)).prediction),
-    staleTime: 60_000,
-    retry: false,
-  })) });
-  const probes = Object.fromEntries(running.map((deployment, index) => [deployment.id, endpointQueries[index].data ?? "Unknown"]));
+  const endpointHealth = useQuery({
+    queryKey: ["monitoring-endpoint-health-snapshot"],
+    queryFn: async () => (await api.get<{ endpoints: { deployment_id: string; state: string; checked_at: string | null; reason: string }[] }>("/monitoring/endpoints/health")).data,
+    staleTime: 10_000, refetchInterval: 10_000, retry: false,
+  });
+  const probes = Object.fromEntries((endpointHealth.isError ? [] : endpointHealth.data?.endpoints ?? [])
+    .map(item => [item.deployment_id, titleCase(item.state)]));
   const dataScope = (datasets.data ?? []).filter(dataset => !project || dataset.project_id === project);
-  const freshnessDataset = dataScope.find(dataset => dataset.id === freshnessDatasetId)
-    ?? dataScope.find(dataset => dataset.latest_version || dataset.version_num)
-    ?? dataScope[0];
-  const freshnessVersions = useQuery({
-    queryKey: ["monitoring-dataset-versions", freshnessDataset?.id],
-    queryFn: () => fetchDatasetVersions(freshnessDataset!.id),
-    enabled: Boolean(freshnessDataset),
+  const dataHealth = useQuery({
+    queryKey: ["monitoring-data-health", project, days, Intl.DateTimeFormat().resolvedOptions().timeZone],
+    queryFn: async () => (await api.get<DataHealth>("/monitoring/data-health", { params: {
+      days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(project ? { project_id: project } : {}),
+    } })).data,
+    staleTime: 30_000, refetchInterval: 30_000, retry: false,
   });
   const visibleNames = new Set(modelNames.filter(name => !model || name === model));
   const scopeIds = new Set(scope.map(deployment => deployment.id));
-  const performanceSources = useQueries({ queries: [...visibleNames].slice(0, 5).map(name => ({
-    queryKey: ["monitoring-performance", name],
-    queryFn: async () => (await api.get<PerformanceSample[]>(`/monitoring/performance/${encodeURIComponent(name)}`, { params: { limit: 100 } })).data,
-    staleTime: 60_000,
+  const performanceSources = useQueries({ queries: [...visibleNames].map(name => ({
+    queryKey: ["monitoring-performance", name, days, Intl.DateTimeFormat().resolvedOptions().timeZone],
+    queryFn: async () => (await api.get<PerformanceSample[]>(`/monitoring/performance/${encodeURIComponent(name)}`, { params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })).data,
+    staleTime: 30000, refetchInterval: 30000, retry: false,
   })) });
   const versions = (registry.data ?? []).filter(item => visibleNames.has(item.name));
   const latest = modelNames.filter(name => visibleNames.has(name)).flatMap(name =>
@@ -178,11 +330,16 @@ export function MonitoringPage() {
     queryKey: ["monitoring-detail", reportModel ?? ""],
     queryFn: () => fetchMonitoringSummary(reportModel),
   });
-  const telemetry = useQueries({ queries: scope.map(deployment => ({
-    queryKey: ["deployment-telemetry", deployment.id],
-    queryFn: async () => (await api.get<DeploymentMetric[]>(`/deployments/${encodeURIComponent(deployment.id)}/metrics`, { params: { limit: 500 } })).data,
-    staleTime: 30_000,
-  })) });
+  const telemetryTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const trafficHistory = useQuery({
+    queryKey: ["monitoring-traffic", days, telemetryTimezone, scope.map(item => item.id).sort().join(",")],
+    enabled: deployments.isSuccess && scope.length > 0,
+    queryFn: async () => {
+      const params = new URLSearchParams({ days: String(days), timezone: telemetryTimezone });
+      scope.forEach(item => params.append("deployment_ids", item.id));
+      return (await api.get<TrafficHistory>("/monitoring/traffic/history", { params, timeout: 60000 })).data;
+    }, staleTime: 30000, refetchInterval: 30000, retry: false,
+  });
 
   const now = Date.now();
   const period = Array.from({ length: days }, (_, index) => {
@@ -194,28 +351,9 @@ export function MonitoringPage() {
     return { key, date: label, observedAt: Math.min(end, now) };
   });
   const dayKeys = new Set(period.map(day => day.key));
-  const samplesByDay = new Map<string, DeploymentMetric[]>();
-  for (const sample of telemetry.flatMap(query => query.data ?? [])) {
-    const key = dayKey(sample.timestamp);
-    if (!dayKeys.has(key)) continue;
-    const items = samplesByDay.get(key) ?? [];
-    items.push(sample);
-    samplesByDay.set(key, items);
-  }
-  const traffic = period.map(day => {
-    const samples = samplesByDay.get(day.key) ?? [];
-    const requests = samples.reduce((sum, sample) => sum + sample.requests_count, 0);
-    const errors = samples.reduce((sum, sample) => sum + sample.error_count, 0);
-    return { date: day.date, requests: samples.length ? requests : null, errors,
-      p95: mean(samples.flatMap(sample => sample.requests_count > 0 && sample.latency_p95_ms !== null ? [sample.latency_p95_ms] : [])),
-      rate: requests ? errors / requests * 100 : null };
-  });
-  const requests = traffic.reduce((sum, day) => sum + (day.requests ?? 0), 0);
-  const requestScale = traffic.some(day => (day.requests ?? 0) >= 1000) ? 1000 : 1;
-  const requestLabel = requestScale === 1000 ? "Requests (k)" : "Requests";
-  const averageP95 = mean([...samplesByDay.values()].flatMap(items =>
-    items.flatMap(sample => sample.requests_count > 0 && sample.latency_p95_ms !== null ? [sample.latency_p95_ms] : [])));
-  const errorRate = requests ? traffic.reduce((sum, day) => sum + day.errors, 0) / requests * 100 : null;
+  const traffic = (trafficHistory.data?.series ?? []).map(day => ({ ...day, date: dateLabel(new Date(`${day.date}T12:00:00`)) }));
+  const averageP95 = trafficHistory.isError ? null : trafficHistory.data?.average_p95 ?? null;
+  const errorRate = trafficHistory.isError ? null : trafficHistory.data?.error_rate ?? null;
   const health = Object.entries(healthColors).map(([name, color]) => ({
     name, color, count: running.filter(deployment => (probes[deployment.id] ?? "Unknown") === name).length,
   }));
@@ -242,49 +380,26 @@ export function MonitoringPage() {
     if (!reportByDay.has(day) && Object.keys(results).length) reportByDay.set(day, { report, results });
   }
   const columns = [...new Set([...reportByDay.values()].flatMap(({ results }) => Object.keys(results)))].slice(0, 6);
-  const quality = summary.data?.latest_quality;
-  const qualityDataset = dataScope.find(dataset => dataset.id === quality?.dataset_id);
-  const versionTimes = (freshnessVersions.data ?? []).map(version => Date.parse(version.created_at))
-    .filter(Number.isFinite).sort((a, b) => b - a);
-  const freshness = period.map(day => {
-    const latestVersion = versionTimes.find(timestamp => timestamp <= day.observedAt);
-    return { date: day.date, age: latestVersion === undefined ? null : (day.observedAt - latestVersion) / 60_000 };
-  });
   const measured = performanceSources.flatMap(query => query.data ?? []).filter(item =>
-    (!project && !env || (item.deployment_id !== null && scopeIds.has(item.deployment_id))) && dayKeys.has(dayKey(item.created_at)));
-  const versionSamples = versions.filter(item => dayKeys.has(dayKey(item.created_at)));
-  const metricOptions = [...new Set([...measured, ...versionSamples].flatMap(item => Object.keys(displayMetrics(item.metrics))))].sort();
+    (!project && !env || (item.deployment_id !== null && scopeIds.has(item.deployment_id))) && dayKeys.has(new Date(performanceTime(item.created_at)).toDateString()));
+  const versionSamples = versions.filter(item => dayKeys.has(new Date(performanceTime(item.created_at)).toDateString()));
+  const metricOptions = [...new Set([...measured, ...versionSamples].flatMap(item => Object.keys(performanceMetrics(item.metrics))))].sort();
   const activeMetric = metricOptions.includes(metric) ? metric
-    : Object.keys(metricLabels).find(key => metricOptions.includes(key)) ?? metricOptions[0];
-  const measuredMetric = measured.filter(item => activeMetric && Number.isFinite(displayMetrics(item.metrics)[activeMetric]));
-  const sampled = measuredMetric.length ? measuredMetric.map(item => ({ ...item, name: item.model_name }))
-    : versionSamples.filter(item => activeMetric && Number.isFinite(displayMetrics(item.metrics)[activeMetric]));
-  const series = [...new Set(sampled.map(item => item.name))].slice(0, 5);
-  const performanceLabel = activeMetric ? metricLabel(activeMetric) : "";
+    : ["auc", "f1", "accuracy", "precision", "recall", "rmse", "mae", "mse"].find(key => metricOptions.includes(key)) ?? metricOptions[0];
+  const sampled = trendPoints(measured.map(item => ({ ...item, name: item.model_name, source: "live" as const })),
+    versionSamples.map(item => ({ ...item, source: "registry" as const })), activeMetric);
+  const series = [...new Set(sampled.map(item => item.name))];
   const performance = period.map<{ date: string; [key: `series${number}`]: number | null }>(day => ({
     date: day.date,
-    ...Object.fromEntries(series.map((name, index) => {
-      const point = sampled.filter(item => item.name === name && dayKey(item.created_at) === day.key)
-        .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
-      return [`series${index}`, displayMetrics(point?.metrics)[activeMetric] ?? null];
-    })),
+    ...Object.fromEntries(series.map((name, index) => [`series${index}`, trendDayValue(sampled, name, day.key, activeMetric)])),
   }));
-  const performanceValues = performance.flatMap(day => series.flatMap((_, index) => {
-    const value = day[`series${index}`];
-    return typeof value === "number" ? [value] : [];
-  }));
-  const aucScale = performanceLabel === "AUC" && performanceValues.length > 0 &&
-    performanceValues.every(value => value >= 0 && value <= 1);
-  const aucFloor = aucScale ? Math.min(0.8, Math.floor(Math.min(...performanceValues) * 20) / 20) : 0;
-  const activityScope = JSON.stringify([project, env, model]);
+  const performanceLoading = registry.isPending || performanceSources.some(query => query.isPending);
+  const performanceUnavailable = registry.isError || performanceSources.some(query => query.isError);
   const activity = [
     ...indexedReports.map(item => ({ id: `report-${item.id}`, date: item.created_at, title: "Drift report generated", Icon: FileText,
       text: `${item.model_name} (${(item.drift_share * 100).toFixed(1)}% drift share)` })),
     ...scopedAlerts.flatMap(item => item.resolved_at ? [{ id: `alert-${item.id}`, date: item.resolved_at, title: "Alert resolved", Icon: Check, text: item.title }] : []),
     ...rulesInScope.map(item => ({ id: `rule-${item.id}`, date: item.created_at, title: "Monitoring rule created", Icon: Settings, text: item.name })),
-    ...healthSyncs.filter(item => item.scope === activityScope).map(item => ({ id: `sync-${item.date}`, date: item.date,
-      title: "Health sync completed", Icon: Check,
-      text: `${item.checked} endpoint${item.checked === 1 ? "" : "s"} checked, ${item.healthy === item.checked ? "all healthy" : `${item.healthy} healthy`}` })),
   ].filter(item => dayKeys.has(dayKey(item.date))).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   const kpis = [
     ["Monitored Endpoints", deployments.isSuccess ? running.length : "—", Layers, "monitoring-endpoints", null],
@@ -307,18 +422,13 @@ export function MonitoringPage() {
     setRefreshing(true);
     setMessage("");
     try {
-      const [updates] = await Promise.all([
-        Promise.all(endpointQueries.map(query => query.refetch())),
+      await Promise.all([
+        endpointHealth.refetch(),
         projects.refetch(), registry.refetch(), deployments.refetch(), datasets.refetch(), services.refetch(), stats.refetch(),
         alerts.refetch(), rules.refetch(), driftIndex.refetch(), summary.refetch(),
-        ...(freshnessDataset ? [freshnessVersions.refetch()] : []),
-        ...telemetry.map(query => query.refetch()), ...performanceSources.map(query => query.refetch()),
+        dataHealth.refetch(),
+        ...(scope.length ? [trafficHistory.refetch()] : []), ...performanceSources.map(query => query.refetch()),
       ]);
-      if (updates.length) {
-        const date = new Date().toISOString();
-        const healthy = updates.filter(result => result.isSuccess && result.data === "Healthy").length;
-        setHealthSyncs(previous => [{ date, scope: activityScope, checked: updates.length, healthy }, ...previous]);
-      }
     } finally {
       setRefreshing(false);
     }
@@ -375,19 +485,9 @@ export function MonitoringPage() {
         {index < lifecycle.length - 1 && <ArrowRight className="monitoring-arrow" size={22} />}
       </div>)}</div>
     </header>
-    <div className="monitoring-toolbar" role="group" aria-label="Monitoring filters" aria-busy={refreshing}>
-      <label><FolderGit2 size={15} /><b>Project:</b><select aria-label="Project" value={project} onChange={event => {
-        setProject(event.target.value); setEnv(""); setModel("");
-      }}><option value="">All Projects</option>{projects.data?.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}</select></label>
-      <label><Layers size={15} /><b>Environment:</b><select aria-label="Environment" value={env} onChange={event => {
-        setEnv(event.target.value); setModel("");
-      }}><option value="">All Environments</option>{environments.map(item => <option key={item} value={item}>{titleCase(item)}</option>)}<option value="unassigned">Unassigned</option></select></label>
-      <label><Box size={15} /><b>Model:</b><select aria-label="Model" value={model} onChange={event => setModel(event.target.value)}>
-        <option value="">All Models</option>{modelNames.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
-      <label><CalendarDays size={15} /><b>Time Range:</b><select aria-label="Time Range" value={days} onChange={event => setDays(Number(event.target.value))}>
-        {[7, 14, 30, 90].map(value => <option key={value} value={value}>Last {value} days</option>)}</select></label>
-      <button className="primary-action" disabled={refreshing} onClick={() => void refresh()}><RefreshCw size={15} aria-hidden="true" />{refreshing ? "Refreshing…" : "Refresh Metrics"}</button>
-    </div>
+    <MonitoringFilters filters={{ project, env, model, days }} options={{ projects: projects.data ?? [], environments, models: modelNames }}
+      onChange={value => { setProject(value.project); setEnv(value.env); setModel(value.model); setDays(value.days); }}
+      refreshing={refreshing} onRefresh={() => void refresh()} />
 
     <div className="overview-kpis monitoring-kpis">{kpis.map(([label, value, Icon, anchor, trend]) => <a className="overview-card kpi" href={`#${anchor}`} key={label}
       title={label === "Uptime (30d)" ? "30-day uptime history is unavailable" : undefined}>
@@ -396,72 +496,12 @@ export function MonitoringPage() {
     {(message || registry.isError || deployments.isError) && <p role="status" className="monitoring-message">{message || `Could not load ${registry.isError ? "the model registry" : "deployments"}${selectedProject ? ` for ${selectedProject.name}` : ""}.`}</p>}
 
     <div className="monitoring-panels">
-      <Panel id="monitoring-traffic" title="Traffic, Latency & Error Rate">
-        <div className="monitoring-chart-key">
-          <ChartKeyItem label="Request Volume" />
-          <ChartKeyItem label="p95 Latency (ms)" color={trafficLatencyColor} />
-          <ChartKeyItem label="Error Rate (%)" color={trafficErrorColor} />
-        </div>
-        {samplesByDay.size ? <div className="monitoring-chart monitoring-traffic-chart"><ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={traffic} margin={{ top: 8, left: 0, right: 5, bottom: 0 }}>
-            <defs><linearGradient id={requestGradient} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#d1f8d3" /><stop offset="100%" stopColor="#9ae99f" />
-            </linearGradient></defs>
-            <CartesianGrid vertical={false} stroke="#edf0f3" />
-            <XAxis dataKey="date" height={23} minTickGap={6} tickLine={false} axisLine={chartAxis} tick={chartTick} />
-            <YAxis yAxisId="requests" width={53} tickLine={false} axisLine={chartAxis} tick={chartTick} tickFormatter={value => axisNumber(value / requestScale)}
-              label={{ value: requestLabel, angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
-            <YAxis yAxisId="latency" width={47} orientation="right" unit=" ms" tickLine={false} axisLine={false} tick={chartTick} tickFormatter={axisNumber} />
-            <YAxis yAxisId="error" width={44} orientation="right" unit="%" tickLine={false} axisLine={chartAxis} tick={chartTick} tickFormatter={axisNumber} />
-            <Tooltip formatter={(value: number, name: string) => [numeric(value), name]} cursor={{ fill: "#edf7ef" }} />
-            <Bar yAxisId="requests" dataKey="requests" name="Request Volume" fill={`url(#${requestGradient})`} maxBarSize={25} isAnimationActive={false} />
-            <Line yAxisId="latency" dataKey="p95" name="p95 Latency (ms)" stroke={trafficLatencyColor} strokeWidth={2} dot={{ r: 2.8, fill: "#fff" }} isAnimationActive={false} />
-            <Line yAxisId="error" dataKey="rate" name="Error Rate (%)" stroke={trafficErrorColor} strokeWidth={2} dot={{ r: 2.8, fill: "#fff" }} isAnimationActive={false} />
-          </ComposedChart>
-        </ResponsiveContainer></div> : noData(telemetry.some(query => query.isPending) ? "Loading recorded traffic…" : telemetry.some(query => query.isError) ? "Telemetry unavailable." : "No recorded telemetry in this period.")}
-      </Panel>
+      <MonitoringTrafficPanel traffic={traffic} loading={deployments.isPending || (scope.length > 0 && trafficHistory.isPending)} error={trafficHistory.isError || deployments.isError} />
 
-      <Panel id="monitoring-performance" title="Model Performance Trends" action={<label className="monitoring-metric">
-        <span>Metric:</span><select aria-label="Performance metric" value={activeMetric ?? ""} disabled={!metricOptions.length} onChange={event => setMetric(event.target.value)}>
-          {!activeMetric && <option value="">—</option>}{metricOptions.map(key => <option key={key} value={key}>{metricLabel(key)}</option>)}
-        </select>
-      </label>}>
-        {series.length ? <>
-          {!measuredMetric.length && <p className="monitoring-caption">Recorded model version metrics</p>}
-          <div className="monitoring-chart-key">{series.map((name, index) => <ChartKeyItem key={name} label={name} color={colors[index]} />)}</div>
-          <div className="monitoring-chart monitoring-performance-chart"><ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={performance} margin={{ top: 8, left: 0, right: 9, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="#edf0f3" />
-              <XAxis dataKey="date" height={23} minTickGap={6} tickLine={false} axisLine={chartAxis} tick={chartTick} />
-              <YAxis width={57} domain={aucScale ? [aucFloor, 1] : ["auto", "auto"]} tickCount={5} tick={chartTick} tickLine={false} axisLine={chartAxis}
-                tickFormatter={value => aucScale ? value.toFixed(2) : axisNumber(value)}
-                label={{ value: performanceLabel, angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
-              <Tooltip formatter={(value: number, name: string) => [numeric(value), name]} cursor={chartAxis} />
-              {series.map((name, index) => <Line key={name} dataKey={`series${index}`} name={resourceLabel(name)} stroke={colors[index]} strokeWidth={2}
-                dot={{ r: 2.5, fill: "#fff" }} connectNulls isAnimationActive={false} />)}
-            </ComposedChart>
-          </ResponsiveContainer></div>
-        </> : noData("No performance metrics in this period.")}
-      </Panel>
+      <ModelPerformancePanel performance={performance} series={series} activeMetric={activeMetric} metricOptions={metricOptions}
+        onMetricChange={setMetric} loading={performanceLoading} error={performanceUnavailable} />
 
-      <Panel id="monitoring-services" title="Service Health">
-        {services.data?.length ? <Table headings={["Service", "Status", "Probe Latency"]}>
-          {services.data.map(service => {
-            const name = serviceLabel(service.name);
-            const Icon = serviceIcons[name] ?? Server;
-            return <tr key={service.name}><td><span className="monitoring-inline" title={service.name}>
-              {name === "MLflow" ? <span className="monitoring-mlflow-icon" aria-hidden="true">ml</span> : <Icon size={18} aria-hidden="true" />}
-              {name}
-            </span></td>
-              <td><Badge label={service.status === "online" ? "Healthy" : "Offline"} tone={service.status === "online" ? "good" : "danger"} /></td>
-              <td>{service.status === "online" ? service.latency.replace(/\s*ms$/, " ms") : "—"}</td></tr>;
-          })}
-          {!services.data.some(service => serviceLabel(service.name) === gatewayName) && <tr>
-            <td><span className="monitoring-inline"><Workflow size={18} aria-hidden="true" />{gatewayName}</span></td>
-            <td><Badge label="Unavailable" /></td><td>—</td>
-          </tr>}
-        </Table> : noData(services.isPending ? "Checking services…" : "Service health unavailable.")}
-      </Panel>
+      <ServiceHealthPanel services={services.data ?? []} loading={services.isPending} error={services.isError} />
 
       <Panel id="monitoring-endpoints" title="Endpoint Health">
         <div className="monitoring-health">
@@ -476,6 +516,8 @@ export function MonitoringPage() {
           </div>)}</dl>
         </div>
       </Panel>
+
+      <DataFreshnessPanel data={dataHealth.data} loading={dataHealth.isPending} error={dataHealth.isError} />
 
       <Panel id="monitoring-drift" title="Feature Drift Heatmap" action={canEvaluate && <button onClick={openEvaluation}>Run Evaluation <ChevronRight size={13} /></button>}>
         {columns.length ? <>
@@ -495,33 +537,19 @@ export function MonitoringPage() {
         {summary.data?.latest_drift && <button className="monitoring-text-action" onClick={() => setReport(summary.data!.latest_drift!)}>View latest drift report <ChevronRight size={12} /></button>}
       </Panel>
 
-      <Panel id="monitoring-freshness" title="Data Freshness & Validation" action={freshnessDataset && <label className="monitoring-metric">
-        <span>Dataset</span><select aria-label="Freshness dataset" value={freshnessDataset.id} onChange={event => setFreshnessDatasetId(event.target.value)}>
-          {dataScope.map(dataset => <option key={dataset.id} value={dataset.id}>{resourceLabel(dataset.name)}</option>)}
-        </select>
-      </label>}>
-        <div className="monitoring-freshness">
-          <div>
-            <div className="monitoring-chart-key"><ChartKeyItem label="Freshness (min)" color="#088b21" /></div>
-            {freshness.some(day => day.age !== null) ? <div className="monitoring-chart monitoring-small-chart"><ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={freshness} margin={{ top: 5, left: 0, right: 6, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#edf0f3" />
-                <XAxis dataKey="date" height={21} tick={chartTick} minTickGap={8} tickLine={false} axisLine={chartAxis} />
-                <YAxis width={58} tickCount={5} tick={chartTick} tickLine={false} axisLine={chartAxis} tickFormatter={axisNumber}
-                  label={{ value: "Freshness (min)", angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
-                <Tooltip formatter={(value: number) => [`${Math.round(value).toLocaleString()} min`, "Age of latest version"]} />
-                <Line dataKey="age" stroke="#088b21" strokeWidth={2} dot={{ r: 2.5, fill: "#fff" }} isAnimationActive={false} />
-              </ComposedChart>
-            </ResponsiveContainer></div> : noData(!freshnessDataset ? "No datasets available."
-              : freshnessVersions.isPending ? "Loading dataset versions…"
-                : freshnessVersions.isError ? "Dataset version history unavailable." : "No dataset versions available in this period.")}
-          </div>
-          <Table headings={["Dataset", "Quality Score"]}>
-            {quality && qualityDataset && dayKeys.has(dayKey(quality.created_at))
-              ? <tr><td><ResourceName name={qualityDataset.name} /></td><td><Badge label={`${quality.score.toFixed(2)}%`} tone={quality.status === "PASS" ? "good" : quality.status === "FAIL" ? "danger" : "warning"} /></td></tr>
-              : <tr><td colSpan={2} className="monitoring-validation-empty">{summary.isError ? "Validation unavailable." : summary.isPending ? "Loading validation…" : "No validation report available in this period."}</td></tr>}
-          </Table>
-        </div>
+      <Panel id="monitoring-resources" title="Resource Utilization">
+        <div className="monitoring-resources">{([["CPU", "cpu", Cpu], ["Memory", "memory", MemoryStick], ["Storage", "storage", Database], ["GPU", null, CircuitBoard]] as const).map(([label, key, Icon]) => {
+          const reading = key ? stats.data?.infrastructure?.[key] : null;
+          const percent = typeof reading === "number" && Number.isFinite(reading) ? Math.min(100, Math.max(0, reading)) : null;
+          return <div key={label}>
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}<strong>{percent === null ? <span aria-label={key && stats.isPending ? "Loading" : "Unavailable"}>—</span> : `${Math.round(percent)}%`}</strong></span>
+            {percent === null ? <span className="monitoring-resource-track" aria-hidden="true" /> :
+              <span className="monitoring-resource-track" role="meter" aria-label={`${label} utilization`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                <i style={{ width: `${percent}%` }} />
+              </span>}
+          </div>;
+        })}</div>
       </Panel>
 
       <Panel id="monitoring-incidents" title="Recent Alerts & Incidents">
@@ -552,21 +580,6 @@ export function MonitoringPage() {
             </tr>;
           })}
         </Table> : noData(rules.isPending ? "Loading rules…" : rules.isError ? "Monitoring rules unavailable." : "No monitoring rules configured.")}
-      </Panel>
-
-      <Panel id="monitoring-resources" title="Resource Utilization">
-        <div className="monitoring-resources">{([["CPU", "cpu", Cpu], ["Memory", "memory", MemoryStick], ["Storage", "storage", Database], ["GPU", null, CircuitBoard]] as const).map(([label, key, Icon]) => {
-          const reading = key ? stats.data?.infrastructure?.[key] : null;
-          const percent = typeof reading === "number" && Number.isFinite(reading) ? Math.min(100, Math.max(0, reading)) : null;
-          return <div key={label}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}<strong>{percent === null ? <span aria-label={key && stats.isPending ? "Loading" : "Unavailable"}>—</span> : `${Math.round(percent)}%`}</strong></span>
-            {percent === null ? <span className="monitoring-resource-track" aria-hidden="true" /> :
-              <span className="monitoring-resource-track" role="meter" aria-label={`${label} utilization`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                <i style={{ width: `${percent}%` }} />
-              </span>}
-          </div>;
-        })}</div>
       </Panel>
 
       <Panel id="monitoring-models" title="Monitored Models">

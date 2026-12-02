@@ -275,7 +275,7 @@ export const stopDeployment = async (id: string): Promise<Deployment> => {
 export const rollbackDeployment = async (deploymentId: string, targetVersion: number): Promise<{ status: string; error_message?: string | null }> => {
   const res = await api.post(`/deployments/${encodeURIComponent(deploymentId)}/rollback`, {
     target_version: targetVersion,
-  });
+  }, { timeout: 360000 });
   return res.data;
 };
 

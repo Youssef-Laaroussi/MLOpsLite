@@ -77,7 +77,14 @@
 | `POST` | `/deployments/` | Maintainer | Deploy model into container |
 | `GET` | `/deployments/{id}` | Optional | Get deployment status & port |
 | `POST` | `/deployments/{id}/stop` | Maintainer | Stop and decommission container |
-| `GET` | `/deployments/{id}/health` | Optional | Healthcheck probe against container |
+| `GET` | `/deployments/{id}/health` | Authenticated workspace | On-demand healthcheck probe against an owned container |
+| `GET` | `/monitoring/endpoints/health` | Authenticated workspace | Read persisted background readiness states, reasons, timestamps and last 100 observations; never triggers a probe |
+| `GET` | `/deployments/{id}/readiness` | Authenticated workspace | Current model checks, freshness, rollback-target eligibility and reasons |
+| `POST` | `/deployments/{id}/readiness` | Deployment view permission | Validate missing/expired model checks; optional target_version and force_validation |
+| `POST` | `/deployments/health/sync` | Authenticated workspace | Probe up to 100 owned deployment IDs and persist a health-sync journal entry |
+| `GET` | `/deployments/rollouts/configurations` | Authenticated workspace | Current Stable, Staging and Canary allocations with availability |
+| `PUT` | `/deployments/{id}/rollout` | Deployment create permission | Persist a validated rollout strategy and traffic allocation |
+| `POST` | `/deployments/{id}/rollout/predict` | Authenticated workspace | Route predictions using the configured allocation; abort a failed Canary to a ready Stable, or return 503 when rollback is unsafe |
 
 ---
 
@@ -101,6 +108,7 @@
 | Method | Path | Auth | Description |
 | :--- | :--- | :---: | :--- |
 | `GET` | `/monitoring/` | Optional | List monitoring evaluation reports |
+| `GET` | `/monitoring/data-health` | Authenticated workspace | Project-scoped dataset arrival freshness and measured current-version row validation rates; supports days, timezone and project_id |
 | `POST` | `/monitoring/drift` | Developer | Evaluate Kolmogorov-Smirnov feature drift |
 | `POST` | `/monitoring/quality` | Developer | Run automated data quality profiling |
 | `GET` | `/alerts/` | Optional | List alert incidents |

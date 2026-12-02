@@ -33,6 +33,7 @@ router = APIRouter(prefix="/api/v1/models", tags=["Models"])
 def _artifact_framework(uri: str) -> str | None:
     """Inspect the model manifest without deserializing executable model files."""
     from mlflow.models import get_model_info
+
     from packages.tracking.mlflow_client import configure_mlflow_environment
 
     configure_mlflow_environment()
@@ -247,7 +248,7 @@ async def validate_registered_model(
     return await ModelValidationService(service.session).check(record)
 
 
-@router.post("/{name}/versions/{version}/validation")
+@router.post("/{name}/versions/{version}/validation", dependencies=[Depends(require_permission(Permission.MODEL_REGISTER))])
 async def record_model_validation(
     name: str, version: int, request: Request,
     current_user: User = Depends(get_current_user),

@@ -1,8 +1,9 @@
+import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "../components/ResourceName";
 import { useActionFeedback } from "../components/ActionFeedback";
 import React, { useEffect, useId, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import {
   AlertCircle, AlertTriangle, ArrowRight, ArrowDown, ArrowUp, BadgeCheck, Bell, Box, Boxes, CalendarDays, CheckCircle2,
   ChevronRight, Database, EllipsisVertical, FolderGit2, Hash, Info, Layers, Mail, Play, Plus, RefreshCw,
@@ -467,7 +468,7 @@ export const AlertsPage: React.FC = () => {
               <CartesianGrid vertical={false} stroke="#edf0f3" />
               <XAxis dataKey="date" height={23} tickLine={false} axisLine={{stroke: "#e2e8f0"}} tick={{fontSize: 10}} minTickGap={6} />
               <YAxis width={30} allowDecimals={false} tickLine={false} axisLine={false} tick={{fontSize: 10}} />
-              <Tooltip cursor={{fill: "#f0f7f1"}} itemStyle={{color: "#17213a"}} />
+              <Tooltip cursor={{fill: "#f0f7f1"}} />
               {severityRows.map(level => <Bar key={level} dataKey={level} name={severities[level].label}
                 stackId="alerts" fill={`url(#${barGradient}-${level})`} maxBarSize={43} isAnimationActive={false} />)}
             </BarChart>

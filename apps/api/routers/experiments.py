@@ -15,7 +15,8 @@ from apps.api.dependencies import get_app_settings, get_db
 from apps.api.errors import NotFoundError
 from packages.core.models.user import User
 from packages.core.models.workspace import WorkspaceExperiment
-from packages.core.security.dependencies import get_current_user
+from packages.core.security.dependencies import get_current_user, require_permission
+from packages.core.security.rbac import Permission
 from packages.tracking.workspace import authorize_experiment, owned_project, visible_experiments
 
 router = APIRouter(prefix="/api/v1/experiments", tags=["Experiments"])
@@ -279,7 +280,7 @@ def download_run_artifact(
         raise HTTPException(status_code=502, detail="Could not download artifact from MLflow.") from exc
 
 
-@router.post("/", status_code=201)
+@router.post("/", status_code=201, dependencies=[Depends(require_permission(Permission.EXPERIMENT_RUN))])
 async def create_experiment(
     data: dict[str, Any],
     settings: Settings = Depends(get_app_settings),
@@ -328,7 +329,7 @@ async def create_experiment(
         )
 
 
-@router.delete("/{experiment_id}", status_code=204, dependencies=[Depends(require_experiment_access)])
+@router.delete("/{experiment_id}", status_code=204, dependencies=[Depends(require_experiment_access), Depends(require_permission(Permission.EXPERIMENT_RUN))])
 async def delete_experiment(
     experiment_id: str,
     settings: Settings = Depends(get_app_settings),

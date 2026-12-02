@@ -1,3 +1,4 @@
+import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "../components/ResourceName";
 import { metricLabel, displayMetrics, metricDirection, formatMetric } from "../utils/metrics";
@@ -9,7 +10,7 @@ import {
   ChevronLeft, ChevronRight, ChevronsLeft, Clock, Copy, Database, Download, EllipsisVertical, ExternalLink, Eye, File, FlaskConical,
   Folder, Info, Layers, Play, Plus, RefreshCw, Rocket, Search, Settings, Tag, Trophy, X,
 } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { api, fetchModels, createExperiment, deleteExperiment, downloadExperimentArtifact, fetchExperimentArtifacts, fetchExperimentRuns, fetchExperiments, fetchProjects, fetchRunMetricHistory } from "../api/client";
 import type { Experiment, ExperimentRun } from "../api/types";
 import { useActionFeedback } from "../components/ActionFeedback";
@@ -534,7 +535,7 @@ export function ExperimentsPage() {
                   <YAxis width={44} tick={axisTick} tickLine={false} axisLine={{ stroke: "#bfc9d3" }}
                     tickFormatter={value => formatMetric(Number(value))} domain={["auto", "auto"]} />
                   <Tooltip labelFormatter={number => showHistory ? `Step ${number}` : `Run #${number}`}
-                    formatter={(value: number, name: string) => [value.toFixed(4), name]} />
+                    valueFormatter={value => value.toFixed(4)} />
                   {showHistory ? histories.map((history, index) =>
                     <Line key={history.id} dataKey={point => point[history.id]} name={`Run #${ordinal.get(history.id)}`}
                       stroke={comparisonColors[index]} strokeWidth={2} dot={history.points.length <= 30 ? { r: 2.8, fill: "#fff", strokeWidth: 1.8 } : false}

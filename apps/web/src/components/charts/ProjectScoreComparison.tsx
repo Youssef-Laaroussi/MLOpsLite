@@ -1,6 +1,7 @@
+import { ChartTooltip as Tooltip } from "./ChartTooltip";
 import { BiTooltip } from "./ChartKit";
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import type { SystemStats } from "../../api/types";
 import { formatMetric, metricLabel, displayMetrics } from "../../utils/metrics";
 import { resourceLabel } from "../../utils/resourceNames";

@@ -16,8 +16,10 @@ from packages.core.models.model_registry import ModelVersion, RegisteredModel
 from packages.core.models.monitoring import (
     DataQualityReport,
     DriftEvaluation,
+    EndpointHealthState,
     ModelPerformanceHistory,
     PredictionFeedback,
+    ServiceHealthSample,
 )
 from packages.core.models.project import Project, ProjectMembership, ProjectRole
 from packages.core.models.rollback import RollbackPolicy, RollbackRecord
@@ -47,8 +49,9 @@ def restrict_workspace_queries(state):
         (DeploymentMetric, DeploymentMetric.deployment_id.in_(deployments)),
         (DataQualityReport, DataQualityReport.dataset_id.in_(datasets)),
         (PredictionFeedback, PredictionFeedback.deployment_id.in_(deployments)),
+        (EndpointHealthState, EndpointHealthState.deployment_id.in_(deployments)),
     ]
-    for model in (Dataset, RegisteredModel, Deployment, Alert, AlertRule, NotificationChannel, WorkspaceExperiment):
+    for model in (Dataset, RegisteredModel, Deployment, Alert, AlertRule, NotificationChannel, WorkspaceExperiment, ServiceHealthSample):
         criteria.append((model, model.owner_id == user_id))
     for model in (DriftEvaluation, ModelPerformanceHistory, RollbackRecord, RollbackPolicy):
         criteria.append((model, and_(
@@ -89,7 +92,9 @@ def protect_workspace_writes(session, _context, _instances):
             _require_reference(session, RegisteredModel, RegisteredModel.id, record.model_id)
         if isinstance(record, (Deployment, DriftEvaluation, ModelPerformanceHistory, RollbackRecord, RollbackPolicy)):
             _require_reference(session, RegisteredModel, RegisteredModel.name, record.model_name)
+        if isinstance(record, (ModelPerformanceHistory, PredictionFeedback)):
+            _require_reference(session, DatasetVersion, DatasetVersion.id, record.dataset_version_id)
         if isinstance(record, (Alert, AlertRule)) and record.model_name:
             _require_reference(session, RegisteredModel, RegisteredModel.name, record.model_name)
-        if isinstance(record, (Alert, DriftEvaluation, ModelPerformanceHistory, PredictionFeedback, RollbackRecord, RollbackPolicy)):
+        if isinstance(record, (Alert, DriftEvaluation, ModelPerformanceHistory, PredictionFeedback, EndpointHealthState, RollbackRecord, RollbackPolicy)):
             _require_reference(session, Deployment, Deployment.id, record.deployment_id)

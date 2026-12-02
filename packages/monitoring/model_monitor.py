@@ -42,10 +42,12 @@ class ModelPerformanceMonitor:
         ground_truth: Any,
         predicted_value: Any | None = None,
         latency_ms: float | None = None,
+        dataset_version_id: str | None = None,
     ) -> PredictionFeedback:
         """Store ground-truth observation linked to a prediction ID."""
         feedback = PredictionFeedback(
             deployment_id=deployment_id,
+            dataset_version_id=dataset_version_id,
             prediction_id=prediction_id,
             ground_truth=ground_truth,
             predicted_value=predicted_value,
@@ -99,6 +101,7 @@ class ModelPerformanceMonitor:
 
         return {
             "mae": round(mae, 4),
+            "mse": round(mse, 4),
             "rmse": round(rmse, 4),
             "r2": round(r2, 4),
         }
@@ -110,14 +113,22 @@ class ModelPerformanceMonitor:
         tolerance_pct: float = 10.0,
     ) -> bool:
         """Check if any primary metric (accuracy, f1) dropped by more than tolerance_pct."""
-        for metric in ("accuracy", "f1"):
-            if metric in current_metrics and metric in baseline_metrics:
-                base = baseline_metrics[metric]
-                curr = current_metrics[metric]
-                if base > 0:
-                    pct_drop = ((base - curr) / base) * 100.0
-                    if pct_drop >= tolerance_pct:
-                        return True
+        if not np.isfinite(tolerance_pct) or tolerance_pct < 0:
+            raise ValueError("Degradation tolerance must be non-negative and finite.")
+        for metric, current in current_metrics.items():
+            if metric not in baseline_metrics:
+                continue
+            base = baseline_metrics[metric]
+            if not np.isfinite(base) or not np.isfinite(current):
+                continue
+            if metric in ("accuracy", "f1", "precision", "recall", "auc", "r2"):
+                deterioration = base - current
+            elif metric in ("mae", "mse", "rmse", "mape", "loss", "log_loss"):
+                deterioration = current - base
+            else:
+                continue
+            if deterioration > 0 and (base == 0 or deterioration / abs(base) * 100 >= tolerance_pct):
+                return True
         return False
 
     async def record_performance_snapshot(
@@ -129,13 +140,21 @@ class ModelPerformanceMonitor:
         y_pred: list[Any],
         baseline_metrics: dict[str, float] | None = None,
         degradation_threshold_pct: float = 10.0,
+        model_version: int | None = None,
+        dataset_version_id: str | None = None,
     ) -> ModelPerformanceHistory:
         """Compute and persist live performance evaluation metrics."""
+        if not y_true or len(y_true) != len(y_pred):
+            raise ValueError("Evaluation requires non-empty, equally sized labels and predictions.")
+        if task_type.lower() not in ("classification", "regression"):
+            raise ValueError("Unsupported evaluation task type.")
         if task_type.lower() == "regression":
             metrics = self.calculate_regression_metrics(y_true, y_pred)
         else:
             metrics = self.calculate_classification_metrics(y_true, y_pred)
 
+        if not all(np.isfinite(value) for value in metrics.values()):
+            raise ValueError("Evaluation metrics must be finite.")
         degraded = False
         if baseline_metrics:
             degraded = self.check_degradation(
@@ -147,6 +166,9 @@ class ModelPerformanceMonitor:
         snapshot = ModelPerformanceHistory(
             model_name=model_name,
             deployment_id=deployment_id,
+            model_version=model_version,
+            dataset_version_id=dataset_version_id,
+            evaluation_context={"source": "labelled_feedback", "window": "latest_1000_feedback_records"},
             task_type=task_type,
             sample_count=len(y_true),
             metrics_json=metrics,

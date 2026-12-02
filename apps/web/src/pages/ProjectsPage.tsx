@@ -1,9 +1,10 @@
+import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { BiTooltip } from "../components/charts/ChartKit";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "../components/ResourceName";
 import githubMark from "../assets/github-invertocat-black.svg";
 import { ArrowRight, Building2, ChevronDown, ChevronRight, Clock, Code2, Layers, Rocket } from "lucide-react";
-import { Bar, CartesianGrid, ComposedChart, Line as ChartLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line as ChartLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { ProjectResources } from "../components/ProjectResources";
 import { countBy, MetricDistribution } from "../components/charts/MetricDistribution";
 import React, { useEffect, useState, useMemo } from "react";

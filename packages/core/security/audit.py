@@ -8,10 +8,20 @@ import logging
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packages.core.models.audit import AuditAction, AuditLog
+
+
+def personal_visibility(user_id):
+    from packages.core.models.deployment import Deployment
+    owned = select(Deployment.id).where(Deployment.owner_id == user_id)
+    return or_(AuditLog.user_id == user_id, and_(
+        AuditLog.user_id.is_(None), AuditLog.resource_type == "deployment",
+        AuditLog.resource_id.in_(owned),
+    ))
+
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +83,7 @@ class AuditService:
         from_date: datetime | None = None,
         to_date: datetime | None = None,
         limit: int = 50,
+        include_owned_deployment_events: bool = False,
     ) -> list[AuditLog]:
         """Query audit log entries with optional filters."""
         query = select(AuditLog).order_by(AuditLog.timestamp.desc()).limit(limit)
@@ -84,7 +95,7 @@ class AuditService:
         if resource_id:
             query = query.where(AuditLog.resource_id == resource_id)
         if user_id:
-            query = query.where(AuditLog.user_id == user_id)
+            query = query.where(personal_visibility(user_id) if include_owned_deployment_events else AuditLog.user_id == user_id)
         if from_date:
             query = query.where(AuditLog.timestamp >= from_date)
         if to_date:
@@ -93,10 +104,10 @@ class AuditService:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def get_entry(self, entry_id: str, *, user_id: str | None = None) -> AuditLog | None:
+    async def get_entry(self, entry_id: str, *, user_id: str | None = None, include_owned_deployment_events: bool = False) -> AuditLog | None:
         """Fetch an entry, optionally constrained to its acting account."""
         query = select(AuditLog).where(AuditLog.id == entry_id)
         if user_id is not None:
-            query = query.where(AuditLog.user_id == user_id)
+            query = query.where(personal_visibility(user_id) if include_owned_deployment_events else AuditLog.user_id == user_id)
         result = await self.session.execute(query)
         return result.scalar_one_or_none()

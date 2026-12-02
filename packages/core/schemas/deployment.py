@@ -28,6 +28,7 @@ class DeploymentFeedbackCreate(BaseModel):
     """A labelled scalar prediction for classification or regression monitoring."""
 
     prediction_id: str = Field(min_length=1, max_length=128)
+    dataset_version_id: str | None = Field(default=None, min_length=1, max_length=36)
     ground_truth: int | float | str | bool
     predicted_value: int | float | str | bool | None = None
     latency_ms: float | None = Field(default=None, ge=0)

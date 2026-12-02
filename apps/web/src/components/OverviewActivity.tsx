@@ -1,3 +1,4 @@
+import { ChartTooltip as Tooltip } from "./charts/ChartTooltip";
 import { dateBuckets } from "../utils/dateRanges";
 import { resourceLabel } from "../utils/resourceNames";
 import { formatMetric, metricLabel, numericMetrics, displayMetrics, metricDirection } from "../utils/metrics";
@@ -5,7 +6,7 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Award, FlaskConical, Rocket } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { fetchAuditLogs, fetchExperimentRuns, fetchProjects } from "../api/client";
 import type { AuditLog, Deployment, Experiment, ExperimentRun, RegisteredModel } from "../api/types";
 import { useAuth } from "../context/AuthContext";

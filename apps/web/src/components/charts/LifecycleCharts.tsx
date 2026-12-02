@@ -1,6 +1,7 @@
+import { ChartTooltip as Tooltip } from "./ChartTooltip";
 import { BiTooltip } from "./ChartKit";
 import { useId } from "react";
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { LineChart } from "lucide-react";
 
 export function EmptyChart({ text }: { text: string }) {

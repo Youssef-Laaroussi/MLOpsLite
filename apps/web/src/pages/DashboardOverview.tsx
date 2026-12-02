@@ -1,3 +1,4 @@
+import { ChartTooltip as RechartsTooltip } from "../components/charts/ChartTooltip";
 import { dateBuckets } from "../utils/dateRanges";
 import { ProjectScoreComparison } from "../components/charts/ProjectScoreComparison";
 import { resourceLabel } from "../utils/resourceNames";
@@ -30,13 +31,7 @@ import {
 } from "../api/client";
 import { Experiment, RegisteredModel, Deployment, SubsystemService, SystemStats } from "../api/types";
 import { Link } from "react-router-dom";
-import {
-  PieChart,
-  Pie,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
+import { PieChart, Pie, ResponsiveContainer, Cell } from "recharts";
 import { formatMetric, metricLabel, displayMetrics } from "../utils/metrics";
 import { BiTooltip, PALETTE } from "../components/charts/ChartKit";
 

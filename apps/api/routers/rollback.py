@@ -70,9 +70,14 @@ async def rollback_deployment(
         raise NotFoundError("Deployment", deployment_id)
 
     try:
+        from packages.deployment.readiness import DeploymentReadinessService
+        preflight = await DeploymentReadinessService(db).target(deployment, payload.target_version, refresh=True, force=True)
+        if not preflight["available"]:
+            raise RollbackError("; ".join(preflight["reasons"]))
         record = await coordinator.execute_rollback(
+            deployment_id=deployment_id,
             model_name=deployment.model_name,
-            target_version=payload.target_version,
+            target_version=preflight["version"],
             reason=payload.reason,
             trigger=RollbackTrigger.API,
             initiated_by=current_user.email or current_user.username,
@@ -124,9 +129,17 @@ async def rollback_model(
     specified or previous version.
     """
     try:
+        from packages.deployment.readiness import DeploymentReadinessService
+        deployment = await coordinator._get_active_deployment(model_name)
+        if deployment is None:
+            raise RollbackError("No active deployment found for this model.")
+        preflight = await DeploymentReadinessService(db).target(deployment, payload.target_version, refresh=True, force=True)
+        if not preflight["available"]:
+            raise RollbackError("; ".join(preflight["reasons"]))
         record = await coordinator.execute_rollback(
+            deployment_id=deployment.id,
             model_name=model_name,
-            target_version=payload.target_version,
+            target_version=preflight["version"],
             reason=payload.reason,
             trigger=RollbackTrigger.API,
             initiated_by=current_user.email or current_user.username,

@@ -1,6 +1,8 @@
 """Automated data quality validation engine for tabular datasets."""
 
 import logging
+import math
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +62,7 @@ class DataQualityEngine:
                     "null_percentage": 100.0,
                     "duplicate_percentage": 0.0,
                     "failed_constraints": [{"rule": "non_empty", "message": "Dataset is empty"}],
+                    "validation": {"evaluated_rows": 0, "passed_rows": 0, "pass_rate": None},
                 }
 
             # 1. Completeness: Null values
@@ -127,6 +130,16 @@ class DataQualityEngine:
                                 }
                             )
 
+            invalid = df.is_duplicated() | df.select(pl.any_horizontal([
+                pl.col(col).is_null() | pl.col(col).cast(pl.String).str.strip_chars().str.to_lowercase().is_in(["", "nan"])
+                for col in df.columns
+            ])).to_series()
+            for col, (low, high) in (column_bounds or {}).items():
+                if col in df.columns:
+                    values = df[col].cast(pl.Float64, strict=False)
+                    invalid |= (values.is_null() | ~values.is_finite() | (values < low) | (values > high)).fill_null(True)
+            passed_rows = 0 if set(required_columns or []) - set(df.columns) else total_rows - int(invalid.sum())
+
         else:
             # Fallback basic python CSV parsing
             import csv
@@ -147,6 +160,7 @@ class DataQualityEngine:
                     "null_percentage": 100.0,
                     "duplicate_percentage": 0.0,
                     "failed_constraints": [{"rule": "non_empty", "message": "Dataset is empty"}],
+                    "validation": {"evaluated_rows": 0, "passed_rows": 0, "pass_rate": None},
                 }
 
             # 1. Null values per column and overall
@@ -225,6 +239,21 @@ class DataQualityEngine:
                                 }
                             )
 
+            counts = Counter(tuple(row) for row in rows)
+            def valid(row):
+                if len(row) != len(header) or counts[tuple(row)] > 1 or any(not value.strip() or value.strip().lower() == "nan" for value in row):
+                    return False
+                for col, (low, high) in (column_bounds or {}).items():
+                    if col in header:
+                        try:
+                            value = float(row[header.index(col)])
+                            if not math.isfinite(value) or not low <= value <= high:
+                                return False
+                        except (ValueError, TypeError):
+                            return False
+                return True
+            passed_rows = 0 if set(required_columns or []) - set(header) else sum(valid(row) for row in rows)
+
         # Calculate composite score (0 - 100)
         # Completeness weight: 40%, Uniqueness: 30%, Validity/Bounds: 30%
         completeness_score = max(0.0, 100.0 - (overall_null_pct * 3.0))
@@ -253,4 +282,11 @@ class DataQualityEngine:
             "null_percentage": overall_null_pct,
             "duplicate_percentage": dup_pct,
             "failed_constraints": failed_constraints,
+            "validation": {
+                "evaluated_rows": total_rows, "passed_rows": passed_rows,
+                "pass_rate": round(passed_rows / total_rows * 100, 4),
+                "definition": "Rows with no missing values, unique content and satisfied configured column requirements/bounds.",
+            },
+            "rules": {"max_null_pct": max_null_pct, "max_dup_pct": max_dup_pct,
+                      "required_columns": required_columns or [], "column_bounds": column_bounds or {}},
         }

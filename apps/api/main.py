@@ -81,7 +81,11 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
     await secure_running_deployments(async_session_factory)
 
-    tasks = [asyncio.create_task(collect_inference_telemetry())]
+    from packages.deployment.guardrails import monitor_canaries
+    from packages.monitoring.endpoint_health import monitor_endpoints
+
+    tasks = [asyncio.create_task(collect_inference_telemetry()), asyncio.create_task(monitor_canaries()),
+             asyncio.create_task(monitor_endpoints())]
     if settings.evaluation_interval_seconds > 0:
         from apps.worker.evaluation import evaluate_periodically
         tasks.append(asyncio.create_task(evaluate_periodically(settings.evaluation_interval_seconds)))

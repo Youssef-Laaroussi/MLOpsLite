@@ -1,7 +1,7 @@
 import os
 from functools import lru_cache
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -80,6 +80,14 @@ class Settings(BaseSettings):
     allow_registration: bool = True
 
     evaluation_interval_seconds: int = 0
+    endpoint_health_interval_seconds: int = Field(30, ge=5, le=300)
+    endpoint_health_timeout_seconds: float = Field(3, ge=.1, le=30)
+    endpoint_health_stale_seconds: int = Field(120, ge=30)
+    endpoint_health_failure_threshold: int = Field(3, ge=1, le=10)
+    endpoint_health_success_threshold: int = Field(2, ge=1, le=10)
+    endpoint_health_latency_ms: float = Field(500, gt=0)
+    endpoint_health_error_rate: float = Field(.05, ge=0, le=1)
+    endpoint_health_min_requests: int = Field(20, ge=1)
 
     contact_smtp_host: str = ""
     contact_smtp_port: int = 587

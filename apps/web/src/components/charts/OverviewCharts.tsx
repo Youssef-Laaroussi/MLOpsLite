@@ -1,5 +1,6 @@
+import { ChartTooltip as Tooltip } from "./ChartTooltip";
 import { resourceLabel } from "../../utils/resourceNames";
-import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import type { SubsystemService, SystemStats } from "../../api/types";
 
 import { formatMetric, metricLabel, displayMetrics } from "../../utils/metrics";
@@ -25,7 +26,7 @@ export function ModelScoreChart({ versions }: { versions: NonNullable<SystemStat
               <XAxis type="category" dataKey="model" tick={axis} axisLine={false} tickLine={false} height={55} interval={0}
                 tickFormatter={(name: string) => resourceLabel(name, true)} />
               <YAxis type="number" domain={["auto", "auto"]} tick={axis} axisLine={false} tickLine={false} tickFormatter={formatMetric} width={65} />
-              <Tooltip formatter={(value: number) => [formatMetric(value), metricLabel(key)]} />
+              <Tooltip valueFormatter={formatMetric} />
               <Bar dataKey="value" name={metricLabel(key)} fill={colors[index % colors.length]} radius={[3, 3, 0, 0]} isAnimationActive={false}>
                 <LabelList dataKey="value" position="top" formatter={formatMetric} style={{ fontSize: 10, fill: "#263249" }} />
               </Bar>
@@ -57,9 +58,8 @@ export function ServiceResponseChart({ services }: { services: SubsystemService[
             <CartesianGrid horizontal={false} stroke="#e2e8f0" strokeDasharray="3 4" />
             <XAxis type="number" domain={[0, "auto"]} tick={axis} axisLine={false} tickLine={false} unit=" ms" />
             <YAxis type="category" dataKey="name" width={72} tick={axis} axisLine={false} tickLine={false} />
-            <Tooltip cursor={{ fill: "#f1f5f9" }} formatter={(value: number) => [`${value.toFixed(1)} ms`, "Probe round-trip"]}
-              contentStyle={{ borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 12 }} />
-            <Bar dataKey="ms" fill="#287A65" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+            <Tooltip cursor={{ fill: "#f1f5f9" }} valueFormatter={value => `${value.toFixed(1)} ms`} />
+            <Bar dataKey="ms" name="Probe round-trip" fill="#287A65" radius={[0, 4, 4, 0]} isAnimationActive={false}>
               <LabelList dataKey="ms" position="right" formatter={(value: number | null) => value == null ? "" : `${value.toFixed(1)} ms`} style={{ fontSize: 11, fill: "#334155", fontFamily: "monospace" }} />
             </Bar>
           </BarChart>

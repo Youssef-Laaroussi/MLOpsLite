@@ -60,13 +60,20 @@ class RollbackCoordinator:
         reason: str = "Manual rollback",
         trigger: RollbackTrigger = RollbackTrigger.MANUAL,
         initiated_by: str = "operator",
+        deployment_id: str | None = None,
     ) -> RollbackRecord:
         """Execute a controlled rollback to a previous model version.
 
         If target_version is None, rolls back to the previous version (current - 1).
         """
         # 1. Find the current active deployment
-        current_deployment = await self._get_active_deployment(model_name)
+        if deployment_id is None:
+            current_deployment = await self._get_active_deployment(model_name)
+        else:
+            result = await self.session.execute(select(Deployment).where(
+                Deployment.id == deployment_id, Deployment.model_name == model_name,
+                Deployment.status == DeploymentStatus.RUNNING))
+            current_deployment = result.scalar_one_or_none()
         if current_deployment is None:
             raise RollbackError(f"No active deployment found for model '{model_name}'")
 
@@ -127,7 +134,8 @@ class RollbackCoordinator:
                 await self.session.flush()
 
                 # Clean up the failed target container
-                await self._stop_deployment(target_deployment)
+                if getattr(target_deployment, "_rollback_created", True):
+                    await self._stop_deployment(target_deployment)
 
                 logger.warning(
                     "Rollback aborted: %s v%d failed health check",
@@ -211,7 +219,7 @@ class RollbackCoordinator:
                     Deployment.status == DeploymentStatus.RUNNING,
                 )
             )
-            .order_by(Deployment.created_at.desc())
+            .order_by(Deployment.created_at.desc()).limit(1)
         )
         return result.scalar_one_or_none()
 
@@ -260,6 +268,7 @@ class RollbackCoordinator:
             existing_deployment = None
 
         if existing_deployment is not None:
+            existing_deployment._rollback_created = False
             return existing_deployment
 
         # Get active ports to avoid collision
@@ -311,6 +320,7 @@ class RollbackCoordinator:
                 f"Failed to start target container for v{target_version}: {exc}"
             ) from exc
 
+        target_deployment._rollback_created = True
         return target_deployment
 
     async def _health_check(self, deployment: Deployment) -> bool:

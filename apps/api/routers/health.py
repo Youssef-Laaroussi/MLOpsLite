@@ -4,7 +4,6 @@ import asyncio
 import logging
 import math
 import shutil
-import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -265,84 +264,13 @@ async def get_system_stats(
 @router.get("/health/services")
 async def check_services(
     settings: Settings = Depends(get_app_settings),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncSession = Depends(get_workspace_db),
     current_user: User = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
-    """Live connectivity and latency check across all MLOps subsystems."""
-    services = []
+    """Live service state and rolling p95 of successful readiness-probe timings."""
+    from packages.monitoring.service_health import collect_service_health
 
-    # 1. Database (PostgreSQL/SQLite)
-    t0 = time.perf_counter()
-    db_ok = False
-    try:
-        await db.execute(select(1))
-        db_ok = True
-    except Exception:
-        pass
-    db_lat = round((time.perf_counter() - t0) * 1000, 1)
-    database_backend = settings.database_url.split(":", 1)[0].split("+", 1)[0]
-    services.append({
-        "name": {"postgresql": "PostgreSQL Database", "sqlite": "SQLite Database"}.get(database_backend, "Database"),
-        "status": "online" if db_ok else "offline",
-        "latency": f"{db_lat}ms",
-        "uptime": "Operational" if db_ok else "Offline",
-    })
-
-    # 2. MLflow Tracking Server
-    t0 = time.perf_counter()
-    mlflow_ok = False
-    try:
-        async with httpx.AsyncClient(timeout=2.0) as client:
-            resp = await client.get(f"{settings.mlflow_tracking_uri.rstrip('/')}/health")
-            if resp.status_code == 200:
-                mlflow_ok = True
-    except Exception:
-        pass
-    mlflow_lat = round((time.perf_counter() - t0) * 1000, 1)
-    services.append({
-        "name": "MLflow Tracking Server",
-        "status": "online" if mlflow_ok else "offline",
-        "latency": f"{mlflow_lat}ms",
-        "uptime": "Operational" if mlflow_ok else "Offline",
-    })
-
-    # 3. MinIO S3 Object Storage
-    t0 = time.perf_counter()
-    minio_ok = False
-    minio_url = getattr(settings, "minio_endpoint", "http://localhost:9000")
-    try:
-        async with httpx.AsyncClient(timeout=2.0) as client:
-            resp = await client.get(f"{minio_url.rstrip('/')}/minio/health/live")
-            if resp.status_code == 200:
-                minio_ok = True
-    except Exception:
-        pass
-    minio_lat = round((time.perf_counter() - t0) * 1000, 1)
-    services.append({
-        "name": "MinIO S3 Artifact Store",
-        "status": "online" if minio_ok else "offline",
-        "latency": f"{minio_lat}ms",
-        "uptime": "Operational" if minio_ok else "Offline",
-    })
-
-    # 4. Model Serving (Docker Engine)
-    t0 = time.perf_counter()
-    docker_ok = False
-    try:
-        import docker
-        client = docker.from_env()
-        docker_ok = client.ping()
-    except Exception:
-        pass
-    docker_lat = round((time.perf_counter() - t0) * 1000, 1)
-    services.append({
-        "name": "Model Serving (Docker Engine)",
-        "status": "online" if docker_ok else "offline",
-        "latency": f"{docker_lat}ms",
-        "uptime": "Operational" if docker_ok else "Offline",
-    })
-
-    return services
+    return await collect_service_health(settings, db)
 
 
 @router.get("/ready")

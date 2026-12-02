@@ -3,9 +3,11 @@
 import asyncio
 import io
 import logging
+from datetime import UTC, datetime, timedelta
 from html import escape
 from typing import Any
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -13,7 +15,8 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.dependencies import get_db
+from apps.api.config import Settings
+from apps.api.dependencies import get_app_settings, get_db
 from apps.api.errors import NotFoundError
 from packages.core.models.dataset import DatasetVersion
 from packages.core.models.deployment import Deployment, DeploymentMetric, DeploymentStatus
@@ -34,11 +37,29 @@ from packages.core.schemas.monitoring import (
 )
 from packages.core.security.dependencies import require_permission
 from packages.core.security.rbac import Permission
+from packages.core.security.workspace_dependencies import get_workspace_db
 from packages.core.storage.client import get_storage_client
 from packages.monitoring.drift_detector import DataDriftDetector
 
 router = APIRouter(prefix="/api/v1/monitoring", tags=["Monitoring"])
 logger = logging.getLogger("mlite.monitoring")
+
+
+@router.get("/data-health")
+async def get_data_health(days: int = Query(14, ge=1, le=90), timezone: str = Query("UTC", max_length=64),
+                          project_id: str | None = Query(None, max_length=36), db: AsyncSession = Depends(get_workspace_db)):
+    """Dataset freshness and row validation pass rates from scoped, versioned evidence."""
+    from packages.monitoring.data_health import data_health
+
+    return await data_health(db, days, timezone, project_id)
+
+
+@router.get("/endpoints/health")
+async def get_endpoint_health(db: AsyncSession = Depends(get_workspace_db), settings: Settings = Depends(get_app_settings)):
+    """Read persisted readiness; dashboard requests never trigger probes."""
+    from packages.monitoring.endpoint_health import endpoint_health_snapshot
+
+    return await endpoint_health_snapshot(db, settings)
 
 
 async def _require_model(db, name):
@@ -89,6 +110,17 @@ async def _load_dataframe_from_dataset(dataset_id: str, db: AsyncSession, limit:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Could not read dataset {dataset_id} from storage.",
         ) from exc
+
+
+@router.get("/traffic/history")
+async def get_traffic_history(
+    deployment_ids: list[str] = Query(..., min_length=1, max_length=500),
+    days: int = Query(14, ge=1, le=90),
+    timezone: str = Query("UTC", max_length=64),
+    db: AsyncSession = Depends(get_db),
+):
+    from packages.monitoring.traffic import traffic_history
+    return await traffic_history(db, deployment_ids, days, timezone)
 
 
 @router.get("/", status_code=status.HTTP_200_OK)
@@ -244,6 +276,8 @@ async def get_drift_evaluations(
 async def get_performance_history(
     model_name: str,
     limit: int = Query(10, ge=1, le=100),
+    days: int | None = Query(None, ge=1, le=90),
+    timezone: str = Query("UTC", max_length=64),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Fetch recent model performance metric evaluations and degradation status."""
@@ -251,8 +285,17 @@ async def get_performance_history(
         select(ModelPerformanceHistory)
         .where(ModelPerformanceHistory.model_name == model_name)
         .order_by(ModelPerformanceHistory.created_at.desc())
-        .limit(limit)
     )
+    if days is not None:
+        try:
+            zone = ZoneInfo(timezone)
+        except (KeyError, ValueError) as exc:
+            raise HTTPException(422, "Unknown IANA timezone.") from exc
+        now = datetime.now(UTC)
+        start = (now.astimezone(zone) - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        query = query.where(ModelPerformanceHistory.created_at >= start.astimezone(UTC), ModelPerformanceHistory.created_at <= now)
+    else:
+        query = query.limit(limit)
     result = await db.execute(query)
     records = list(result.scalars().all())
 
@@ -262,6 +305,8 @@ async def get_performance_history(
             "model_name": r.model_name,
             "deployment_id": r.deployment_id,
             "task_type": r.task_type,
+            "model_version": r.model_version, "dataset_version_id": r.dataset_version_id,
+            "evaluation_context": r.evaluation_context,
             "sample_count": r.sample_count,
             "metrics": r.metrics_json,
             "baseline_metrics": r.baseline_metrics_json,

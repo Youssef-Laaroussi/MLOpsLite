@@ -292,12 +292,14 @@ async def validate_dataset(
     with tempfile.TemporaryDirectory(prefix="mlite-quality-") as directory:
         target_file = file_path
         validated_version = None
+        validated_version_id = None
         if not target_file:
             versions = await service.get_versions(dataset_id)
             if not versions or not versions[0].s3_key:
                 raise HTTPException(status_code=400, detail="No stored dataset version available to validate")
             location = versions[0].s3_key
             validated_version = versions[0].version_num
+            validated_version_id = versions[0].id
             bucket = service.storage.default_bucket
             key = location
             if location.startswith("s3://"):
@@ -313,6 +315,7 @@ async def validate_dataset(
             max_null_pct=max_null_pct,
             max_dup_pct=max_dup_pct,
         )
+        eval_result["dataset_version_id"] = validated_version_id
 
     report = DataQualityReport(
         id=str(uuid4()),

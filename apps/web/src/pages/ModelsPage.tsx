@@ -1,3 +1,4 @@
+import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "../components/ResourceName";
 import { BiTooltip } from "../components/charts/ChartKit";
@@ -10,7 +11,7 @@ import {
   Check, ChevronRight, CircleCheck, CircleX, Clock, Copy, FolderGit2, Info, Layers, Minus, Monitor, Plus, RefreshCw,
   Rocket, Search, ShieldCheck, SquareCheck, Workflow, X,
 } from "lucide-react";
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import {
   api, fetchAuditLogs, fetchDeployments, fetchModels, fetchProjects, promoteModelVersion, syncModelMetrics,
 } from "../api/client";

@@ -1,30 +1,33 @@
+import { ChartTooltip as Tooltip } from "./charts/ChartTooltip";
+import { RolloutGuardrails } from "./RolloutGuardrails";
+import { deploymentActivity } from "../utils/deploymentActivity";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "./ResourceName";
 import { BiTooltip } from "./charts/ChartKit";
 import { useState, type ReactNode } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Activity, AlertTriangle, ArrowRight, ArrowUpRight, Box, CalendarDays, Check, ChevronRight, CircleCheck,
   Circle, CircleX, Code2, Copy, FolderGit2, Info, Layers, Monitor, Plus, RefreshCw, Rocket, RotateCcw,
   Search, ShieldCheck, StopCircle, Timer, TrendingUp, X,
 } from "lucide-react";
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { api, deploymentPredictionUrl, fetchModels, fetchProjects, fetchSystemServices, pingDeployment } from "../api/client";
-import type { Deployment, DeploymentMetric, DeploymentRollout } from "../api/types";
+import type { AuditLog, Deployment, DeploymentMetric, DeploymentRollout, DeploymentReadiness } from "../api/types";
 
 type Props = {
   deployments: Deployment[];
   loading: boolean;
   error: string | null;
   canDeploy: boolean;
-  canViewAudit: boolean;
   canRollback: boolean;
+  canValidate?: boolean;
   canStop: boolean;
   onReload: () => Promise<void>;
   onCreate: () => void;
   onStop: (id: string) => Promise<void>;
-  onRollback: (deployment: Deployment) => void;
+  onRollback: (deployment: Deployment, targetVersion?: number) => void;
 };
 
 type Rollback = {
@@ -45,7 +48,6 @@ type Probe = {
 };
 
 type Artifact = { artifact_available: boolean; signature: { inputs?: unknown } | null; checks?: { signature_valid: boolean }; checked_at?: string };
-type RollbackChecks = { schema?: boolean; signature: boolean; artifact: boolean };
 
 const workflow = ["Registry", "Container Build", "Endpoint", "Monitor"] as const;
 const healthColors = { Healthy: "#18a933", Degraded: "#ffbd22", Unhealthy: "#d95757", Unknown: "#a8b0bc" };
@@ -103,10 +105,11 @@ function Status({ value }: { value: string }) {
 }
 
 function RolloutBar({ rollout }: { rollout: DeploymentRollout }) {
+  if (rollout.mode !== "staging" && rollout.available === false) return <span className="deployment-rollout-unavailable" title={rollout.unavailable_reason ?? undefined}><AlertTriangle size={13} /> Routing unavailable</span>;
   if (rollout.mode === "staging") return <span className="deployment-rollout-track" title="Staging only: the production rollout endpoint is disabled. Use the direct endpoint for tests."><span className="deployment-rollout-light">Staging only</span></span>;
   if (rollout.mode === "canary") return <span className="deployment-rollout-track" role="img" aria-label={`Canary ${rollout.canary_percent}%, Stable ${rollout.stable_percent}%`}>
-    {rollout.canary_percent > 0 && <span className="deployment-rollout-light" style={{ flexBasis: `${rollout.canary_percent}%` }} title={`Canary v${rollout.canary_version}: ${rollout.canary_percent}%`}>Canary {rollout.canary_percent}%</span>}
-    {rollout.stable_percent > 0 && <span className="deployment-rollout-dark" style={{ flexBasis: `${rollout.stable_percent}%`, flexGrow: 0 }} title={`Stable v${rollout.stable_version}: ${rollout.stable_percent}%`}>Stable {rollout.stable_percent}%</span>}
+    {rollout.canary_percent > 0 && <span className="deployment-rollout-light" style={{ flex: `0 0 ${rollout.canary_percent}%` }} title={`Canary v${rollout.canary_version}: ${rollout.canary_percent}%`}>Canary {rollout.canary_percent}%</span>}
+    {rollout.stable_percent > 0 && <span className="deployment-rollout-dark" style={{ flex: `0 0 ${rollout.stable_percent}%` }} title={`Stable v${rollout.stable_version}: ${rollout.stable_percent}%`}>Stable {rollout.stable_percent}%</span>}
   </span>;
   return <><span className="deployment-rollout-track" title={`All shared-endpoint requests go to Stable v${rollout.stable_version}.`}><span className="deployment-rollout-dark">Stable</span></span><span className="deployment-rollout-share">100%</span></>;
 }
@@ -115,17 +118,6 @@ function CheckCell({ value }: { value: boolean | undefined }) {
   return value === undefined ? <>—</> : value
     ? <Check className="deployment-check" size={15} aria-label="Passed" />
     : <CircleX className="deployment-check-failed" size={14} aria-label="Failed" />;
-}
-
-function canonicalSchema(value: unknown): string | undefined {
-  let schema = value;
-  if (typeof schema === "string") {
-    try { schema = JSON.parse(schema); } catch { return undefined; }
-  }
-  if (!Array.isArray(schema) || !schema.length || !schema.every(field =>
-    field && typeof field === "object" && typeof field.type === "string")) return undefined;
-  return JSON.stringify(schema, (_, field) => field && typeof field === "object" && !Array.isArray(field)
-    ? Object.fromEntries(Object.entries(field).sort(([a], [b]) => a.localeCompare(b))) : field);
 }
 
 function Trend({ values, bars }: { values: (number | null)[]; bars: boolean }) {
@@ -176,8 +168,11 @@ async function readProbe(deployment: Deployment): Promise<Probe> {
 }
 
 export function DeploymentDashboard({
-  deployments, loading, error, canDeploy, canViewAudit, canRollback, canStop, onReload, onCreate, onStop, onRollback,
+  deployments, loading, error, canDeploy, canRollback, canValidate = false, canStop, onReload, onCreate, onStop, onRollback,
 }: Props) {
+  const queryClient = useQueryClient();
+  const [refreshingReadiness, setRefreshingReadiness] = useState(false);
+  const [readinessError, setReadinessError] = useState("");
   const [search, setSearch] = useState("");
   const [project, setProject] = useState("");
   const [env, setEnv] = useState("");
@@ -188,8 +183,7 @@ export function DeploymentDashboard({
   const [detailId, setDetailId] = useState<string>();
   const [manualProbes, setProbes] = useState<Record<string, Probe>>({});
   const [artifacts, setArtifacts] = useState<Record<string, Artifact>>({});
-  const [rollbackChecks, setRollbackChecks] = useState<Record<string, RollbackChecks>>({});
-  const [syncAt, setSyncAt] = useState<string>();
+  const [healthSyncError, setHealthSyncError] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [checking, setChecking] = useState(false);
   const [validationError, setValidationError] = useState("");
@@ -198,10 +192,12 @@ export function DeploymentDashboard({
   const [rolloutMode, setRolloutMode] = useState<DeploymentRollout["mode"]>("stable");
   const [rolloutCanaryId, setRolloutCanaryId] = useState("");
   const [rolloutPercent, setRolloutPercent] = useState(20);
+  const [rolloutAnalysis, setRolloutAnalysis] = useState({ window_seconds: 300, min_requests: 20,
+    error_rate_threshold: 0.05, latency_p95_ms: 500, failure_limit: 3, health_failure_limit: 3 });
   const [rolloutSaving, setRolloutSaving] = useState(false);
   const [rolloutError, setRolloutError] = useState("");
   const rollouts = useQuery({ queryKey: ["deployment-traffic-rollouts"], queryFn: async () =>
-    (await api.get<{ rollouts: DeploymentRollout[] }>("/deployments/rollouts/configurations")).data.rollouts, staleTime: 15000 });
+    (await api.get<{ rollouts: DeploymentRollout[] }>("/deployments/rollouts/configurations")).data.rollouts, staleTime: 15000, refetchInterval: 15000 });
   const projects = useQuery({ queryKey: ["deployment-projects"], queryFn: fetchProjects });
   const registry = useQuery({ queryKey: ["deployment-model-metadata"], queryFn: () => fetchModels(), staleTime: 60_000 });
   const healthQueries = useQueries({ queries: deployments.map(deployment => ({
@@ -218,6 +214,16 @@ export function DeploymentDashboard({
   const rollbacks = useQuery({
     queryKey: ["deployment-rollbacks"],
     queryFn: async () => (await api.get<{ rollbacks: Rollback[] }>("/rollbacks", { params: { limit: 100 } })).data.rollbacks,
+  });
+  const activityStart = new Date();
+  activityStart.setHours(0, 0, 0, 0);
+  activityStart.setDate(activityStart.getDate() - days + 1);
+  const activityLogs = useQuery({
+    queryKey: ["deployment-activity", days, deployments.map(item => `${item.id}:${item.status}`).sort().join(",")],
+    queryFn: async () => (await api.get<{ logs: AuditLog[] }>("/audit/me/logs", {
+      params: { resource_type: "deployment", from_date: activityStart.toISOString(), limit: 500 },
+    })).data.logs,
+    refetchInterval: 30_000,
   });
   const environments = [...new Set(deployments.map(environment).filter(Boolean))].sort();
   const searchTerm = search.trim().toLowerCase();
@@ -239,6 +245,11 @@ export function DeploymentDashboard({
       staleTime: 30_000,
     })),
   });
+  const readinessQueries = useQueries({ queries: scope.map(deployment => ({
+    queryKey: ["deployment-readiness", deployment.id, deployment.model_version, deployment.status],
+    queryFn: async () => (await api.post<DeploymentReadiness>(`/deployments/${encodeURIComponent(deployment.id)}/readiness`, undefined, { timeout: 240000 })).data,
+    enabled: deployment.status === "RUNNING" && !refreshingReadiness, staleTime: 30000, refetchInterval: 60000, retry: false,
+  })) });
   const timeline = Array.from({ length: days }, (_, index) => {
     const date = new Date();
     date.setDate(date.getDate() - days + index + 1);
@@ -286,6 +297,8 @@ export function DeploymentDashboard({
     if (!selected) return;
     setRolloutStableId(selected.id); setRolloutMode(selected.mode);
     setRolloutCanaryId(selected.canary_id ?? ""); setRolloutPercent(selected.canary_percent || 20);
+    setRolloutAnalysis(selected.analysis ?? { window_seconds: 300, min_requests: 20, error_rate_threshold: 0.05,
+      latency_p95_ms: 500, failure_limit: 3, health_failure_limit: 3 });
     setRolloutError(""); setRolloutOpen(true);
   }
   async function saveRollout() {
@@ -293,8 +306,8 @@ export function DeploymentDashboard({
     setRolloutSaving(true); setRolloutError("");
     try {
       await api.put(`/deployments/${encodeURIComponent(selectedRollout.id)}/rollout`, { mode: rolloutMode,
-        canary_id: rolloutMode === "canary" ? rolloutCanaryId : null, canary_percent: rolloutMode === "canary" ? rolloutPercent : 0 }, { timeout: 45000 });
-      await Promise.all([rollouts.refetch(), onReload()]);
+        analysis: rolloutAnalysis, canary_id: rolloutMode === "canary" ? rolloutCanaryId : null, canary_percent: rolloutMode === "canary" ? rolloutPercent : 0 }, { timeout: 45000 });
+      await Promise.all([rollouts.refetch(), activityLogs.refetch(), onReload()]);
       setRolloutOpen(false);
     } catch (error) {
       const detail = (error as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
@@ -314,53 +327,45 @@ export function DeploymentDashboard({
     return `${item.color} ${start}% ${healthEnd}%`;
   });
   const activity = [
-    ...scope.map(deployment => ({
-      id: deployment.id, date: deployment.status === "STOPPED" ? updated(deployment) : deployment.created_at,
-      title: deployment.status === "STOPPED" ? "Deployment stopped" : deployment.status === "FAILED"
-        ? "Deployment failed" : deployment.status === "PENDING" ? "Deployment pending" : "Deployment completed",
-      description: `${deployment.model_name} v${deployment.model_version}`,
-      status: deployment.status === "FAILED" ? "error" : deployment.status === "PENDING" ? "pending" : "complete",
-    })),
-    ...scope.flatMap(deployment => {
-      const date = textConfig(deployment, "canary_started_at");
-      return Number.isFinite(Date.parse(date)) ? [{
-        id: `canary:${deployment.id}`, date, title: "Canary started",
-        description: `${deployment.model_name} v${deployment.model_version}`, status: "pending",
-      }] : [];
-    }),
+    ...deploymentActivity(activityLogs.data ?? [], scope),
     ...recentRollbacks.map(rollback => ({
-      id: rollback.id, date: rollback.completed_at ?? rollback.created_at,
+      id: `rollback:${rollback.id}`, date: rollback.completed_at ?? rollback.created_at,
       title: `Rollback ${rollback.status.toLowerCase().replace(/_/g, " ")}`,
-      description: `${rollback.model_name} v${rollback.from_version} → v${rollback.to_version}`,
+      description: `${resourceLabel(rollback.model_name)} v${rollback.from_version} → v${rollback.to_version}`,
       status: rollback.status === "COMPLETED" ? "complete" : ["FAILED", "ABORTED"].includes(rollback.status) ? "error" : "pending",
     })),
-    ...(syncAt ? [{ id: "sync", date: syncAt, title: "Health checks synced", description: "Endpoint probes refreshed", status: "complete" }] : []),
-  ].filter(event => period.has(dayKey(event.date))).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 5);
+  ].filter(event => period.has(dayKey(event.date))).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 4);
   const selectedRunning = running.filter(deployment => selected.includes(deployment.id));
-  const readiness = new Map(scope.map(deployment => {
-    const health = probes[deployment.id]?.status;
-    const checks = rollbackChecks[deploymentVersion(deployment)];
-    const endpoint = health && health !== "Unknown" ? health === "Healthy" : undefined;
-    const values = [endpoint, checks?.schema, checks?.signature, checks?.artifact];
-    const status = deployment.status !== "RUNNING" ? "Not Applicable"
-      : values.includes(false) ? "Warning" : values.every(value => value === true) ? "Ready" : "Pending Checks";
-    return [deployment.id, { values, status }] as const;
+  const readiness = new Map(scope.map((deployment, index) => {
+    const query = readinessQueries[index];
+    const report = query.data;
+    const fresh = report && Date.parse(report.expires_at) > Date.now() && !query.isError;
+    const values = fresh ? [report.checks.health, report.checks.schema, report.checks.signature, report.checks.artifact].map(value => value ?? undefined) : [undefined, undefined, undefined, undefined];
+    const status = deployment.status !== "RUNNING" ? "Not Applicable" : fresh ? report.status : "Pending Checks";
+    return [deployment.id, { values, status, report, query, fresh }] as const;
   }));
   const checkCounts = ([
     ["Health Checks Passed", CircleCheck], ["Schema Compatibility", Layers],
     ["Signature Verified", ShieldCheck], ["Artifact Available", Box],
   ] as const).map(([title, Icon], index) => {
     const results = running.map(deployment => readiness.get(deployment.id)?.values[index]);
-    return { title, Icon, count: results.filter(value => value === true).length, available: results.some(value => value !== undefined) };
+    return { title, Icon, count: results.filter(value => value === true).length, available: results.some(value => value !== undefined), tone: !results.length || results.every(value => value === undefined) ? "pending" : results.every(value => value === true) ? "success" : "warning" };
   });
   const readinessNotices = running.flatMap(deployment => {
-    const result = readiness.get(deployment.id);
-    if (result?.status === "Ready") return [{ deployment, text: `Checks passed for rollback to v${deployment.model_version - 1}.` }];
-    if (result?.status === "Warning") {
-      return [{ deployment, text: result.values[0] === false ? "The endpoint health check did not pass." : "Review the rollback target’s schema, signature and artifact checks." }];
-    }
-    return [];
-  }).slice(0, 3);
+    const result = readiness.get(deployment.id)!;
+    const messages = result.query.isError ? ["Readiness checks unavailable. Use Refresh Checks to retry."]
+      : !result.fresh ? ["Checking current model and rollback target…"]
+      : [...Object.entries(result.report!.checks).flatMap(([key, value]) => value !== true ? [result.report!.details[key]] : []),
+         ...result.report!.rollback.reasons];
+    const route = (rollouts.data ?? []).find(item => item.canary_id === deployment.id);
+    const latency = route?.signals?.latency;
+    const recent = route?.checked_at && Date.now() - Date.parse(route.checked_at) <= 60000 && route.last_window_end && Date.now() - Date.parse(route.last_window_end) <= 2 * (route.analysis?.window_seconds ?? 300) * 1000;
+    const latencyWarning = recent && latency?.state === "failed" && latency.value !== null
+      ? `Elevated sampled p95: ${Math.round(latency.value)} ms (configured limit: ${latency.threshold} ms). Monitor closely; automatic rollback follows the configured alarm windows.` : "";
+    return [...(messages.length ? [{ deployment, text: messages.join(" "), tone: result.fresh || result.query.isError ? "warning" : "pending" }]
+      : [{ deployment, text: `All required checks passed. Deployment is healthy and ready for rollback to v${result.report!.rollback.version}.`, tone: "success" }]),
+      ...(latencyWarning ? [{ deployment, text: latencyWarning, tone: "warning" }] : [])];
+  });
   const stats = [
     ["Active Deployments", running.length, Layers, "deployment-control"],
     ["Production Endpoints", environments.includes("production") ? running.filter(deployment => environment(deployment) === "production").length : "—", Monitor, "deployment-control"],
@@ -396,58 +401,62 @@ export function DeploymentDashboard({
   async function probe(deployment: Deployment) {
     const result = await readProbe(deployment);
     setProbes(current => ({ ...current, [deployment.id]: result }));
+    return result;
   }
 
   async function syncHealth() {
     setSyncing(true);
+    setHealthSyncError("");
     try {
       const targets = selectedRunning.length ? selectedRunning : running;
-      await Promise.all([
-        onReload(), services.refetch(), rollbacks.refetch(), ...metrics.map(query => query.refetch()),
-        ...targets.map(probe),
-      ]);
-      if (targets.length) setSyncAt(new Date().toISOString());
+      if (targets.length) {
+        const { data } = await api.post<{ results: { deployment_id: string; status: string; checked_at: string; latency_ms: number }[] }>(
+          "/deployments/health/sync", { deployment_ids: targets.map(target => target.id) }, { timeout: 90000 });
+        setProbes(current => ({ ...current, ...Object.fromEntries(data.results.map(result => [result.deployment_id, {
+          checkedAt: result.checked_at, latency: result.latency_ms,
+          status: result.status === "healthy" ? "Healthy" : result.status === "degraded" ? "Degraded"
+            : result.status === "unknown" ? "Unknown" : "Unhealthy",
+        } as Probe])) }));
+      }
+      // Fetch history only after the sync action has committed on the backend.
+      await Promise.all([onReload(), services.refetch(), rollbacks.refetch(), activityLogs.refetch(),
+        rollouts.refetch(), ...metrics.map(query => query.refetch())]);
+    } catch (error) {
+      const detail = (error as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
+      setHealthSyncError(typeof detail === "string" ? detail : "Could not sync endpoint health. Try again.");
     } finally {
       setSyncing(false);
     }
   }
 
+  async function refreshReadiness() {
+    setRefreshingReadiness(true);
+    setReadinessError("");
+    const results = await Promise.allSettled(scope.filter(item => item.status === "RUNNING").map(async deployment => {
+      const key = ["deployment-readiness", deployment.id, deployment.model_version, deployment.status];
+      try {
+        const { data } = await api.post<DeploymentReadiness>(`/deployments/${encodeURIComponent(deployment.id)}/readiness`, undefined,
+          { params: { force_validation: true }, timeout: 240000 });
+        queryClient.setQueryData(key, data);
+      } catch (error) {
+        queryClient.setQueryData(key, null);
+        throw error;
+      }
+    }));
+    if (results.some(result => result.status === "rejected")) setReadinessError("Some checks could not finish. Results remain pending or expire; retry Refresh Checks.");
+    setRefreshingReadiness(false);
+  }
+
   async function checkArtifact(deployment: Deployment) {
     setChecking(true);
     setValidationError("");
-    const currentVersion = deploymentVersion(deployment);
-    setRollbackChecks(previous => {
-      const next = { ...previous };
-      delete next[currentVersion];
-      return next;
-    });
     try {
-      const url = `/models/${encodeURIComponent(deployment.model_name)}/versions`;
-      const targetVersion = deployment.model_version - 1;
-      const checkTarget = deployment.status === "RUNNING" && targetVersion >= 1;
-      const [current, target] = await Promise.allSettled([
-        api.post<Artifact>(`${url}/${deployment.model_version}/validation`, undefined, { timeout: 120000 }),
-        checkTarget ? api.post<Artifact>(`${url}/${targetVersion}/validation`, undefined, { timeout: 120000 }) : Promise.resolve(undefined),
-        checkTarget ? probe(deployment) : Promise.resolve(),
-      ] as const);
-      if (current.status === "rejected") throw current.reason;
-      const artifact = current.value.data;
-      setArtifacts(previous => ({ ...previous, [currentVersion]: artifact }));
-      if (target?.status === "rejected") setValidationError(`Could not verify rollback target v${targetVersion}.`);
-      if (target?.status === "fulfilled" && target.value) {
-        const targetArtifact = target.value.data;
-        const currentSchema = canonicalSchema(artifact.signature?.inputs);
-        const targetSchema = canonicalSchema(targetArtifact.signature?.inputs);
-        setRollbackChecks(previous => ({ ...previous, [currentVersion]: {
-          schema: currentSchema && targetSchema ? currentSchema === targetSchema : undefined,
-          signature: targetArtifact.checks?.signature_valid ?? Boolean(targetArtifact.signature), artifact: targetArtifact.artifact_available,
-        } }));
-      }
+      const { data } = await api.post<Artifact>(`/models/${encodeURIComponent(deployment.model_name)}/versions/${deployment.model_version}/validation`, undefined, { timeout: 120000 });
+      setArtifacts(previous => ({ ...previous, [deploymentVersion(deployment)]: data }));
+      await Promise.all(readinessQueries.map(query => query.refetch()));
     } catch {
       setValidationError("Could not verify the model artifact or signature.");
-    } finally {
-      setChecking(false);
-    }
+    } finally { setChecking(false); }
   }
 
   return <>
@@ -577,7 +586,10 @@ export function DeploymentDashboard({
 
       <Panel id="deployment-rollouts" title="Rollout Status" help="Live allocation for the shared rollout prediction endpoint. Stable serves all traffic, Staging disables production routing, and Canary splits requests between compatible model versions." action={canDeploy && trafficRollouts.length > 0 && <button type="button" onClick={() => editRollout()}>Configure <ChevronRight size={13} /></button>}>
         {trafficRollouts.length ? <ul className="deployment-rollouts">{trafficRollouts.slice(0, 4).map(route => (
-          <li key={route.id}><strong title={`${route.model_name} · Stable v${route.stable_version}`}><button className="deployment-table-name" onClick={() => editRollout(route)}><ResourceName name={route.model_name} /></button></strong><RolloutBar rollout={route} /></li>
+          <li key={route.id} className="deployment-rollout-row"><div className="deployment-rollout-allocation"><strong title={`${route.model_name} · Stable v${route.stable_version}`}><button className="deployment-table-name" aria-label={`View rollout for ${resourceLabel(route.model_name)}`} onClick={() => editRollout(route)}><ResourceName name={route.model_name} /></button></strong><RolloutBar rollout={route} /></div>
+            {(route.state === "aborted" || route.state === "blocked" || route.state === "degraded") && <p className="deployment-rollout-state" role="status">{route.state === "aborted" ? "Canary aborted · Stable 100%" : route.state === "blocked" ? "Rollback blocked" : "Readiness degraded"}{route.reason ? ` — ${route.reason}` : ""}</p>}
+            {route.mode === "canary" && <p className="deployment-rollout-analysis">Analysis: {route.analysis_state ?? "pending"} · {route.checked_at ? `Checked ${age(route.checked_at)}` : "Awaiting first check"} · Errors ≤ {((route.analysis?.error_rate_threshold ?? 0.05) * 100).toFixed(1)}% · Sampled p95 ≤ {route.analysis?.latency_p95_ms ?? 500} ms</p>}
+          </li>
         ))}</ul> : <p className="deployment-empty">{rollouts.isPending ? "Loading rollouts…" : rollouts.isError ? "Rollout configuration unavailable." : "No active rollouts."}</p>}
       </Panel>
 
@@ -589,38 +601,41 @@ export function DeploymentDashboard({
         </div>)}</dl> : <p className="deployment-empty">{services.isPending ? "Checking services…" : "Service timings unavailable."}</p>}
       </Panel>
 
-      <Panel id="deployment-activity" title="Recent Deployment Activity" action={canViewAudit && <Link to="../audit">View Activity <ChevronRight size={14} /></Link>}>
+      <Panel id="deployment-activity" title="Recent Deployment Activity" help="Latest recorded deployment actions from your personal journal and workspace rollback records. Manual health sync is saved in the journal. Filters and the selected period apply." action={<Link to="../settings?tab=activity">View Activity <ChevronRight size={14} /></Link>}>
+        {healthSyncError && <p className="deployment-error" role="alert">{healthSyncError}</p>}
+        {(activityLogs.isError || rollbacks.isError) && <p className="deployment-empty" role="alert">Some activity could not be loaded. <button type="button" onClick={() => { void activityLogs.refetch(); void rollbacks.refetch(); }}>Retry</button></p>}
         {activity.length ? <ul className="deployment-activity">{activity.map(event => {
           const Icon = event.status === "complete" ? Check : event.status === "error" ? CircleX : Circle;
           return <li key={event.id}>
             <span className={`deployment-event-marker deployment-event-${event.status}`}><Icon size={event.status === "complete" ? 12 : 17} aria-hidden="true" /></span>
-            <span><strong>{event.title}</strong> — {event.description}</span><time dateTime={event.date}>{age(event.date)}</time>
+            <span><strong>{event.title}</strong> — <ResourceName name={event.description} /></span><time dateTime={event.date} title={new Date(event.date).toLocaleString()}>{age(event.date)}</time>
           </li>;
-        })}</ul> : <p className="deployment-empty">No activity recorded in this period.</p>}
+        })}</ul> : <p className="deployment-empty">{activityLogs.isPending || rollbacks.isPending ? "Loading activity…" : activityLogs.isError || rollbacks.isError ? "Activity unavailable." : "No activity recorded in this period."}</p>}
       </Panel>
     </div>
 
-    <Panel id="deployment-readiness" title="Rollback & Readiness" action={canRollback && running.length > 0 && <button type="button" onClick={() => onRollback(selectedRunning[0] ?? running[0])}>Rollback <ChevronRight size={14} /></button>}>
+    <Panel id="deployment-readiness" title="Rollback & Readiness" help="Checks apply to the current deployment. Ready also requires an eligible earlier rollback target. Warning can appear with four passed checks when no safe target exists." action={<><button type="button" disabled={refreshingReadiness || readinessQueries.some(query => query.isFetching)} onClick={() => void refreshReadiness()}>{refreshingReadiness || readinessQueries.some(query => query.isFetching) ? "Checking…" : "Refresh Checks"}</button>{canRollback && running.length > 0 && <button type="button" disabled={!readiness.get((selectedRunning[0] ?? running[0]).id)?.fresh || !readiness.get((selectedRunning[0] ?? running[0]).id)?.report?.rollback.version} onClick={() => { const deployment = selectedRunning[0] ?? running[0]; onRollback(deployment, readiness.get(deployment.id)?.report?.rollback.version ?? undefined); }}>Rollback <ChevronRight size={14} /></button>}</>}>
+      {readinessError && <p role="alert" className="deployment-error">{readinessError}</p>}
       <div className="deployment-readiness">
         {rows.length ? <Table headings={["Deployment", "Readiness", "Health Check", "Schema", "Signature", "Artifact"]}>
           {rows.map(deployment => {
             const result = readiness.get(deployment.id)!;
             return <tr key={deployment.id}>
-              <td><button className="deployment-table-name" onClick={() => { setDetailId(deployment.id); setValidationError(""); }}><Box size={15} /><ResourceName name={deployment.model_name} /></button></td>
-              <td><Status value={result.status} /></td>
-              {result.values.map((value, index) => <td key={index} title={index === 0 ? "Current endpoint health" : "Default rollback target (previous version)"}>
+              <td><button className="deployment-table-name" onClick={() => { setDetailId(deployment.id); setValidationError(""); }}><Box size={15} className={deployment.status !== "RUNNING" ? "deployment-inactive-icon" : undefined} /><ResourceName name={deployment.model_name} /><small>v{deployment.model_version} · :{deployment.port}</small></button></td>
+              <td title={deployment.status !== "RUNNING" ? "Not applicable: deployment is not running." : result.query.isError ? "Checks unavailable" : result.fresh ? `Checked ${new Date(result.report!.checked_at).toLocaleString()}. ${result.report!.rollback.reasons.join(" ")}` : "Checks are pending or expired"}><Status value={result.status} /></td>
+              {result.values.map((value, index) => <td key={index} title={result.report?.details[(["health", "schema", "signature", "artifact"] as const)[index]] ?? "Not checked"}>
                 <CheckCell value={deployment.status === "RUNNING" ? value : undefined} />
               </td>)}
             </tr>;
           })}
         </Table> : <p className="deployment-empty">No deployment checks available.</p>}
         <div className="deployment-readiness-summary">
-          <div className="deployment-checks">{checkCounts.map(({ title, count, Icon, available }) => <div key={title}>
+          <div className="deployment-checks">{checkCounts.map(({ title, count, Icon, available, tone }) => <div key={title} data-tone={tone} title="Passed checks / running deployments in the current filters">
             <Icon size={21} /><span>{title}<strong>{available ? `${count} / ${running.length}` : "—"}</strong></span>
           </div>)}</div>
-          <div className="deployment-readiness-notes"><Info size={15} aria-hidden="true" />
-            {readinessNotices.length ? <ul>{readinessNotices.map(({ deployment, text }) => <li key={deployment.id}><strong><ResourceName name={deployment.model_name} /></strong> · {text}</li>)}</ul>
-              : <p>{running.length ? "Open a deployment and select Check Readiness to verify the previous version." : "Readiness checks are available for running endpoints."}</p>}
+          <div className="deployment-readiness-notes" data-tone={readinessNotices.some(item => item.tone === "warning") ? "warning" : readinessNotices.some(item => item.tone === "pending") || !readinessNotices.length ? "pending" : "success"}><Info size={15} aria-hidden="true" />
+            {readinessNotices.length ? <ul>{readinessNotices.map(({ deployment, text, tone }, index) => <li key={`${deployment.id}:${index}`} data-tone={tone} aria-label={`${tone === "warning" ? "Warning" : tone === "pending" ? "Pending" : "Success"}: ${resourceLabel(deployment.model_name)}. ${text}`}><strong><ResourceName name={deployment.model_name} /></strong> · {text}</li>)}</ul>
+              : <p>{running.length ? "Checks run automatically for running deployments. Use Refresh Checks to retry." : "Readiness checks are available for running endpoints."}</p>}
           </div>
         </div>
       </div>
@@ -633,9 +648,20 @@ export function DeploymentDashboard({
         <label>Rollout strategy<select disabled={rolloutSaving || !canDeploy} value={rolloutMode} onChange={event => setRolloutMode(event.target.value as DeploymentRollout["mode"])}><option value="stable">Stable — 100% to the stable version</option><option value="staging">Staging only — no production traffic</option><option value="canary">Canary — split production traffic</option></select></label>
         {rolloutMode === "canary" && <><label>Canary deployment<select disabled={rolloutSaving || !canDeploy} required value={rolloutCanaryId} onChange={event => setRolloutCanaryId(event.target.value)}><option value="">Choose another running version</option>{canaryCandidates.map(candidate => <option key={candidate.id} value={candidate.id}>v{candidate.model_version} · port {candidate.port}</option>)}</select></label>
           {!canaryCandidates.length && <p className="deployment-rollout-note">Deploy another version of this same model to enable Canary routing. <Link to={`../models?${new URLSearchParams({ search: selectedRollout.model_name })}`}>Open Model Registry →</Link></p>}
+          <fieldset disabled={rolloutSaving || !canDeploy} className="deployment-guardrails"><legend>Automatic rollback guardrails</legend>
+            <label>Maximum error rate (%)<input type="number" min={0} max={100} step="any" value={Number((rolloutAnalysis.error_rate_threshold * 100).toFixed(4))} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, error_rate_threshold: Number(e.target.value) / 100 })} required /></label>
+            <label>Analysis window (seconds)<input type="number" min={30} max={3600} value={rolloutAnalysis.window_seconds} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, window_seconds: Number(e.target.value) })} required /></label>
+            <label>Minimum requests per window<input type="number" min={1} max={100000} value={rolloutAnalysis.min_requests} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, min_requests: Number(e.target.value) })} required /></label>
+            <label>Consecutive failed windows<input type="number" min={1} max={20} value={rolloutAnalysis.failure_limit} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, failure_limit: Number(e.target.value) })} required /></label>
+            <label>Maximum sampled p95 (ms)<input type="number" min={0.001} step="any" value={rolloutAnalysis.latency_p95_ms} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, latency_p95_ms: Number(e.target.value) })} required /></label>
+            <label>Consecutive failed readiness checks<input type="number" min={1} max={10} value={rolloutAnalysis.health_failure_limit} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, health_failure_limit: Number(e.target.value) })} required /></label>
+          </fieldset>
+          <p className="deployment-rollout-note">Background checks run approximately every 15 seconds. Metric windows do not overlap. Insufficient data stays inconclusive. Stable must remain ready for rollback. No automatic promotion.</p>
           <label>Canary allocation: {rolloutPercent}%<input disabled={rolloutSaving || !canDeploy} type="range" min={1} max={100} step={1} value={rolloutPercent} onChange={event => setRolloutPercent(Number(event.target.value))} /></label>
         </>}
-        <div className="deployment-rollout-preview"><RolloutBar rollout={{ ...selectedRollout, mode: rolloutMode, canary_version: canaryCandidates.find(item => item.id === rolloutCanaryId)?.model_version ?? selectedRollout.canary_version, canary_percent: rolloutMode === "canary" ? rolloutPercent : 0, stable_percent: rolloutMode === "canary" ? 100 - rolloutPercent : 100 }} /></div>
+        <div className="deployment-rollout-preview"><RolloutBar rollout={{ ...selectedRollout, mode: rolloutMode, canary_version: canaryCandidates.find(item => item.id === rolloutCanaryId)?.model_version ?? selectedRollout.canary_version, canary_percent: rolloutMode === "canary" ? rolloutPercent : 0, stable_percent: rolloutMode === "canary" ? 100 - rolloutPercent : rolloutMode === "staging" ? 0 : 100, available: true, state: "running" }} /></div>
+        {selectedRollout.analysis && <RolloutGuardrails rollout={selectedRollout} />}
+        <p className="deployment-rollout-note">Error and latency protection are both enabled for Canary. Defaults (5% and 500 ms) are project settings; adjust them to your service requirements.</p>
         <label>Shared prediction endpoint<div className="deployment-detail-endpoint"><code>{selectedRollout.endpoint_path}</code><button className="secondary-action" type="button" title="Copy shared endpoint" aria-label="Copy shared endpoint" onClick={() => void navigator.clipboard.writeText(selectedRollout.endpoint_path)}><Copy size={14} /></button></div></label>
         <p className="deployment-rollout-note">Send requests to this shared endpoint to apply the split. Direct deployment endpoints remain available for tests. Canary percentages apply per request; small batches can vary.</p>
         {rolloutMode === "staging" && <p className="deployment-rollout-note">Staging only rejects production requests on the shared endpoint. Use the direct deployment endpoint for tests.</p>}
@@ -674,9 +700,9 @@ export function DeploymentDashboard({
             setChecking(true);
             try { await probe(detail); } finally { setChecking(false); }
           }}><Activity size={14} />Test Endpoint</button>}
-          <button type="button" className="secondary-action" disabled={checking} onClick={() => void checkArtifact(detail)}><ShieldCheck size={14} />{checking ? "Checking…" : detail.status === "RUNNING" && detail.model_version > 1 ? "Check Readiness" : "Check Artifact"}</button>
+          {canValidate && <button type="button" className="secondary-action" disabled={checking} onClick={() => void checkArtifact(detail)}><ShieldCheck size={14} />{checking ? "Checking…" : "Check Artifact"}</button>}
         </div><div className="deployment-actions deployment-detail-management">
-          {canRollback && detail.status === "RUNNING" && <button type="button" className="secondary-action" disabled={checking} onClick={() => { setDetailId(undefined); onRollback(detail); }}><RotateCcw size={14} />Rollback</button>}
+          {canRollback && detail.status === "RUNNING" && <button type="button" className="secondary-action" disabled={checking || !readiness.get(detail.id)?.fresh || !readiness.get(detail.id)?.report?.rollback.version} onClick={() => { setDetailId(undefined); onRollback(detail, readiness.get(detail.id)?.report?.rollback.version ?? undefined); }}><RotateCcw size={14} />Rollback</button>}
           {canStop && detail.status === "RUNNING" && <button type="button" className="secondary-action deployment-detail-stop" disabled={loading || checking} onClick={() => void onStop(detail.id)}><StopCircle size={14} />Stop</button>}
         </div></footer>
       </section>

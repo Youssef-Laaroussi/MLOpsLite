@@ -1,14 +1,17 @@
 """SQLAlchemy models for Data Quality, Drift Detection, and Performance Monitoring."""
 
 import enum
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
 )
@@ -18,6 +21,32 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from packages.core.db.base import Base, TimestampMixin, UUIDMixin
+from packages.core.models.workspace import ResourceOwnerMixin
+
+
+class EndpointHealthState(Base):
+    """Persisted readiness decision and bounded probe journal for one deployment."""
+
+    __tablename__ = "endpoint_health_states"
+    deployment_id: Mapped[str] = mapped_column(String(36), ForeignKey("deployments.id", ondelete="CASCADE"), primary_key=True)
+    container_id: Mapped[str | None] = mapped_column(String(128))
+    state: Mapped[str] = mapped_column(String(16), default="unknown", nullable=False)
+    probe_state: Mapped[str] = mapped_column(String(16), default="unknown", nullable=False)
+    failures: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    successes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str | None] = mapped_column(String(500))
+    history: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+
+
+class ServiceHealthSample(ResourceOwnerMixin, Base, UUIDMixin, TimestampMixin):
+    """Short-lived successful health-probe timings, isolated by workspace."""
+
+    __tablename__ = "service_health_samples"
+    service: Mapped[str] = mapped_column(String(32), nullable=False)
+    latency_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    __table_args__ = (Index("ix_service_health_samples_created_at", "created_at"),)
 
 
 class DataQualityStatus(str, enum.Enum):
@@ -104,6 +133,9 @@ class ModelPerformanceHistory(Base, UUIDMixin, TimestampMixin):
     deployment_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("deployments.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    model_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    dataset_version_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("dataset_versions.id", ondelete="SET NULL"), nullable=True)
+    evaluation_context: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     task_type: Mapped[str] = mapped_column(String(50), default="classification", nullable=False)
     sample_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     metrics_json: Mapped[dict] = mapped_column(
@@ -125,6 +157,7 @@ class PredictionFeedback(Base, UUIDMixin, TimestampMixin):
     deployment_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("deployments.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    dataset_version_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("dataset_versions.id", ondelete="SET NULL"), nullable=True)
     prediction_id: Mapped[str] = mapped_column(
         String(128), nullable=False, index=True, doc="Unique identifier of inference record"
     )

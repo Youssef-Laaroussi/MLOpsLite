@@ -68,7 +68,11 @@ async def get_current_user(
         api_key = key_result.scalar_one_or_none()
         if api_key:
             # Check expiration
-            if api_key.expires_at and api_key.expires_at < datetime.now(UTC):
+            expires_at = api_key.expires_at
+            # SQLite returns naive datetimes even for timezone=True columns.
+            if expires_at is not None and expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=UTC)
+            if expires_at is not None and expires_at <= datetime.now(UTC):
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="API key has expired",

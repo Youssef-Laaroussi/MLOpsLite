@@ -118,8 +118,13 @@ def decode_token(
     from jose import JWTError, jwt
 
     try:
-        payload = jwt.decode(token, secret_key, algorithms=[algorithm])
+        payload = jwt.decode(
+            token, secret_key, algorithms=[algorithm],
+            options={"require_exp": True, "require_iat": True, "require_sub": True},
+        )
+        if not payload.get("sub") or payload.get("type") not in ("access", "refresh"):
+            return None
         return payload
-    except JWTError as exc:
+    except (JWTError, TypeError, ValueError, OverflowError) as exc:
         logger.debug("JWT decode failed: %s", exc)
         return None

@@ -191,7 +191,7 @@ async def get_rollback(
     "/rollback-policies",
     response_model=PolicyResponse,
     status_code=status.HTTP_201_CREATED,
-)
+dependencies=[Depends(require_permission(Permission.ROLLBACK_POLICY_MANAGE))])
 async def create_policy(
     payload: PolicyCreate,
     evaluator: AutoRollbackEvaluator = Depends(_get_evaluator),
@@ -234,7 +234,7 @@ async def get_policy(
     return policy
 
 
-@router.patch("/rollback-policies/{policy_id}", response_model=PolicyResponse)
+@router.patch("/rollback-policies/{policy_id}", response_model=PolicyResponse, dependencies=[Depends(require_permission(Permission.ROLLBACK_POLICY_MANAGE))])
 async def update_policy(
     policy_id: str,
     payload: PolicyCreate,
@@ -256,7 +256,7 @@ async def update_policy(
     return policy
 
 
-@router.delete("/rollback-policies/{policy_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/rollback-policies/{policy_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_permission(Permission.ROLLBACK_POLICY_MANAGE))])
 async def delete_policy(
     policy_id: str,
     evaluator: AutoRollbackEvaluator = Depends(_get_evaluator),
@@ -267,7 +267,7 @@ async def delete_policy(
         raise NotFoundError("RollbackPolicy", policy_id)
 
 
-@router.post("/rollback-policies/evaluate")
+@router.post("/rollback-policies/evaluate", dependencies=[Depends(require_permission(Permission.ROLLBACK_POLICY_MANAGE))])
 async def trigger_evaluation(
     evaluator: AutoRollbackEvaluator = Depends(_get_evaluator),
 ) -> Any:

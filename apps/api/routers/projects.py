@@ -20,7 +20,8 @@ from packages.core.schemas.project import (
     ProjectUpdate,
 )
 from packages.core.security.audit import AuditService
-from packages.core.security.dependencies import get_current_user
+from packages.core.security.dependencies import get_current_user, require_permission
+from packages.core.security.rbac import Permission
 from packages.core.services.project_service import ProjectService
 
 router = APIRouter(prefix="/api/v1/projects", tags=["Projects"])
@@ -48,7 +49,7 @@ async def _audit_project(
     )
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED, response_model=ProjectResponse)
+@router.post("/", status_code=status.HTTP_201_CREATED, response_model=ProjectResponse, dependencies=[Depends(require_permission(Permission.PROJECT_CREATE))])
 async def create_project(
     request: Request,
     data: ProjectCreate,
@@ -95,7 +96,7 @@ async def get_project(
     return ProjectResponse.model_validate(project)
 
 
-@router.patch("/{slug_or_id}", response_model=ProjectResponse)
+@router.patch("/{slug_or_id}", response_model=ProjectResponse, dependencies=[Depends(require_permission(Permission.PROJECT_UPDATE))])
 async def update_project(
     request: Request,
     slug_or_id: str,
@@ -113,7 +114,7 @@ async def update_project(
     return ProjectResponse.model_validate(project)
 
 
-@router.delete("/{slug_or_id}")
+@router.delete("/{slug_or_id}", dependencies=[Depends(require_permission(Permission.PROJECT_UPDATE))])
 async def delete_project(
     request: Request,
     slug_or_id: str,

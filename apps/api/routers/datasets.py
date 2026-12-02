@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from apps.api.dependencies import get_db
 from apps.api.errors import ConflictError, NotFoundError
@@ -22,6 +23,7 @@ from packages.core.models.monitoring import DataQualityReport
 from packages.core.models.user import User, UserRole
 from packages.core.schemas.dataset import (
     DatasetCreate,
+    DatasetFreshnessUpdate,
     DatasetInspectionResponse,
     DatasetListResponse,
     DatasetResponse,
@@ -41,8 +43,10 @@ def _get_service(session: AsyncSession = Depends(get_db)) -> DatasetService:
     return DatasetService(session)
 
 
-async def _dataset_response(dataset: Any, user: User, service: DatasetService) -> DatasetResponse:
+async def _dataset_response(dataset: Any, user: User, service: DatasetService, downstream: dict[str, list[str] | None] | None = None) -> DatasetResponse:
     response = DatasetResponse.model_validate(dataset)
+    links = downstream if downstream is not None else await service.downstream_models([dataset])
+    response.downstream_models = links.get(dataset.id)
     response.has_storage_reference = bool(response.s3_key or (response.latest_version and response.latest_version.s3_key))
     report = (await service.session.execute(select(DataQualityReport).where(
         DataQualityReport.dataset_id == dataset.id,
@@ -95,8 +99,9 @@ async def list_datasets(
 ) -> Any:
     """List registered datasets."""
     datasets = await service.list_datasets(project_id=project_id)
+    downstream = await service.downstream_models(datasets)
     return {
-        "datasets": [await _dataset_response(dataset, current_user, service) for dataset in datasets],
+        "datasets": [await _dataset_response(dataset, current_user, service, downstream) for dataset in datasets],
         "total": len(datasets),
     }
 
@@ -119,6 +124,29 @@ async def inspect_dataset(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Failed to inspect file: {exc}",
         )
+
+
+@router.get("/freshness/summary")
+async def get_freshness_summary(
+    dataset_id: list[str] = Query(default=[]),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Compute freshness and validation for owned datasets, including unconfigured ones."""
+    from packages.data.freshness import freshness_summary
+
+    return await freshness_summary(db, dataset_id)
+
+
+@router.put("/{dataset_id}/freshness")
+async def set_freshness_policy(
+    dataset_id: str,
+    payload: DatasetFreshnessUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Save an expected upload interval. No external data is fetched or scheduled."""
+    from packages.data.freshness import update_freshness_policy
+
+    return await update_freshness_policy(db, dataset_id, payload.expected_interval_seconds)
 
 
 @router.get("/{dataset_id}", response_model=DatasetResponse)
@@ -192,6 +220,45 @@ async def list_dataset_versions(
 
     versions = await service.get_versions(dataset_id)
     return [_version_response(version, current_user) for version in versions]
+
+
+@router.get("/{dataset_id}/preview")
+async def preview_dataset(
+    dataset_id: str,
+    version: int | None = Query(None, ge=1),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    service: DatasetService = Depends(_get_service),
+) -> dict[str, Any]:
+    """Preview an owned stored version without exposing its storage credentials or key."""
+    dataset = await service.get_dataset(dataset_id)
+    if dataset is None:
+        raise NotFoundError("Dataset", dataset_id)
+    versions = await service.get_versions(dataset_id)
+    selected = next((item for item in versions if version is None or item.version_num == version), None)
+    if selected is None or not selected.s3_key:
+        raise NotFoundError("Stored dataset version", str(version or "latest"))
+    bucket, key = service.storage.default_bucket, selected.s3_key
+    if key.startswith("s3://"):
+        bucket, _, key = key[5:].partition("/")
+    if bucket != service.storage.default_bucket or ".." in Path(key).parts:
+        raise HTTPException(422, "This dataset version has an invalid storage reference.")
+
+    def read_page():
+        with tempfile.TemporaryDirectory(prefix="mlite-preview-") as directory:
+            path = Path(directory) / ("data" + Path(key).suffix)
+            try:
+                service.storage.download_file(key, path, bucket_name=bucket)
+            except Exception as exc:
+                raise HTTPException(502, "Could not load the stored dataset. Please try again.") from exc
+            try:
+                page = TabularDataParser.preview(path, offset, limit)
+            except Exception as exc:
+                raise HTTPException(422, "This file could not be previewed as tabular data.") from exc
+            return {**page, "version_num": selected.version_num, "total_rows": selected.row_count,
+                    "offset": offset, "limit": limit}
+
+    return await run_in_threadpool(read_page)
 
 
 @router.post(

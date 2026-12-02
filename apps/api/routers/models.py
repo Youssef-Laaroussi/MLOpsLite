@@ -5,10 +5,11 @@ CRUD for registered models, version management, stage promotion, and comparison.
 
 import asyncio
 import logging
+from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +29,20 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/models", tags=["Models"])
 
 
+@lru_cache(maxsize=256)
+def _artifact_framework(uri: str) -> str | None:
+    """Inspect the model manifest without deserializing executable model files."""
+    from mlflow.models import get_model_info
+    from packages.tracking.mlflow_client import configure_mlflow_environment
+
+    configure_mlflow_environment()
+    flavors = get_model_info(uri).flavors
+    names = {"sklearn": "scikit-learn", "pytorch": "PyTorch", "tensorflow": "TensorFlow",
+             "keras": "Keras", "xgboost": "XGBoost", "lightgbm": "LightGBM", "catboost": "CatBoost"}
+    return next((names.get(key, key) for key in flavors if key != "python_function"), None)
+
+
+
 # ── Request schemas ─────────────────────────────────────────
 
 
@@ -45,6 +60,18 @@ class PromoteRequest(BaseModel):
     version: int | None = Field(
         None, description="Optional target version when promoting by model ID"
     )
+    force: bool = Field(False, strict=True)
+    force_reason: str | None = Field(None, max_length=1000)
+
+    @model_validator(mode="after")
+    def require_override_reason(self):
+        if self.force:
+            if self.stage.upper() != "PRODUCTION":
+                raise ValueError("Forced promotion applies only to Production.")
+            if not self.force_reason or len(self.force_reason.strip()) < 8:
+                raise ValueError("A justification of at least 8 characters is required for forced promotion.")
+            self.force_reason = self.force_reason.strip()
+        return self
 
 
 # ── Dependency ──────────────────────────────────────────────
@@ -60,6 +87,18 @@ async def _tracking_metrics(run_id: str) -> dict:
     except Exception as exc:
         logger.warning("Could not read MLflow run %s: %s", run_id, type(exc).__name__)
         raise HTTPException(502, "Could not read the run from MLflow. Check the run and retry.") from exc
+
+
+async def _promote_with_checks(service: ModelRegistryService, name: str, version: int, stage: Any, *, force: bool = False, force_reason: str | None = None):
+    from packages.registry.validation import PromotionBlocked
+    try:
+        return await service.promote(name, version, stage, force=force, force_reason=force_reason)
+    except PromotionBlocked as exc:
+        # The service rejects before changing any stages. Retain the failed check.
+        await service.session.commit()
+        raise HTTPException(409, detail={
+            "message": str(exc), "validation": exc.report,
+        }) from exc
 
 
 # ── Endpoints ───────────────────────────────────────────────
@@ -116,6 +155,9 @@ async def list_models(
 ) -> dict[str, Any]:
     """List all registered models."""
     models = await service.list_models(project_id=await _project_id(project, service))
+    owner_ids = {model.owner_id for model in models if model.owner_id}
+    owners = (await service.session.execute(select(User).where(User.id.in_(owner_ids)))).scalars().all() if owner_ids else []
+    owner_names = {owner.id: owner.full_name or owner.username for owner in owners}
     ranked_samples = (
         select(
             Deployment.model_name,
@@ -145,6 +187,13 @@ async def list_models(
             metrics = dict(v.metrics or {})
             if (m.name, v.version) in latest_latency:
                 metrics["p95_latency_ms"] = latest_latency[m.name, v.version]
+            framework = (m.tags or {}).get("framework")
+            if not framework and v.mlflow_model_uri:
+                try:
+                    framework = await asyncio.to_thread(_artifact_framework, v.mlflow_model_uri)
+                except Exception as exc:
+                    logger.warning("Could not read model framework for %s v%s: %s", m.name, v.version, type(exc).__name__)
+            updated = max(date for date in (m.updated_at, v.updated_at, v.created_at) if date is not None)
             result.append(
                 {
                     "name": m.name,
@@ -153,6 +202,11 @@ async def list_models(
                     "metrics": metrics,
                     "mlflow_run_id": v.mlflow_run_id,
                     "created_at": v.created_at.isoformat() if v.created_at else None,
+                    "updated_at": updated.isoformat(),
+                    "description": v.description or m.description,
+                    "framework": framework,
+                    "owner": owner_names.get(m.owner_id),
+                    "primary_metric": (m.tags or {}).get("primary_metric"),
                 }
             )
     return {"models": result, "total": len(result)}
@@ -163,13 +217,21 @@ async def list_models(
     dependencies=[Depends(require_permission(Permission.MODEL_REGISTER))],
 )
 async def sync_model_metrics(
-    name: str, version: int, service: ModelRegistryService = Depends(_get_service)
+    name: str, version: int, request: Request,
+    current_user: User = Depends(get_current_user),
+    service: ModelRegistryService = Depends(_get_service),
 ) -> dict[str, Any]:
     record = await service.get_version(name, version)
     if record is None or not record.mlflow_run_id:
         raise NotFoundError("Model version with an MLflow run", f"{name} v{version}")
     record.metrics = {**(record.metrics or {}), **await _tracking_metrics(record.mlflow_run_id)}
     await service.session.flush()
+    await AuditService(service.session).log(
+        action=AuditAction.MODEL_METRICS_SYNC, resource_type="model", resource_id=record.id,
+        resource_name=f"{name}:v{version}", user_id=current_user.id, user_email=current_user.email,
+        ip_address=request.client.host if request.client else None,
+        changes={"version": version, "metrics": record.metrics},
+    )
     return {"metrics": record.metrics}
 
 
@@ -177,28 +239,33 @@ async def sync_model_metrics(
 async def validate_registered_model(
     name: str, version: int, service: ModelRegistryService = Depends(_get_service)
 ) -> dict[str, Any]:
-    """Inspect the model manifest and declare whether it carries an input signature."""
-    from mlflow.models import get_model_info
-
-    from packages.tracking.mlflow_client import configure_mlflow_environment
-
+    """Return the last persisted runtime report; GET never executes model code."""
+    from packages.registry.validation import ModelValidationService
     record = await service.get_version(name, version)
     if record is None:
         raise NotFoundError("Model version", f"{name} v{version}")
-    uri = record.mlflow_model_uri
-    if not uri:
-        raise HTTPException(422, "This version has no MLflow model artifact.")
+    return await ModelValidationService(service.session).check(record)
 
-    def inspect() -> dict[str, Any]:
-        configure_mlflow_environment()
-        info = get_model_info(uri)
-        return {"artifact_available": True, "signature": info.signature.to_dict() if info.signature else None}
 
-    try:
-        return await asyncio.to_thread(inspect)
-    except Exception as exc:
-        logger.warning("Artifact validation failed for %s v%s: %s", name, version, type(exc).__name__)
-        raise HTTPException(422, "Could not read the MLflow model artifact.") from exc
+@router.post("/{name}/versions/{version}/validation")
+async def record_model_validation(
+    name: str, version: int, request: Request,
+    current_user: User = Depends(get_current_user),
+    service: ModelRegistryService = Depends(_get_service),
+) -> dict[str, Any]:
+    from packages.registry.validation import ModelValidationService
+    record = await service.get_version(name, version)
+    if record is None:
+        raise NotFoundError("Model version", f"{name} v{version}")
+    result = await ModelValidationService(service.session).check(record, force=True)
+    await AuditService(service.session).log(
+        action=AuditAction.MODEL_VALIDATE, resource_type="model", resource_id=record.id,
+        resource_name=f"{name}:v{version}", user_id=current_user.id, user_email=current_user.email,
+        ip_address=request.client.host if request.client else None,
+        changes={"version": version, "artifact_available": result["artifact_available"],
+                 "signature_present": result["checks"]["signature_valid"], "validation": result},
+    )
+    return result
 
 
 @router.get("/{name}/versions/{version}/lineage")
@@ -318,13 +385,9 @@ async def promote_version(
         valid = [s.value for s in ModelStage]
         raise HTTPException(422, f"Invalid stage. Must be one of: {valid}")
 
-    if target_stage == ModelStage.PRODUCTION:
-        validation = await validate_registered_model(name, version, service)
-        if not validation["signature"]:
-            raise HTTPException(422, "Log the model with an input signature before promoting to Production.")
     previous = await service.get_version(name, version)
     previous_stage = previous.stage.value if previous else None
-    result = await service.promote(name, version, target_stage)
+    result = await _promote_with_checks(service, name, version, target_stage, force=data.force, force_reason=data.force_reason)
     if result is None:
         raise NotFoundError("Model version", f"{name} v{version}")
 
@@ -338,7 +401,7 @@ async def promote_version(
         user_id=current_user.id,
         user_email=current_user.email,
         ip_address=request.client.host if request.client else None,
-        changes={"previous_stage": previous_stage, "target_stage": target_stage.value, "version": version},
+        changes={"previous_stage": previous_stage, "target_stage": target_stage.value, "version": version, "forced": data.force, "force_reason": data.force_reason if data.force else None},
     )
 
     return {
@@ -383,13 +446,9 @@ async def promote_model_by_id(
         valid = [s.value for s in ModelStage]
         raise HTTPException(422, f"Invalid stage. Must be one of: {valid}")
 
-    if target_stage == ModelStage.PRODUCTION:
-        validation = await validate_registered_model(model.name, target_version_num, service)
-        if not validation["signature"]:
-            raise HTTPException(422, "Log the model with an input signature before promoting to Production.")
     previous = await service.get_version(model.name, target_version_num)
     previous_stage = previous.stage.value if previous else None
-    result = await service.promote(model.name, target_version_num, target_stage)
+    result = await _promote_with_checks(service, model.name, target_version_num, target_stage, force=data.force, force_reason=data.force_reason)
     if result is None:
         raise NotFoundError("Model version", f"{model.name} v{target_version_num}")
 
@@ -402,7 +461,7 @@ async def promote_model_by_id(
         user_id=current_user.id,
         user_email=current_user.email,
         ip_address=request.client.host if request.client else None,
-        changes={"previous_stage": previous_stage, "target_stage": target_stage.value, "version": target_version_num},
+        changes={"previous_stage": previous_stage, "target_stage": target_stage.value, "version": target_version_num, "forced": data.force, "force_reason": data.force_reason if data.force else None},
     )
 
     return {

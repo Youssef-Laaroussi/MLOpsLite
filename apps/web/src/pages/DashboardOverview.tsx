@@ -1,3 +1,7 @@
+import { dateBuckets } from "../utils/dateRanges";
+import { ProjectScoreComparison } from "../components/charts/ProjectScoreComparison";
+import { resourceLabel } from "../utils/resourceNames";
+import { ResourceName } from "../components/ResourceName";
 import { Cpu, HardDrive } from "lucide-react";
 import { OverviewActivity } from "../components/OverviewActivity";
 import { LifecycleArtwork } from "../components/LifecycleArtwork";
@@ -27,14 +31,14 @@ import {
 import { Experiment, RegisteredModel, Deployment, SubsystemService, SystemStats } from "../api/types";
 import { Link } from "react-router-dom";
 import {
-  BarChart, Bar, LabelList, CartesianGrid, XAxis, YAxis,
   PieChart,
   Pie,
   Tooltip as RechartsTooltip,
   ResponsiveContainer,
   Cell,
 } from "recharts";
-import { PALETTE } from "../components/charts/ChartKit";
+import { formatMetric, metricLabel, displayMetrics } from "../utils/metrics";
+import { BiTooltip, PALETTE } from "../components/charts/ChartKit";
 
 export const DashboardOverview: React.FC = () => {
   const [stats, setStats] = useState<SystemStats>({
@@ -196,11 +200,6 @@ export const DashboardOverview: React.FC = () => {
     fetchExperiments().then(items => { if (active) { setExperiments([...items].sort((a,b) => (b.created_at || "").localeCompare(a.created_at || ""))); setExperimentsError(false); setExperimentsLoaded(true); } }).catch(() => { if (active) setExperimentsError(true); });
     return () => { active = false; };
   }, [updatedAt.metrics]);
-  const groupDates = (dates: (string | undefined | null)[]) => {
-    const counts = new Map<string, number>();
-    dates.forEach(date => { if (date && !Number.isNaN(Date.parse(date))) { const key = new Date(date).toISOString().slice(0, 10); counts.set(key, (counts.get(key) || 0) + 1); } });
-    return [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([date,count]) => ({ date, count }));
-  };
   const activeExperiments = experiments.filter(item => item.lifecycle_stage === "active");
   const weekMs = 7 * 24 * 60 * 60 * 1000;
   const datedActive = activeExperiments.filter(item => item.created_at && Number.isFinite(Date.parse(item.created_at)));
@@ -209,7 +208,9 @@ export const DashboardOverview: React.FC = () => {
   const experimentGrowth = experimentsLoaded && !experimentsError && datedActive.length === activeExperiments.length && priorExperiments > 0
     ? Math.round((recentExperiments - priorExperiments) / priorExperiments * 100) : null;
   const [experimentPeriod, setExperimentPeriod] = useState("14");
-  const experimentHistory = groupDates(experiments.filter(item => experimentPeriod === "all" || (item.created_at && Date.parse(item.created_at) >= now - Number(experimentPeriod) * 86400000)).map(item => item.created_at));
+  const experimentTimestamps = experiments.flatMap(item => item.created_at ? [Date.parse(item.created_at)] : []).filter(Number.isFinite);
+  const experimentHistory = !experimentsLoaded || experimentsError ? [] : dateBuckets(experimentPeriod === "all" ? null : Number(experimentPeriod), experimentTimestamps, now, true)
+    .map(bucket => ({ date: bucket.iso, count: experimentTimestamps.filter(value => value >= bucket.start && value < bucket.end && value <= now).length }));
 
   // ── Resource Counts (Real DB counts) ───────────────────────────────
   const resourcesData = [
@@ -269,7 +270,7 @@ export const DashboardOverview: React.FC = () => {
   }, [stageCounts]);
 
   const driftData = stats.drift_trajectory || [];
-  const scoredVersions = (stats.benchmarks ?? []).filter(({ has_metrics }) => has_metrics);
+  const scoredVersions = (stats.benchmarks ?? []).filter(version => Object.keys(displayMetrics(version.metrics)).length > 0);
   const driftModels = Array.from(new Set(driftData.map(({ model_name }) => model_name)));
   const [driftModel, setDriftModel] = useState("");
   const selectedDriftModel = driftModels.includes(driftModel) ? driftModel : driftModels[driftModels.length - 1] ?? "";
@@ -280,7 +281,7 @@ export const DashboardOverview: React.FC = () => {
   const filteredModels = useMemo(() => {
     if (!searchQuery.trim()) return models;
     return models.filter((m) =>
-      m.name.toLowerCase().includes(searchQuery.toLowerCase())
+      `${m.name} ${resourceLabel(m.name)}`.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [models, searchQuery]);
 
@@ -288,7 +289,7 @@ export const DashboardOverview: React.FC = () => {
     const running = deployments.filter((d) => d.status === "RUNNING");
     if (!searchQuery.trim()) return running;
     return running.filter((d) =>
-      d.model_name.toLowerCase().includes(searchQuery.toLowerCase())
+      `${d.model_name} ${resourceLabel(d.model_name)}`.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [deployments, searchQuery]);
 
@@ -342,9 +343,9 @@ export const DashboardOverview: React.FC = () => {
       <div className="overview-toolbar"><p role="status">Inventory: current totals · Scores and drift: {selectedRange} · {freshness("metrics")}</p><div className="flex items-center gap-2"><div className="relative"><button className="range-button" onClick={() => setIsTimeRangeOpen(!isTimeRangeOpen)}>{timeRange}<ChevronDown size={12} /></button>{isTimeRangeOpen && <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-lg border bg-white p-1 shadow-lg">{["All time", "Last 30 days", "Last 7 days"].map(range => <button key={range} className="block w-full rounded p-2 text-left text-xs hover:bg-emerald-50" onClick={() => { setTimeRange(range); setIsTimeRangeOpen(false); }}>{range}</button>)}</div>}</div><button title="Refresh metrics" onClick={() => loadData()} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} /></button></div></div>
       <div className="overview-charts">
         <section className="overview-card chart-card"><h3><FlaskConical />Experiments Over Time<select className="chart-period" aria-label="Experiment history period" value={experimentPeriod} onChange={event => setExperimentPeriod(event.target.value)}><option value="14">Last 14 Days</option><option value="30">Last 30 Days</option><option value="all">All time</option></select></h3>{experimentHistory.length ? <TimelineChart data={experimentHistory} dataKey="count" /> : <EmptyChart text={experimentsError ? "Experiments unavailable" : "No experiment history yet"} />}</section>
-        <section className="overview-card chart-card"><h3><Network />Model Score Comparison</h3>{hasStats && scoredVersions.length ? <><div className="chart-legend"><span><i style={{background: '#00823b'}} />Accuracy</span><span><i style={{background: '#b4e99b'}} />F1 Score</span></div><div className="score-plot" role="img" aria-label="Model scores, scale 0 to 1"><ResponsiveContainer width="100%" height="100%"><BarChart data={scoredVersions.slice(0, 4)} layout="vertical" margin={{left: 0, right: 34, bottom: 0}}><CartesianGrid horizontal={false} stroke="#edf0f2" /><XAxis type="number" domain={[0, 1]} tick={{fontSize: 9}} axisLine={false} tickLine={false} /><YAxis type="category" dataKey="model" width={100} tick={{fontSize: 9, fill: '#172035'}} axisLine={false} tickLine={false} /><RechartsTooltip /><Bar dataKey="accuracy" name="Accuracy" fill="#00823b" radius={[0,3,3,0]} isAnimationActive={false}><LabelList dataKey="accuracy" position="right" formatter={(value: number | null) => value == null ? "" : value.toFixed(3)} style={{fontSize:9,fill:'#263249',fontWeight:600}} /></Bar><Bar dataKey="f1" name="F1 Score" fill="#b4e99b" radius={[0,3,3,0]} isAnimationActive={false}><LabelList dataKey="f1" position="right" formatter={(value: number | null) => value == null ? "" : value.toFixed(3)} style={{fontSize:9,fill:'#263249',fontWeight:600}} /></Bar></BarChart></ResponsiveContainer></div><div className="sr-only">{scoredVersions.map(v => <span key={v.model}>{v.f1?.toFixed(3)}</span>)}</div></> : <EmptyChart text={loading ? "Loading scores…" : "No scores recorded for these versions"} />}</section>
-        <section className="overview-card chart-card"><h3><Layers />Registry Distribution</h3>{hasStats && stageCounts.total > 0 ? <div className="registry-chart"><div className="relative h-[150px] min-w-0"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie isAnimationActive={false} data={pieStageData} dataKey="value" innerRadius="65%" outerRadius="90%" stroke="none">{pieStageData.map(entry => <Cell key={entry.name} fill={entry.color} />)}</Pie><RechartsTooltip /></PieChart></ResponsiveContainer><div className="donut-label"><b>{stageCounts.total}</b><small>Versions</small></div></div><div className="stage-legend">{pieStageData.map(entry => <span key={entry.name}><i style={{background: entry.color}} />{entry.name} ({entry.value}) <b>{stageCounts.total ? Math.round(entry.value / stageCounts.total * 100) : 0}%</b></span>)}</div></div> : <EmptyChart text={hasStats ? "No registered model versions" : loading ? "Loading model versions…" : "Model versions unavailable"} />}</section>
-        <section className="overview-card chart-card"><h3><LineChart />Model Drift<select className="chart-period" aria-label="Scores and drift observation period" value={timeRange} onChange={event => setTimeRange(event.target.value)}><option>All time</option><option>Last 7 days</option><option>Last 30 days</option></select></h3>{hasStats && modelDrift.length ? <><label className="chart-caption flex items-center gap-2">Model<select aria-label="Model" className="min-w-0 max-w-[180px] rounded border border-slate-100 bg-white text-[10px]" value={selectedDriftModel} onChange={event => setDriftModel(event.target.value)}>{driftModels.map(name => <option key={name}>{name}</option>)}</select></label><TimelineChart data={modelDrift.map(item => ({ ...item, value: item.drift_share }))} dataKey="value" percent /><div className="sr-only">{modelDrift.map((item, i) => <span key={i}>{(item.drift_share * 100).toFixed(1)}%</span>)}</div></> : <EmptyChart text={loading ? "Loading drift evaluations…" : "No drift evaluations in this period"} />}</section>
+        <section className="overview-card chart-card"><h3><Network />Model Score Comparison</h3>{hasStats && scoredVersions.length ? <ProjectScoreComparison versions={scoredVersions} /> : <EmptyChart text={loading ? "Loading metrics…" : "No metrics recorded for these versions"} />}</section>
+        <section className="overview-card chart-card"><h3><Layers />Registry Distribution</h3>{hasStats && stageCounts.total > 0 ? <div className="registry-chart"><div className="relative h-[150px] min-w-0"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie isAnimationActive={false} data={pieStageData} dataKey="value" innerRadius="65%" outerRadius="90%" stroke="none">{pieStageData.map(entry => <Cell key={entry.name} fill={entry.color} />)}</Pie><RechartsTooltip content={<BiTooltip />} offset={10} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} /></PieChart></ResponsiveContainer><div className="donut-label"><b>{stageCounts.total}</b><small>Versions</small></div></div><div className="stage-legend">{pieStageData.map(entry => <span key={entry.name}><i style={{background: entry.color}} /><ResourceName name={entry.name} /> ({entry.value}) <b>{stageCounts.total ? Math.round(entry.value / stageCounts.total * 100) : 0}%</b></span>)}</div></div> : <EmptyChart text={hasStats ? "No registered model versions" : loading ? "Loading model versions…" : "Model versions unavailable"} />}</section>
+        <section className="overview-card chart-card"><h3><LineChart />Model Drift<select className="chart-period" aria-label="Scores and drift observation period" value={timeRange} onChange={event => setTimeRange(event.target.value)}><option>All time</option><option>Last 7 days</option><option>Last 30 days</option></select></h3>{hasStats && modelDrift.length ? <><label className="chart-caption flex items-center gap-2">Model<select aria-label="Model" className="min-w-0 max-w-[180px] rounded border border-slate-100 bg-white text-[10px]" value={selectedDriftModel} onChange={event => setDriftModel(event.target.value)}>{driftModels.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label><TimelineChart data={modelDrift.map(item => ({ ...item, value: item.drift_share }))} dataKey="value" percent /><div className="sr-only">{modelDrift.map((item, i) => <span key={i}>{(item.drift_share * 100).toFixed(1)}%</span>)}</div></> : <EmptyChart text={loading ? "Loading drift evaluations…" : "No drift evaluations in this period"} />}</section>
       </div>
       <OverviewActivity deployments={deployments} experiments={experiments} models={models}
         deploymentsUnavailable={failedSources.includes("deployments")} experimentsUnavailable={experimentsError} infrastructure={
@@ -397,11 +398,11 @@ export const DashboardOverview: React.FC = () => {
                   {displayModels.map((m) => (
                     <tr key={`${m.name}-${m.version}`} className="hover:bg-slate-50/60">
                       <td className="py-3 pr-3">
-                        <Link to={`/app/models?search=${encodeURIComponent(m.name)}`} className="font-medium text-slate-900 hover:underline">{m.name}</Link>
+                        <Link to={`/app/models?search=${encodeURIComponent(m.name)}`} className="font-medium text-slate-900 hover:underline"><ResourceName name={m.name} /></Link>
                         <div className="mt-1 font-mono text-[10px] text-slate-400">{m.mlflow_run_id ? `Run #${m.mlflow_run_id.slice(0, 7)}` : "No linked run"}</div>
                       </td>
                       <td className="px-3 py-3 font-mono text-slate-500">v{m.version}</td>
-                      <td className="whitespace-nowrap px-3 py-3 font-mono text-slate-600">{m.metrics?.f1_score != null ? `F1: ${(m.metrics.f1_score * 100).toFixed(1)}%` : m.metrics?.accuracy != null ? `Acc: ${(m.metrics.accuracy * 100).toFixed(1)}%` : "No score recorded"}</td>
+                      <td className="px-3 py-3 text-slate-600">{Object.keys(displayMetrics(m.metrics)).length ? Object.entries(displayMetrics(m.metrics)).map(([key, value]) => <span key={key} style={{ display: "block", fontSize: 11 }}>{metricLabel(key)}: {formatMetric(value)}</span>) : "No metrics recorded"}</td>
                       <td className="py-3 text-right text-[10px] font-medium text-slate-600">{m.stage || "DEVELOPMENT"}</td>
                     </tr>
                   ))}
@@ -432,7 +433,7 @@ export const DashboardOverview: React.FC = () => {
                   {displayDeployments.map((d) => (
                     <React.Fragment key={d.id}>
                       <tr className="hover:bg-slate-50/60">
-                        <td className="py-3 pr-3"><span className="font-medium text-slate-900">{d.model_name}</span><div className="mt-1 font-mono text-[10px] text-slate-400">v{d.model_version}</div></td>
+                        <td className="py-3 pr-3"><span className="font-medium text-slate-900"><ResourceName name={d.model_name} /></span><div className="mt-1 font-mono text-[10px] text-slate-400">v{d.model_version}</div></td>
                         <td className="px-3 py-3 font-mono text-slate-500">{d.port}</td>
                         <td className="py-3 text-slate-600">{pingResult?.id === d.id && now - pingResult.checkedAt <= 120000 ? pingResult.isHealthy ? "Last check: ready" : "Last check: not ready" : "Readiness unverified"}</td>
                         <td className="py-3 pl-3 text-right"><button onClick={() => handleTestPing(d)} disabled={pingingId !== null} className="whitespace-nowrap text-xs font-medium text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950 disabled:opacity-50">{pingingId === d.id ? "Checking…" : "Check readiness"}</button></td>

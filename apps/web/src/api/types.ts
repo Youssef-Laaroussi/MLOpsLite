@@ -44,7 +44,7 @@ export interface AuditLog {
   user_email?: string | null;
   ip_address?: string | null;
   status?: string;
-  changes_json?: Record<string, string | number | boolean | null> | null;
+  changes_json?: Record<string, unknown> | null;
   details?: Record<string, any>;
 }
 
@@ -75,6 +75,7 @@ export interface ModelVersion {
 }
 
 export interface RegisteredModel {
+  primary_metric?: string | null;
   framework?: string;
   description?: string;
   owner?: string;
@@ -100,6 +101,22 @@ export interface Deployment {
   created_at: string;
   updated_at?: string;
   config?: Record<string, unknown> | null;
+  rollout?: {
+    strategy: "direct";
+    traffic_scope: "deployment_endpoint";
+    model_version: number;
+    active: boolean;
+    traffic_percent: number;
+    supports_canary: boolean;
+  };
+}
+
+export interface DeploymentRollout {
+  id: string; model_name: string; project_id: string | null;
+  mode: "stable" | "staging" | "canary";
+  stable_id: string; stable_version: number; stable_percent: number; stable_status: string;
+  canary_id: string | null; canary_version: number | null; canary_percent: number; canary_status: string | null;
+  endpoint_path: string; active: boolean;
 }
 
 export interface DeploymentMetric {
@@ -119,6 +136,15 @@ export interface DatasetColumn {
   min_val?: string | number;
   max_val?: string | number;
   sample_values?: (string | number)[];
+}
+
+export interface DatasetPreview {
+  version_num: number;
+  total_rows: number;
+  offset: number;
+  limit: number;
+  columns: { name: string; dtype: string }[];
+  rows: Record<string, unknown>[];
 }
 
 export interface DatasetVersion {
@@ -153,7 +179,7 @@ export interface Dataset {
   has_storage_reference?: boolean;
   quality_score?: number;
   quality_report?: DataQualitySummary | null;
-  downstream_models?: string[];
+  downstream_models?: string[] | null;
   columns?: DatasetColumn[];
   sample_records?: Record<string, any>[];
   latest_version?: DatasetVersion;
@@ -180,11 +206,14 @@ export interface SystemStats {
   benchmarks?: {
     model: string;
     full_name: string;
+    project_id?: string | null;
+    project_name?: string | null;
     stage: string;
     auc: number | null;
     f1: number | null;
     accuracy?: number | null;
     has_metrics: boolean;
+    metrics?: Record<string, number>;
   }[];
   latency_telemetry?: {
     time: string;
@@ -330,3 +359,18 @@ export interface AlertSummary {
   mttr_minutes: number | null;
 }
 
+
+export interface DatasetFreshnessSummary {
+  generated_at: string;
+  total: number;
+  on_time: number;
+  late: number;
+  no_rule: number;
+  no_data: number;
+  average_age_seconds: number | null;
+  next_due_at: string | null;
+  validation: { healthy: number; warning: number; failed: number; not_validated: number };
+  datasets: { dataset_id: string; name: string; status: "on_time" | "late" | "no_rule" | "no_data";
+    last_refresh_at: string | null; age_seconds: number | null; expected_interval_seconds: number | null;
+    next_due_at: string | null; validation_status: string }[];
+}

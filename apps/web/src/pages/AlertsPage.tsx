@@ -1,3 +1,5 @@
+import { resourceLabel } from "../utils/resourceNames";
+import { ResourceName } from "../components/ResourceName";
 import { useActionFeedback } from "../components/ActionFeedback";
 import React, { useEffect, useId, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -421,7 +423,7 @@ export const AlertsPage: React.FC = () => {
           <option value="">All Projects</option>{projectOptions.map(id => <option key={id} value={id}>{projectNames.get(id) ?? id}</option>)}
         </select></label>
         <label><Layers size={15} /><select aria-label="Source" value={source} onChange={event => setSource(event.target.value)}>
-          <option value="">All Sources</option>{Object.keys(sources).map(name => <option key={name}>{name}</option>)}
+          <option value="">All Sources</option>{Object.keys(sources).map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}
         </select></label>
         <label><AlertTriangle size={15} /><select aria-label="Severity" value={severity} onChange={event => setSeverity(event.target.value)}>
           <option value="">All Severities</option>{Object.entries(severities).map(([key, level]) => <option key={key} value={key}>{level.label}</option>)}
@@ -545,8 +547,8 @@ export const AlertsPage: React.FC = () => {
               const source = rule.metric === "drift_share" ? "Model" : "Deployment";
               const RuleIcon = sources[source].Icon;
               return <tr key={rule.id}>
-                <td><strong>{rule.name}</strong></td><td><span className="alerts-inline"><RuleIcon size={15} aria-hidden="true" />{source}</span></td>
-                <td>{formatCondition(rule)}{rule.model_name && <small className="alerts-rule-target">{rule.model_name}</small>}</td>
+                <td><strong><ResourceName name={rule.name} /></strong></td><td><span className="alerts-inline"><RuleIcon size={15} aria-hidden="true" />{source}</span></td>
+                <td>{formatCondition(rule)}{rule.model_name && <small className="alerts-rule-target"><ResourceName name={rule.model_name} /></small>}</td>
                 <td><AlertPill {...severities[rule.severity]} /></td>
                 <td><div className="alerts-rule-actions">
                   <button type="button" role="switch" aria-checked={rule.enabled} aria-label={`Enable ${rule.name}`} id={`rule-toggle-${rule.id}`} className="alerts-switch" onClick={() => handleToggleRule(rule)}><span /></button>
@@ -585,7 +587,7 @@ export const AlertsPage: React.FC = () => {
           <div className="alerts-channels" id="alerts-channel-settings" hidden={!showChannels}>
             <button className="secondary-action" onClick={() => setIsChannelModalOpen(true)}><Plus size={14} />Add Channel</button>
             {channels.map(channel => <div key={channel.id} className="alerts-channel">
-              <strong>{channel.name}</strong>
+              <strong><ResourceName name={channel.name} /></strong>
               <span>{channel.last_test_ok === true ? "Passed last test" : channel.last_test_ok === false ? "Last test failed" : ""}</span>
               <button className="secondary-action" disabled={channelTesting === channel.id} onClick={() => handleTestChannel(channel)}>{channelTesting === channel.id ? "Testing…" : "Send Test Event"}</button>
               <button className="alerts-icon-button" onClick={() => handleDeleteChannel(channel.id)} aria-label={`Delete ${channel.name}`}><Trash2 size={15} /></button>
@@ -601,7 +603,7 @@ export const AlertsPage: React.FC = () => {
         <header><h2 id="alert-detail-title">{selectedAlert.title}</h2><button autoFocus onClick={() => setSelectedAlertId(undefined)} aria-label="Close alert details"><X size={18} /></button></header>
         <div className="alerts-inline"><AlertPill {...severities[selectedAlert.severity]} /><AlertPill {...statuses[selectedAlert.status]} /></div>
         <p>{selectedAlert.message}</p>
-        {selectedAlert.model_name && <p>Model · {selectedAlert.model_name}</p>}
+        {selectedAlert.model_name && <p>Model · {resourceLabel(selectedAlert.model_name)}</p>}
         {selectedAlert.deployment_id && <p>Deployment · {selectedAlert.deployment_id}</p>}
         {selectedAlert.acknowledged_by && <p>Acknowledged by {selectedAlert.acknowledged_by}</p>}
         {error && <p role="alert">{error}</p>}

@@ -1,4 +1,7 @@
+import { resourceLabel } from "../utils/resourceNames";
+import { ResourceName } from "../components/ResourceName";
 import { DatasetDashboard } from "../components/DatasetDashboard";
+import { DatasetPreview } from "../components/DatasetPreview";
 import "./DatasetsPage.css";
 import { useActionFeedback } from "../components/ActionFeedback";
 import React, { useEffect, useRef, useState } from "react";
@@ -47,9 +50,10 @@ export const DatasetsPage: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const inspectorRequest = useRef(0);
   const [inspectingDataset, setInspectingDataset] = useState<Dataset | null>(null);
-  const [activeInspectorTab, setActiveInspectorTab] = useState<"versions" | "profiling" | "dvc">("versions");
+  const [activeInspectorTab, setActiveInspectorTab] = useState<"data" | "versions" | "profiling" | "dvc">("data");
   const [datasetVersions, setDatasetVersions] = useState<DatasetVersion[]>([]);
   const [loadingVersions, setLoadingVersions] = useState(false);
+  const [versionsError, setVersionsError] = useState("");
 
   // Lineage Drawer/Modal state
   const [lineageDataset, setLineageDataset] = useState<Dataset | null>(null);
@@ -188,17 +192,18 @@ export const DatasetsPage: React.FC = () => {
     }
   };
 
-  const openInspector = async (d: Dataset, tab: "versions" | "profiling" | "dvc" = "versions") => {
+  const openInspector = async (d: Dataset, tab: "data" | "versions" | "profiling" | "dvc" = "data") => {
     const request = ++inspectorRequest.current;
     setDatasetVersions([]);
     setInspectingDataset(d);
-    setActiveInspectorTab(tab);
+    setActiveInspectorTab(tab === "profiling" ? "data" : tab);
     setLoadingVersions(true);
+    setVersionsError("");
     try {
       const versions = await fetchDatasetVersions(d.id);
       if (request === inspectorRequest.current) setDatasetVersions(versions);
     } catch (err) {
-      if (request === inspectorRequest.current) setDatasetVersions([]);
+      if (request === inspectorRequest.current) setVersionsError("Could not load dataset versions. Please try again.");
     } finally {
       if (request === inspectorRequest.current) setLoadingVersions(false);
     }
@@ -247,9 +252,9 @@ export const DatasetsPage: React.FC = () => {
       )}
 
       <DatasetDashboard datasets={datasets} projects={projects} loading={loading}
-        formatBytes={formatBytes} onOpen={(dataset, tab) => openInspector(dataset, tab === "dvc" && !isAdmin ? "versions" : tab)} onCreate={openCreate}
+        formatBytes={formatBytes} onOpen={(dataset, tab) => openInspector(dataset, tab === "dvc" && !isAdmin ? "data" : tab)} onCreate={openCreate}
         onDvc={isAdmin ? () => setShowDvcModal(true) : undefined}
-        onCopy={handleCopyHash} copiedHash={copiedHash} />
+        onCopy={handleCopyHash} copiedHash={copiedHash} onValidated={loadData} />
 
       {/* ── MODAL 1: VERSIONS & DVC INSPECTOR ── */}
       {inspectingDataset && (
@@ -264,7 +269,7 @@ export const DatasetsPage: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 id="dataset-inspector-title" className="text-sm font-semibold text-slate-900">
-                      {inspectingDataset.name}
+                      <ResourceName name={inspectingDataset.name} />
                     </h3>
                     <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-mono text-slate-600 border border-slate-200">
                       {inspectingDataset.format}
@@ -298,6 +303,11 @@ export const DatasetsPage: React.FC = () => {
             <div className="dataset-inspector-tabs">
               <div className="flex items-center gap-5">
                 <button
+                  aria-pressed={activeInspectorTab === "data"}
+                  onClick={() => setActiveInspectorTab("data")}
+                  className="py-2.5 text-xs font-medium border-b-2 border-transparent transition flex items-center gap-1.5"
+                ><TableIcon className="w-3.5 h-3.5" />Data preview</button>
+                <button
                   aria-pressed={activeInspectorTab === "versions"}
                   onClick={() => setActiveInspectorTab("versions")}
                   className={`py-2.5 text-xs font-medium border-b-2 transition flex items-center gap-1.5 ${
@@ -328,6 +338,12 @@ export const DatasetsPage: React.FC = () => {
 
             {/* Body */}
             <div className="dataset-inspector-body">
+              {versionsError && <div role="alert" className="dataset-preview-message"><p>{versionsError}</p><button className="secondary-action" onClick={() => void openInspector(inspectingDataset, activeInspectorTab)}>Try again</button></div>}
+              {activeInspectorTab === "data" && !versionsError && (
+                loadingVersions ? <p role="status" className="dataset-preview-message">Loading dataset versions…</p>
+                  : datasetVersions.length ? <DatasetPreview key={inspectingDataset.id} datasetId={inspectingDataset.id} versions={datasetVersions} />
+                  : <p className="dataset-preview-message">No data uploaded yet. Upload a file to see its rows here.</p>
+              )}
               {activeInspectorTab === "versions" && (
                 <div>
                   {loadingVersions ? (
@@ -486,7 +502,7 @@ export const DatasetsPage: React.FC = () => {
                     <Database className="w-4 h-4" />
                   </div>
                   <div className="text-[10px] font-semibold text-[#3BB48C] uppercase tracking-wider">Active Dataset</div>
-                  <div className="font-semibold text-slate-900 text-xs mt-0.5 truncate">{lineageDataset.name}</div>
+                  <div className="font-semibold text-slate-900 text-xs mt-0.5 truncate"><ResourceName name={lineageDataset.name} /></div>
                   <div className="text-[10px] font-mono text-slate-500 mt-0.5">
                     v{lineageDataset.version_num || 0} • {lineageDataset.row_count?.toLocaleString()} rows
                   </div>
@@ -532,7 +548,7 @@ export const DatasetsPage: React.FC = () => {
                 <select className="mt-1 block w-full rounded border border-slate-200 px-2.5 py-1.5"
                   value={newProject} disabled={!!createdForUpload} onChange={event => setNewProject(event.target.value)}>
                   <option value="">No project</option>
-                  {projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+                  {projects.map(project => <option key={project.id} value={project.id}>{resourceLabel(project.name)}</option>)}
                 </select>
               </label>
               <div>

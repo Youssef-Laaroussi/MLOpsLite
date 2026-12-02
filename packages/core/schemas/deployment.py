@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, computed_field, field_validator
 
 from packages.core.models.deployment import DeploymentStatus
 
@@ -51,6 +51,16 @@ class DeploymentResponse(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @computed_field
+    @property
+    def rollout(self) -> dict[str, Any]:
+        """Each current deployment serves one version through its own endpoint."""
+        active = self.status == DeploymentStatus.RUNNING
+        return {"strategy": "direct", "traffic_scope": "deployment_endpoint",
+                "model_version": self.model_version, "active": active,
+                "traffic_percent": 100 if active else 0, "supports_canary": True,
+                "shared_endpoint_path": f"/api/v1/deployments/{self.id}/rollout/predict"}
 
     @field_validator("config", mode="before")
     @classmethod

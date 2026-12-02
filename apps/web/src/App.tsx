@@ -1,3 +1,4 @@
+import { ThemeProvider } from "./context/ThemeProvider";
 import { ActionFeedbackProvider } from "./components/ActionFeedback";
 import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
@@ -40,6 +41,7 @@ export const App: React.FC = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <ThemeProvider>
         <ActionFeedbackProvider>
           <BrowserRouter>
             <Suspense fallback={<p role="status" className="p-6 text-slate-600">Loading page…</p>}>
@@ -116,6 +118,7 @@ export const App: React.FC = () => {
 
           </BrowserRouter>
         </ActionFeedbackProvider>
+        </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -1,3 +1,6 @@
+import { resourceLabel } from "../utils/resourceNames";
+import { ResourceName } from "../components/ResourceName";
+import { metricLabel, displayMetrics, metricDirection, formatMetric } from "../utils/metrics";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -7,19 +10,13 @@ import {
   Folder, Info, Layers, Play, Plus, RefreshCw, Rocket, Search, Settings, Tag, Trophy, X,
 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { api, createExperiment, deleteExperiment, downloadExperimentArtifact, fetchExperimentArtifacts, fetchExperimentRuns, fetchExperiments, fetchProjects, fetchRunMetricHistory } from "../api/client";
+import { api, fetchModels, createExperiment, deleteExperiment, downloadExperimentArtifact, fetchExperimentArtifacts, fetchExperimentRuns, fetchExperiments, fetchProjects, fetchRunMetricHistory } from "../api/client";
 import type { Experiment, ExperimentRun } from "../api/types";
 import { useActionFeedback } from "../components/ActionFeedback";
 import "./ExperimentsPage.css";
 
-const metrics = [
-  { key: "accuracy", label: "Accuracy", aliases: ["accuracy", "test_accuracy", "val_accuracy"] },
-  { key: "f1", label: "F1 Score", aliases: ["f1", "f1_score", "test_f1", "test_f1_score"] },
-  { key: "precision", label: "Precision", aliases: ["precision", "test_precision"] },
-  { key: "recall", label: "Recall", aliases: ["recall", "test_recall"] },
-] as const;
-type Metric = (typeof metrics)[number];
-type MetricKey = Metric["key"];
+type Metric = { key: string; label: string; aliases: string[] };
+type MetricKey = string;
 const views = [[Play, "Runs"], [Activity, "Metrics"], [Settings, "Parameters"], [Folder, "Artifacts"], [Layers, "Models (Registry)"]] as const;
 type View = (typeof views)[number][1];
 const timeRanges = { "All time": null, "Last 30 days": 30, "Last 6 months": 183, "Last 1 year": 365 } as const;
@@ -61,7 +58,7 @@ function projectTag(experiment: Experiment) {
 
 function metricValue(run: ExperimentRun, metric: Metric) {
   for (const key of metric.aliases) {
-    const value = run.metrics?.[key];
+    const value = displayMetrics(run.metrics)[key];
     if (Number.isFinite(value)) return value;
   }
   return null;
@@ -100,10 +97,18 @@ function RunStatus({ status }: { status: string }) {
   </span>;
 }
 
-function Values({ entries }: { entries: [string, string | number][] }) {
-  return entries.length ? <dl className="experiments-values">{entries.map(([key, value]) =>
-    <div key={key}><dt>{key}</dt><dd>{value}</dd></div>
-  )}</dl> : <p className="experiments-empty">No values recorded.</p>;
+function Values({ entries, columnLabel, horizontal = false }: { entries: [string, string | number][]; columnLabel?: string; horizontal?: boolean }) {
+  if (!entries.length) return <p className="experiments-empty">No values recorded.</p>;
+  if (horizontal) return <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table experiments-horizontal-values">
+    <thead><tr>{entries.map(([key]) => <th scope="col" key={key} title={key}>{columnLabel === "Metric" ? metricLabel(key) : key}</th>)}</tr></thead>
+    <tbody><tr>{entries.map(([key, value]) => <td key={key} title={String(value)} className={columnLabel === "Metric" ? "is-metric" : undefined}>{typeof value === "number" ? formatMetric(value) : value}</td>)}</tr></tbody>
+  </table></div>;
+  if (columnLabel) return <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table">
+    <thead><tr><th scope="col">{columnLabel}</th><th scope="col" className="experiments-detail-value">Value</th></tr></thead>
+    <tbody>{entries.map(([key, value]) => <tr key={key}><td title={key}>{columnLabel === "Metric" ? metricLabel(key) : key}</td>
+      <td className={`experiments-detail-value${columnLabel === "Metric" ? " is-metric" : ""}`} title={String(value)}>{typeof value === "number" ? formatMetric(value) : value}</td></tr>)}</tbody>
+  </table></div>;
+  return <dl className="experiments-values">{entries.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
 function ExperimentForm({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
@@ -138,12 +143,12 @@ function ExperimentForm({ onClose, onCreated }: { onClose: () => void; onCreated
   </dialog>;
 }
 
-function RegisterModel({ run }: { run: ExperimentRun }) {
+function RegisterModel({ run, project }: { run: ExperimentRun; project?: string }) {
   const queryClient = useQueryClient();
   const [modelName, setModelName] = useState("");
   const register = useMutation({
     mutationFn: async () => {
-      const { data } = await api.post<{ version: number }>("/models/register", { name: modelName.trim(), run_id: run.run_id });
+      const { data } = await api.post<{ version: number }>("/models/register", { name: modelName.trim(), run_id: run.run_id, project_slug: project });
       return data;
     },
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["models"] }); },
@@ -176,7 +181,7 @@ export function ExperimentsPage() {
   const [countHistory, setCountHistory] = useState<CountSnapshot[]>([]);
   const [activeExperimentId, setActiveExperimentId] = useState("");
   const [activeRunId, setActiveRunId] = useState("");
-  const [metricKey, setMetricKey] = useState<MetricKey>("accuracy");
+  const [metricKey, setMetricKey] = useState<MetricKey>("");
   const [chartLimit, setChartLimit] = useState(20);
   const [view, setView] = useState<View>("Runs");
   const [expanded, setExpanded] = useState(false);
@@ -238,6 +243,8 @@ export function ExperimentsPage() {
   const runs = searchRuns ? timeFilteredRuns.filter(run => [run.run_id, run.run_name].some(value => value?.toLowerCase().includes(query))) : timeFilteredRuns;
   const selectedRun = runs.find(run => run.run_id === activeRunId) ?? runs[0];
   const runId = selectedRun?.run_id ?? "";
+  const registeredModels = useQuery({ queryKey: ["models", "experiment-run-models"], queryFn: () => fetchModels(), enabled: Boolean(runId), retry: false });
+  const runModels = (registeredModels.data ?? []).filter(item => item.mlflow_run_id === runId);
   const artifactQuery = useQuery({
     queryKey: ["experiment-artifacts", experimentId, runId],
     queryFn: () => fetchExperimentArtifacts(experimentId, runId),
@@ -245,8 +252,8 @@ export function ExperimentsPage() {
     retry: false,
   });
   const artifacts = artifactQuery.data ?? [];
-  const modelName = selectedRun?.params?.model_name ?? selectedRun?.params?.model ?? selectedRun?.tags?.model_name;
-  const modelVersion = selectedRun?.params?.model_version ?? selectedRun?.tags?.model_version;
+  const modelName = runModels[0]?.name ?? selectedRun?.params?.model_name ?? selectedRun?.params?.model ?? selectedRun?.tags?.model_name;
+  const modelVersion = runModels[0] ? String(runModels[0].version) : selectedRun?.params?.model_version ?? selectedRun?.tags?.model_version;
   const mlflowBase = import.meta.env.VITE_MLFLOW_URL?.replace(/\/+$/, "");
   const mlflowLink = mlflowBase && selectedRun ? `${mlflowBase}/#/experiments/${encodeURIComponent(experimentId)}/runs/${encodeURIComponent(runId)}` : null;
 
@@ -312,11 +319,15 @@ export function ExperimentsPage() {
     }
   }
 
+  const metrics: Metric[] = [...new Set(runs.flatMap(run => Object.keys(displayMetrics(run.metrics))))]
+    .sort().map(key => ({ key, label: metricLabel(key), aliases: [key] }));
+  const metric = metrics.find(item => item.key === metricKey) ?? metrics[0] ?? { key: "", label: "Metric", aliases: [] };
+  const direction = metricDirection(metric.key);
   const chronologicalRuns = [...runs].reverse();
-  const accuracy = chronologicalRuns.flatMap(run => metricValue(run, metrics[0]) ?? []);
-  const bestAccuracy = accuracy.length ? Math.max(...accuracy) : null;
-  const bestAccuracyTrend: number[] = [];
-  for (const score of accuracy) bestAccuracyTrend.push(Math.max(bestAccuracyTrend[bestAccuracyTrend.length - 1] ?? score, score));
+  const readings = chronologicalRuns.flatMap(run => metricValue(run, metric) ?? []);
+  const bestValue = readings.length ? direction === "min" ? Math.min(...readings) : direction === "max" ? Math.max(...readings) : readings[readings.length - 1] : null;
+  const bestTrend: number[] = [];
+  for (const value of readings) bestTrend.push(direction === "min" ? Math.min(bestTrend[bestTrend.length - 1] ?? value, value) : direction === "max" ? Math.max(bestTrend[bestTrend.length - 1] ?? value, value) : value);
   let elapsed = 0;
   const durationTrend = chronologicalRuns.flatMap(run => runDuration(run) ?? []).map((duration, index) => {
     elapsed += duration;
@@ -326,11 +337,10 @@ export function ExperimentsPage() {
   const statItems = [
     [FlaskConical, "Total Experiments", experimentCount ?? "—", countHistory.map(snapshot => snapshot.experiments)],
     [Layers, "Total Runs", totalRuns ?? "—", countHistory.flatMap(snapshot => snapshot.runs ?? [])],
-    [Trophy, "Best Accuracy", bestAccuracy?.toFixed(4) ?? "—", bestAccuracyTrend],
+    [Trophy, `${direction ? "Best" : "Latest"} ${metric.label}`, bestValue?.toLocaleString("en-US", { maximumSignificantDigits: 6 }) ?? "—", bestTrend],
     [Clock, "Avg. Run Time", formatDuration(durationTrend[durationTrend.length - 1] ?? null), durationTrend],
     [CheckCircle2, "Successful Runs", runs.length ? successful : "—", []],
   ] as const;
-  const metric = metrics.find(item => item.key === metricKey) ?? metrics[0];
   const ordinal = new Map(allRuns.map((run, index) => [run.run_id, allRuns.length - index]));
   const comparisonIds = comparison?.experimentId === experimentId ? comparison.ids : undefined;
   const comparedRuns = runs.filter(run => comparisonIds?.has(run.run_id));
@@ -388,6 +398,15 @@ export function ExperimentsPage() {
   }
   const experimentRows = searchRuns && runs.length && selectedExperiment ? [selectedExperiment] : matchingExperiments;
   const params = Object.entries(selectedRun?.params ?? {});
+  const selectedMetrics = displayMetrics(selectedRun?.metrics);
+  const regressionOrder = ["mae", "mse", "rmse", "r2", "r2_score"];
+  const selectedMetricEntries = Object.entries(selectedMetrics).sort(([a], [b]) => {
+    const rank = (key: string) => {
+      const index = regressionOrder.indexOf(key);
+      return index < 0 ? regressionOrder.length : index;
+    };
+    return rank(a) - rank(b);
+  });
   const runMessage = !selectedExperiment ? "Select an experiment." : runQuery.isPending
     ? "Loading runs…" : runQuery.isError ? errorMessage(runQuery.error, "Could not load runs from MLflow.") : "No runs match these filters.";
   const showRuns = view === "Runs";
@@ -398,21 +417,31 @@ export function ExperimentsPage() {
     if (isDirectory && name === "reports") return "Metrics and evaluation reports";
     return isDirectory ? "Artifact folder" : "Run artifact";
   };
-  const displayedArtifacts = (summary: boolean) => artifactQuery.isError
-    ? <p className="experiments-empty" role="alert">{errorMessage(artifactQuery.error, "Artifacts could not be loaded.")}</p>
-    : artifacts.length ? <ul className="experiments-artifacts">{(summary ? artifacts.slice(0, 3) : artifacts).map(item => {
-      const Icon = item.is_dir ? Folder : File;
-      return <li key={item.path}><Icon size={22} aria-hidden="true" />
-        <div className="experiments-artifact-name"><strong>{item.path}{item.is_dir ? "/" : ""}</strong>
-          <span>{artifactDescription(item.path, item.is_dir)}</span></div>
-        <small>{item.size !== null ? new Intl.NumberFormat("en", { style: "unit", unit: item.size >= 1_000_000 ? "megabyte" : "kilobyte", maximumFractionDigits: 1 })
-          .format(item.size / (item.size >= 1_000_000 ? 1_000_000 : 1_000)) : "—"}</small>
-        <button type="button" aria-label={`Download ${item.path}${item.is_dir ? " as ZIP" : ""}`}
-          disabled={Boolean(downloadingArtifact)} onClick={() => void downloadArtifact(item.path, item.is_dir)}>
-          {downloadingArtifact === item.path ? <RefreshCw className="animate-spin" size={18} /> : <Download size={18} />}
-        </button>
-      </li>;
-    })}</ul> : <p className="experiments-empty">{selectedRun && artifactQuery.isPending ? "Loading artifacts…" : "No artifacts recorded."}</p>;
+  const displayedArtifacts = (summary: boolean) => {
+    if (artifactQuery.isError) return <p className="experiments-empty" role="alert">{errorMessage(artifactQuery.error, "Artifacts could not be loaded.")}</p>;
+    if (!artifacts.length) return <p className="experiments-empty">{selectedRun && artifactQuery.isPending ? "Loading artifacts…" : "No artifacts recorded."}</p>;
+    const sizeLabel = (size: number | null) => {
+      if (size === null) return "Size unavailable";
+      const units = ["B", "KB", "MB", "GB", "TB"];
+      const index = size > 0 ? Math.min(Math.floor(Math.log10(size) / 3), units.length - 1) : 0;
+      return `${new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(size / 1000 ** index)} ${units[index]}`;
+    };
+    const downloadButton = (item: (typeof artifacts)[number]) => <button type="button" className="experiments-artifact-download" aria-label={`Download ${item.path}${item.is_dir ? " as ZIP" : ""}`}
+      disabled={Boolean(downloadingArtifact)} onClick={() => void downloadArtifact(item.path, item.is_dir)}>
+      {downloadingArtifact === item.path ? <RefreshCw className="animate-spin" size={18} /> : <Download size={18} />}
+    </button>;
+    if (!summary) return <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table experiments-artifact-table">
+      <thead><tr><th scope="col">Artifact</th><th scope="col">Type</th><th scope="col" className="experiments-detail-value">Size</th><th scope="col">Actions</th></tr></thead>
+      <tbody>{artifacts.map(item => { const Icon = item.is_dir ? Folder : File; return <tr key={item.path}>
+        <td><span className="experiments-artifact-cell"><Icon size={18} /><span><strong>{item.path}{item.is_dir ? "/" : ""}</strong><small>{artifactDescription(item.path, item.is_dir)}</small></span></span></td>
+        <td><span className="health-pill">{item.is_dir ? "Folder" : "File"}</span></td><td className="experiments-detail-value" title={item.size === null ? "The storage service did not report a file size." : `${item.size} bytes`}>{sizeLabel(item.size)}</td>
+        <td>{downloadButton(item)}</td>
+      </tr>; })}</tbody>
+    </table></div>;
+    return <ul className="experiments-artifacts">{artifacts.slice(0, 3).map(item => { const Icon = item.is_dir ? Folder : File;
+      return <li key={item.path}><Icon size={22} aria-hidden="true" /><div className="experiments-artifact-name"><strong>{item.path}{item.is_dir ? "/" : ""}</strong><span>{artifactDescription(item.path, item.is_dir)}</span></div><small>{sizeLabel(item.size)}</small>{downloadButton(item)}</li>;
+    })}</ul>;
+  };
 
   return <div className="experiments-dashboard">
     <header className="overview-hero experiments-hero">
@@ -435,7 +464,7 @@ export function ExperimentsPage() {
       </select></label>
       <label><FlaskConical size={15} /><select aria-label="Experiment" value={experimentFilter}
         onChange={event => { setExperimentFilter(event.target.value); chooseExperiment(event.target.value); }}>
-        <option value="">All Experiments</option>{eligibleExperiments.map(experiment => <option key={experiment.experiment_id} value={experiment.experiment_id}>{experiment.name}</option>)}
+        <option value="">All Experiments</option>{eligibleExperiments.map(experiment => <option key={experiment.experiment_id} value={experiment.experiment_id}>{resourceLabel(experiment.name)}</option>)}
       </select></label>
       <label><Tag size={15} /><select aria-label="Tag" value={tag} onChange={event => { setTag(event.target.value); setExperimentFilter(""); setPage(1); }}>
         <option value="">All Tags</option>{tags.map(item => <option key={item}>{item}</option>)}
@@ -456,7 +485,7 @@ export function ExperimentsPage() {
         title={index > 1 ? "Based on the runs shown for the selected experiment" : undefined}>
         <Icon size={28} aria-hidden="true" /><div className="experiments-kpi-content"><strong>{label}</strong>
           <div className="experiments-kpi-reading"><b>{value}</b>
-            <KpiTrend values={trend} showLine={index !== 3} lowerIsBetter={index === 3} />
+            <KpiTrend values={trend} showLine={index !== 3} lowerIsBetter={index === 3 || (index === 2 && direction === "min")} />
             {index === 4 && runs.length > 0 && <><small>({(successful / runs.length * 100).toFixed(1)}%)</small>
               <progress aria-label="Successful runs" value={successful} max={runs.length} /></>}
           </div>
@@ -473,7 +502,7 @@ export function ExperimentsPage() {
               <tbody>{(expanded ? experimentRows : experimentRows.slice(0, 5)).map(experiment =>
                 <tr key={experiment.experiment_id} data-active={experiment.experiment_id === experimentId}>
                   <td><button type="button" aria-pressed={experiment.experiment_id === experimentId} onClick={() => chooseExperiment(experiment.experiment_id)}>
-                    <FlaskConical size={18} aria-hidden="true" /><span>{experiment.name}</span>
+                    <FlaskConical size={18} aria-hidden="true" /><span><ResourceName name={experiment.name} /></span>
                   </button></td><td>{projectName(experiment)}</td><td>{experiment.runs_count ?? "—"}</td>
                 </tr>
               )}</tbody>
@@ -487,7 +516,7 @@ export function ExperimentsPage() {
           <Panel className="experiments-comparison-panel" title="Run Comparison">
             <div className="experiments-chart-controls">
               <div className="experiments-segments" role="group" aria-label="Comparison metric">
-                {metrics.map(item => <button key={item.key} type="button" aria-pressed={metricKey === item.key} onClick={() => setMetricKey(item.key)}>{item.label}</button>)}
+                {metrics.map(item => <button key={item.key} type="button" aria-pressed={metric.key === item.key} onClick={() => setMetricKey(item.key)}>{item.label}</button>)}
               </div>
               {comparedRuns.length > 0 ? <button className="experiments-compare-reset" type="button" onClick={() => setComparison(undefined)}>
                 {comparedRuns.length} selected <X size={13} aria-hidden="true" />
@@ -503,7 +532,7 @@ export function ExperimentsPage() {
                     allowDecimals={false} tick={axisTick} tickLine={false} axisLine={{ stroke: "#bfc9d3" }} minTickGap={5}
                     label={{ value: showHistory ? "Training step" : "Run #", position: "insideBottom", offset: -11, ...axisTick }} />
                   <YAxis width={44} tick={axisTick} tickLine={false} axisLine={{ stroke: "#bfc9d3" }}
-                    tickFormatter={value => Number(value).toFixed(2)} domain={["auto", "auto"]} />
+                    tickFormatter={value => formatMetric(Number(value))} domain={["auto", "auto"]} />
                   <Tooltip labelFormatter={number => showHistory ? `Step ${number}` : `Run #${number}`}
                     formatter={(value: number, name: string) => [value.toFixed(4), name]} />
                   {showHistory ? histories.map((history, index) =>
@@ -526,6 +555,35 @@ export function ExperimentsPage() {
           </Panel>
         </div>
 
+      <aside className="experiments-sidebar" aria-label="Selected run details" ref={detailsPanel}>
+        <Panel className="experiments-run-details" title="Run Details" action={mlflowLink && <a href={mlflowLink} target="_blank" rel="noreferrer">Open in MLflow<ExternalLink size={14} /></a>}>
+          {selectedRun && selectedExperiment ? <dl className="experiments-values">
+            <div><dt>Run ID</dt><dd><span title={runId}>{runId.slice(0, 8)}…</span>
+              <button type="button" aria-label="Copy run ID" onClick={() => void copyRunId()}>{copyStatus === runId ? <Check size={13} /> : <Copy size={13} />}</button>
+            </dd></div>
+            <div><dt>Experiment</dt><dd><ResourceName name={selectedExperiment.name} /></dd></div>
+            <div><dt>Project</dt><dd>{projectName(selectedExperiment)}</dd></div>
+            <div><dt>Status</dt><dd><RunStatus status={selectedRun.status} /></dd></div>
+            <div><dt>Start Time</dt><dd>{selectedRun.start_time ? dateTime.format(selectedRun.start_time) : "—"}</dd></div>
+            <div><dt>Duration</dt><dd>{formatDuration(runDuration(selectedRun))}</dd></div>
+            <div><dt>Model</dt><dd className="experiments-model-badges">
+              {modelName ? <span>{resourceLabel(modelName)}</span> : "—"}
+              {modelVersion && <span>{/^v/i.test(modelVersion) ? modelVersion : `v${modelVersion}`}</span>}
+            </dd></div>
+          </dl> : <p className="experiments-empty">{runMessage}</p>}
+          {copyStatus === "failed" && <p className="experiments-notice" role="status">Clipboard access is unavailable.</p>}
+        </Panel>
+        <Panel className="experiments-parameters-panel" title={<><Settings className="experiments-section-icon" size={18} />Parameters</>}
+          action={params.length > 0 && <button type="button" onClick={() => openView("Parameters")}>View All<ChevronRight size={15} /></button>}>
+          <Values entries={params.slice(0, 5)} />
+        </Panel>
+        <Panel title={<><Box className="experiments-section-icon" size={18} />Artifacts{artifactQuery.isSuccess ? ` (${artifacts.length})` : ""}</>}
+          action={artifacts.length > 0 && <button type="button" onClick={() => openView("Artifacts")}>View All<ChevronRight size={15} /></button>}>
+          {displayedArtifacts(true)}
+          {downloadError && <p className="experiments-notice" role="alert">{downloadError}</p>}
+        </Panel>
+      </aside>
+
         <section className="experiments-run-area" ref={runPanel} aria-label="Run data">
           <nav className="overview-card experiments-tabs" aria-label="Run views">
             {views.map(([Icon, label]) => <button key={label} type="button" aria-pressed={view === label} onClick={() => setView(label)}>
@@ -533,7 +591,7 @@ export function ExperimentsPage() {
             </button>)}
           </nav>
 
-          {showRuns ? <div className="overview-card experiments-runs">
+          {showRuns ? <Panel className="experiments-runs experiments-detail-panel" title={<><Play className="experiments-section-icon" size={18} />Runs ({runs.length})</>}>
             <div className="experiments-scroll"><table className="overview-table">
               <thead><tr><th scope="col"><input type="checkbox" aria-label="Compare all runs on this page" disabled={!pageRuns.length}
                 checked={pageRuns.length > 0 && checkedOnPage === pageRuns.length}
@@ -555,9 +613,11 @@ export function ExperimentsPage() {
                 <td><RunStatus status={run.status} /></td>
                 {metrics.map(item => {
                   const value = metricValue(run, item);
-                  const best = item.key === "accuracy" && value !== null && value === bestAccuracy;
+                  const values = runs.flatMap(candidate => metricValue(candidate, item) ?? []);
+                  const order = metricDirection(item.key);
+                  const best = value !== null && values.length > 0 && (order === "min" ? value === Math.min(...values) : order === "max" ? value === Math.max(...values) : false);
                   return <td key={item.key} className="experiments-run-metric">
-                    <span className={best ? "experiments-best" : undefined}>{value?.toFixed(4) ?? "—"}</span>
+                    <span className={best ? "experiments-best" : undefined}>{value === null ? "—" : formatMetric(value)}</span>
                   </td>;
                 })}
                 <td>{formatDuration(runDuration(run))}</td>
@@ -583,58 +643,37 @@ export function ExperimentsPage() {
                 <button type="button" aria-label="Next page" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><ChevronRight size={15} /></button>
               </div>
             </footer>}
-          </div> : <Panel title={view}>
-            {view === "Metrics" && <Values entries={Object.entries(selectedRun?.metrics ?? {})} />}
+          </Panel> : <Panel className="experiments-detail-panel" title={<>{views.map(([Icon, label]) => label === view ? <Icon key={label} className="experiments-section-icon" size={18} /> : null)}{view}</>} action={selectedRun && <span className="experiments-detail-run">Run #{ordinal.get(runId) ?? runId.slice(0, 8)}</span>}>
+            {view === "Metrics" && <>
+              <Values horizontal columnLabel="Metric" entries={selectedMetricEntries} />
+            </>}
             {view === "Parameters" && <>
-              <Values entries={params} />
-              {selectedExperiment && <details className="experiments-metadata">
-                <summary>Experiment metadata</summary>
-                <Values entries={[["Experiment ID", experimentId], ["Artifact location", selectedExperiment.artifact_location ?? "—"],
+              <Values horizontal columnLabel="Parameter" entries={params} />
+              {selectedExperiment && <details className="experiments-metadata experiments-detail-section">
+                <summary><Info size={18} />Experiment metadata</summary>
+                <Values horizontal columnLabel="Property" entries={[["Experiment ID", experimentId], ["Artifact location", selectedExperiment.artifact_location ?? "—"],
                   ["Created", selectedExperiment.created_at ?? "—"], ...Object.entries(selectedExperiment.tags ?? {})]} />
                 {experimentId !== "0" && <button type="button" disabled={deleteMutation.isPending} onClick={() => void removeExperiment(selectedExperiment)}>Delete Experiment</button>}
               </details>}
-              {selectedRun?.tags && Object.keys(selectedRun.tags).length > 0 && <>
-                <h3 className="experiments-subheading">Run Tags</h3>
-                <Values entries={Object.entries(selectedRun.tags)} />
-              </>}
+              {selectedRun?.tags && Object.keys(selectedRun.tags).length > 0 && <section className="experiments-detail-section">
+                <h3 className="experiments-subheading"><Tag size={18} />Run Tags<Info size={14} /></h3>
+                <Values horizontal columnLabel="Tag" entries={Object.entries(selectedRun.tags)} />
+              </section>}
             </>}
             {view === "Artifacts" && <>{displayedArtifacts(false)}{downloadError && <p className="experiments-notice" role="alert">{downloadError}</p>}</>}
             {view === "Models (Registry)" && <>
-              {selectedRun?.status === "FINISHED" && <RegisterModel key={runId} run={selectedRun} />}
+              {registeredModels.isPending && runId ? <p className="experiments-empty">Loading registered models…</p> : registeredModels.isError ? <p role="alert" className="experiments-notice">Could not load the model registry.</p> : runModels.length ? <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table">
+                <thead><tr><th scope="col">Model</th><th scope="col">Version</th><th scope="col">Stage</th><th scope="col">Registered</th><th scope="col">Actions</th></tr></thead>
+                <tbody>{runModels.map(model => <tr key={`${model.name}:${model.version}`}><td>{resourceLabel(model.name)}</td><td><span className="health-pill">v{model.version}</span></td><td>{model.stage}</td><td>{model.created_at ? dateTime.format(Date.parse(model.created_at)) : "—"}</td><td><Link className="experiments-panel-link" to={`/app/models?search=${encodeURIComponent(model.name)}`}>View Model<ArrowUpRight size={14} /></Link></td></tr>)}</tbody>
+              </table></div> : <p className="experiments-empty">No model registered from this run.</p>}
+              {selectedRun?.status === "FINISHED" && <details className="experiments-register-section" open={!runModels.length}><summary>Register model from this run</summary><RegisterModel key={runId} run={selectedRun} project={selectedExperiment ? projectTag(selectedExperiment) : undefined} /></details>}
               <Link className="experiments-panel-link" to="/app/models">Open Model Registry<ArrowUpRight size={14} /></Link>
             </>}
           </Panel>}
         </section>
       </div>
 
-      <aside className="experiments-sidebar" aria-label="Selected run details" ref={detailsPanel}>
-        <Panel className="experiments-run-details" title="Run Details" action={mlflowLink && <a href={mlflowLink} target="_blank" rel="noreferrer">Open in MLflow<ExternalLink size={14} /></a>}>
-          {selectedRun && selectedExperiment ? <dl className="experiments-values">
-            <div><dt>Run ID</dt><dd><span title={runId}>{runId.slice(0, 8)}…</span>
-              <button type="button" aria-label="Copy run ID" onClick={() => void copyRunId()}>{copyStatus === runId ? <Check size={13} /> : <Copy size={13} />}</button>
-            </dd></div>
-            <div><dt>Experiment</dt><dd>{selectedExperiment.name}</dd></div>
-            <div><dt>Project</dt><dd>{projectName(selectedExperiment)}</dd></div>
-            <div><dt>Status</dt><dd><RunStatus status={selectedRun.status} /></dd></div>
-            <div><dt>Start Time</dt><dd>{selectedRun.start_time ? dateTime.format(selectedRun.start_time) : "—"}</dd></div>
-            <div><dt>Duration</dt><dd>{formatDuration(runDuration(selectedRun))}</dd></div>
-            <div><dt>Model</dt><dd className="experiments-model-badges">
-              {modelName ? <span>{modelName}</span> : "—"}
-              {modelVersion && <span>{/^v/i.test(modelVersion) ? modelVersion : `v${modelVersion}`}</span>}
-            </dd></div>
-          </dl> : <p className="experiments-empty">{runMessage}</p>}
-          {copyStatus === "failed" && <p className="experiments-notice" role="status">Clipboard access is unavailable.</p>}
-        </Panel>
-        <Panel className="experiments-parameters-panel" title={<><Settings className="experiments-section-icon" size={18} />Parameters</>}
-          action={params.length > 0 && <button type="button" onClick={() => openView("Parameters")}>View All<ChevronRight size={15} /></button>}>
-          <Values entries={params.slice(0, 5)} />
-        </Panel>
-        <Panel title={<><Box className="experiments-section-icon" size={18} />Artifacts{artifactQuery.isSuccess ? ` (${artifacts.length})` : ""}</>}
-          action={artifacts.length > 0 && <button type="button" onClick={() => openView("Artifacts")}>View All<ChevronRight size={15} /></button>}>
-          {displayedArtifacts(true)}
-          {downloadError && <p className="experiments-notice" role="alert">{downloadError}</p>}
-        </Panel>
-      </aside>
+
     </div>
     {createOpen && <ExperimentForm onClose={() => setCreateOpen(false)} onCreated={id => {
       setCreateOpen(false);

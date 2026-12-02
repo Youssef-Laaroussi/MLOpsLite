@@ -5,6 +5,7 @@ import {
   Deployment,
   Dataset,
   DatasetVersion,
+  DatasetPreview,
   SystemStats,
   SubsystemService,
   User,
@@ -238,8 +239,8 @@ export const fetchModels = async (project?: string): Promise<RegisteredModel[]> 
   return res.data.models || [];
 };
 
-export const promoteModelVersion = async (name: string, version: number, stage: string): Promise<any> => {
-  const res = await api.post(`/models/${encodeURIComponent(name)}/versions/${version}/promote`, { stage });
+export const promoteModelVersion = async (name: string, version: number, stage: string, override?: { force: boolean; force_reason: string }): Promise<any> => {
+  const res = await api.post(`/models/${encodeURIComponent(name)}/versions/${version}/promote`, { stage, ...override }, { timeout: 120000 });
   if (res.data.promoted !== true) throw new Error(res.data.error || "The model stage could not be changed.");
   return res.data;
 };
@@ -251,11 +252,12 @@ export const fetchDeployments = async (): Promise<Deployment[]> => {
   return res.data.deployments || [];
 };
 
-export const deployModel = async (modelName: string, version: number, port?: number): Promise<Deployment> => {
+export const deployModel = async (modelName: string, version: number, port?: number, config?: Record<string, unknown>): Promise<Deployment> => {
   const res = await api.post("/deployments/", {
     model_name: modelName,
     model_version: version,
     port,
+    config,
   }, { timeout: 90000 });
   if (res.data.status === "FAILED") {
     throw new Error(res.data.error_message || "The inference container failed to start.");
@@ -329,6 +331,11 @@ export const uploadDatasetFile = async (datasetId: string, file: File, descripti
 export const fetchDatasetVersions = async (datasetId: string): Promise<DatasetVersion[]> => {
   const res = await api.get(`/datasets/${datasetId}/versions`);
   return res.data || [];
+};
+
+export const fetchDatasetPreview = async (datasetId: string, version: number, offset = 0, signal?: AbortSignal): Promise<DatasetPreview> => {
+  const res = await api.get(`/datasets/${datasetId}/preview`, { params: { version, offset, limit: 50 }, signal });
+  return res.data;
 };
 
 export const fetchDvcStatus = async (): Promise<{
@@ -526,3 +533,13 @@ export async function syncModelMetrics(name: string, version: number): Promise<R
   );
   return data.metrics;
 }
+
+export const fetchDatasetFreshness = async (ids: string[], signal?: AbortSignal): Promise<import("./types").DatasetFreshnessSummary> => {
+  const params = new URLSearchParams();
+  ids.forEach(id => params.append("dataset_id", id));
+  return (await api.get("/datasets/freshness/summary", { params, signal })).data;
+};
+
+export const saveDatasetFreshnessRule = async (id: string, intervalSeconds: number | null): Promise<void> => {
+  await api.put(`/datasets/${id}/freshness`, { expected_interval_seconds: intervalSeconds });
+};

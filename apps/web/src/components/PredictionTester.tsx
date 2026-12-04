@@ -81,7 +81,7 @@ export function PredictionTester({ deployment }: { deployment: Deployment }) {
 
   let payload: PredictionPayload | undefined;
   let validationError = "";
-  try { payload = mode === "json" ? parsePredictionPayload(text) : formPayload(); }
+  try { payload = parsePredictionPayload(mode === "json" ? text : JSON.stringify(formPayload())); }
   catch (reason) { validationError = predictionError(reason); }
   const snippets = payload ? predictionExamples(deploymentPredictionUrl(deployment.id), payload) : null;
 

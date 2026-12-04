@@ -58,6 +58,7 @@ class BasePredictor:
                 import joblib
 
                 self._model = joblib.load(self.artifact_path)
+                self._feature_names = list(getattr(self._model, "feature_names_in_", []))
                 self._loaded = True
                 logger.info("Model loaded successfully via joblib from %s", self.artifact_path)
                 return True
@@ -68,6 +69,7 @@ class BasePredictor:
 
             with open(self.artifact_path, "rb") as f:
                 self._model = pickle.load(f)  # nosec B301
+            self._feature_names = list(getattr(self._model, "feature_names_in_", []))
             self._loaded = True
             logger.info("Model loaded successfully via pickle from %s", self.artifact_path)
             return True

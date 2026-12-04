@@ -54,7 +54,7 @@ export function PredictionTester({ deployment }: { deployment: Deployment }) {
       if (!value) throw new Error(`Enter a value for ${field.name}.`);
       if (["double", "float", "integer", "long"].includes(field.dtype)) {
         const number = Number(value);
-        if (!Number.isFinite(number) || (["integer", "long"].includes(field.dtype) && !Number.isSafeInteger(number))) {
+        if (!value.trim() || !Number.isFinite(number) || (["integer", "long"].includes(field.dtype) && !Number.isSafeInteger(number))) {
           throw new Error(`Enter a valid ${field.dtype} value for ${field.name}. Use JSON for integers outside the safe numeric range.`);
         }
         row[field.name] = number;

@@ -4,13 +4,15 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DeploymentDashboard } from "../components/DeploymentDashboard";
 import type { Deployment, DeploymentReadiness } from "../api/types";
-import { api } from "../api/client";
+import { api, fetchDeploymentTestInput, runDeploymentPrediction } from "../api/client";
 
 vi.mock("../api/client", () => ({
   api: { get: vi.fn(), post: vi.fn() }, fetchModels: vi.fn().mockResolvedValue([]),
   fetchProjects: vi.fn().mockResolvedValue([]), fetchSystemServices: vi.fn().mockResolvedValue([]),
   pingDeployment: vi.fn().mockResolvedValue({ prediction: { healthy: true, status: "healthy" }, latency_ms: 2 }),
   deploymentPredictionUrl: vi.fn(),
+  fetchDeploymentTestInput: vi.fn().mockResolvedValue({ features: [], input_schema: [], output_schema: [], input_example: null, example_message: "Enter your own data", framework: "pyfunc", task: null }),
+  runDeploymentPrediction: vi.fn(),
 }));
 vi.mock("recharts", () => ({ Bar: () => null, CartesianGrid: () => null, ComposedChart: () => null,
   Line: () => null, ResponsiveContainer: () => null, Tooltip: () => null, XAxis: () => null, YAxis: () => null }));
@@ -31,6 +33,18 @@ const report = (): DeploymentReadiness => ({ deployment_id: "running", model_ver
   rollback: { version: 1, available: true, reasons: [] } });
 
 describe("Rollback & Readiness matrix", () => {
+  it("opens the prediction tester from deployment details separately from health checks", async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: report() });
+    renderPanel();
+    await screen.findByText("Ready");
+    fireEvent.click(screen.getByRole("button", { name: /fraud/i }));
+    expect(screen.getByRole("button", { name: "Check health" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Test prediction" }));
+    await screen.findByText("Enter your own data");
+    expect(fetchDeploymentTestInput).toHaveBeenCalledWith("running", expect.any(AbortSignal));
+    expect(runDeploymentPrediction).not.toHaveBeenCalled();
+  });
+
   it("automatically displays real four-column results and leaves stopped deployments not applicable", async () => {
     vi.mocked(api.post).mockResolvedValue({ data: report() });
     renderPanel();

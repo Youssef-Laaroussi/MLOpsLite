@@ -37,7 +37,7 @@ describe("Rollback & Readiness matrix", () => {
     vi.mocked(api.post).mockResolvedValue({ data: report() });
     renderPanel();
     await screen.findByText("Ready");
-    fireEvent.click(screen.getByRole("button", { name: /fraud/i }));
+    fireEvent.click(within(document.getElementById("deployment-control")!).getByRole("button", { name: /fraud/i }));
     expect(screen.getByRole("button", { name: "Check health" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Test prediction" }));
     await screen.findByText("Enter your own data");

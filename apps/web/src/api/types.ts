@@ -409,3 +409,26 @@ export interface TrafficHistory {
   average_p95: number | null; error_rate: number | null;
   timezone: string; latency_aggregation: "mean_reported_p95"; invalid_samples: number; checked_at: string;
 }
+export type PredictionPayload =
+  | { inputs: unknown[][] }
+  | { dataframe_records: Record<string, unknown>[] }
+  | { dataframe_split: { columns: string[]; data: unknown[][] } };
+
+export type DeploymentInputContract = {
+  model: string;
+  version: string;
+  framework: string;
+  task: string | null;
+  features: { name: string; dtype: string; required: boolean }[];
+  input_schema: { name?: string; type: unknown; required?: boolean }[];
+  output_schema: Record<string, unknown>[];
+  input_example: PredictionPayload | null;
+  example_message: string;
+};
+
+export type PredictionResult = {
+  predictions: unknown[];
+  model: string;
+  version: string;
+  latency_ms: number;
+};

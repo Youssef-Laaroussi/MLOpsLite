@@ -52,12 +52,17 @@ working with datasets, experiments, model versions, and Docker inference service
 
 | Area | What MLite provides |
 | --- | --- |
-| Datasets | CSV, Parquet, and JSON uploads, schema inspection, and SHA-256 version fingerprints. DVC commands are available for Git-based workflows. |
+| Datasets | CSV, Parquet, and JSON uploads, schema inspection, and SHA-256 version fingerprints. Git/DVC snapshots can be pushed to MinIO and independently restored with SHA-256 verification from the dashboard. |
 | Experiments | Inspect MLflow runs and their metrics in the dashboard. Training runs in your own Python environment or pipeline. |
 | Model Registry | Register a model from a run, sync its metrics, inspect its lineage when available, and manage version stages. Production promotion checks the model artifact and input signature. |
 | Deployments | Run registered models in dedicated Docker containers. Test predictions in the dashboard with model examples, a schema-based form or JSON, and copy cURL/Python integration examples. Rollback checks the target version before stopping the previous container. |
-| Monitoring | Compare selected reference and current datasets, download drift reports, and view inference latency when telemetry is available. |
+| Monitoring | Run real Evidently comparisons of reference/current datasets, inspect per-feature scores and thresholds, download drift reports, and view recorded inference latency. |
 | Alerts | Configure rules and delivery channels. Periodic evaluation of alert rules and rollback policies is opt-in. |
+
+Find drift in **Monitoring → Run Evaluation** and data version control in
+**Datasets → select a dataset → DVC Version Control**. See the
+[drift guide](docs/monitoring/drift_detection.md) and
+[DVC guide](docs/data/dvc_integration.md) for measured results, setup and limits.
 
 ## Quick Start
 

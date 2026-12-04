@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, with_loader_criteria
 
 from apps.api.errors import NotFoundError
 from packages.core.models.alert import Alert, AlertRule, NotificationChannel
-from packages.core.models.dataset import Dataset, DatasetVersion
+from packages.core.models.dataset import Dataset, DatasetDvcSnapshot, DatasetVersion
 from packages.core.models.deployment import Deployment, DeploymentMetric
 from packages.core.models.model_registry import ModelVersion, RegisteredModel
 from packages.core.models.monitoring import (
@@ -45,6 +45,9 @@ def restrict_workspace_queries(state):
     criteria = [
         (Project, Project.id.in_(projects)),
         (DatasetVersion, DatasetVersion.dataset_id.in_(datasets)),
+        (DatasetDvcSnapshot, DatasetDvcSnapshot.dataset_version_id.in_(
+            select(DatasetVersion.id).where(DatasetVersion.dataset_id.in_(datasets)),
+        )),
         (ModelVersion, ModelVersion.model_id.in_(models)),
         (DeploymentMetric, DeploymentMetric.deployment_id.in_(deployments)),
         (DataQualityReport, DataQualityReport.dataset_id.in_(datasets)),
@@ -90,6 +93,8 @@ def protect_workspace_writes(session, _context, _instances):
             _require_reference(session, Dataset, Dataset.id, record.dataset_id)
         if isinstance(record, ModelVersion):
             _require_reference(session, RegisteredModel, RegisteredModel.id, record.model_id)
+        if isinstance(record, DatasetDvcSnapshot):
+            _require_reference(session, DatasetVersion, DatasetVersion.id, record.dataset_version_id)
         if isinstance(record, (Deployment, DriftEvaluation, ModelPerformanceHistory, RollbackRecord, RollbackPolicy)):
             _require_reference(session, RegisteredModel, RegisteredModel.name, record.model_name)
         if isinstance(record, (ModelPerformanceHistory, PredictionFeedback)):

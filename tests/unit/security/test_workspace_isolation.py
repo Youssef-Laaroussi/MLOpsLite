@@ -8,7 +8,7 @@ import packages.core.models  # noqa: F401
 from apps.api.errors import NotFoundError
 from packages.core.db.base import Base
 from packages.core.models.alert import AlertRule, NotificationChannel
-from packages.core.models.dataset import Dataset, DatasetVersion
+from packages.core.models.dataset import Dataset, DatasetDvcSnapshot, DatasetVersion
 from packages.core.models.deployment import Deployment, DeploymentMetric, DeploymentStatus
 from packages.core.models.model_registry import ModelVersion, RegisteredModel
 from packages.core.models.project import Project, ProjectMembership, ProjectRole
@@ -73,6 +73,7 @@ def test_writes_stamp_creator_and_reject_foreign_references(database):
 
 @pytest.mark.parametrize("record", [
     lambda: DatasetVersion(dataset_id="d-b", version_num=2, hash_sha256="b" * 64),
+    lambda: DatasetDvcSnapshot(dataset_version_id="v-b", metadata_json={}, bundle_key="foreign.bundle"),
     lambda: ModelVersion(model_id="m-b", version=2),
     lambda: AlertRule(name="foreign rule", model_name="model-b", metric="drift_share", threshold=0.2),
 ])

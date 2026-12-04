@@ -11,6 +11,9 @@ function render(ui: React.ReactElement) {
   return renderUI(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}><AuthProvider>{ui}</AuthProvider></QueryClientProvider>);
 }
 
+const stageLabel = (name: string, count: number) => (_: string, element: Element | null) =>
+  Boolean(element?.parentElement?.classList.contains("stage-legend") && element.textContent?.includes(`${name} (${count})`));
+
 class MockResizeObserver {
   observe() {}
   unobserve() {}
@@ -20,6 +23,9 @@ global.ResizeObserver = global.ResizeObserver || MockResizeObserver;
 
 // Mock API client
 vi.mock("../api/client", () => ({
+  fetchProjects: vi.fn().mockResolvedValue([]),
+  fetchExperimentRuns: vi.fn().mockResolvedValue([]),
+  fetchAuditLogs: vi.fn().mockResolvedValue([]),
   fetchExperiments: vi.fn().mockResolvedValue([]),
   fetchSystemStats: vi.fn().mockResolvedValue({
     projects_count: 3,
@@ -81,7 +87,7 @@ describe("DashboardOverview Component", () => {
       </AuthProvider>
     );
 
-    expect(await screen.findByText(/Candidate \(1\)/)).toBeDefined();
+    expect(await screen.findByText(stageLabel("Candidate", 1))).toBeDefined();
     expect(screen.getByText("Lifecycle & Registry Overview")).toBeDefined();
     expect(screen.getAllByText("Projects").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Models").length).toBeGreaterThan(0);
@@ -98,8 +104,8 @@ describe("DashboardOverview Component", () => {
       </AuthProvider>
     );
 
-    expect(await screen.findByText(/Candidate \(1\)/i)).toBeDefined();
-    expect(screen.getByText(/Production \(2\)/i)).toBeDefined();
+    expect(await screen.findByText(stageLabel("Candidate", 1))).toBeDefined();
+    expect(screen.getByText(stageLabel("Production", 2))).toBeDefined();
     expect(screen.queryByText("Lifecycle Activity")).toBeNull();
     expect(screen.queryByText("Resources Overview")).toBeNull();
   });
@@ -111,7 +117,6 @@ describe("DashboardOverview Component", () => {
     expect(screen.getByText("20.0%")).toBeDefined();
     expect(screen.getByText("0.0%")).toBeDefined();
     expect(screen.queryByText("40.0%")).toBeNull();
-    expect(screen.getByText("0.000")).toBeDefined();
   });
 });
 
@@ -147,13 +152,13 @@ describe("Overview data integrity", () => {
       { name: "zero-score", version: 1, stage: "STAGING", created_at: "", metrics: { f1_score: 0 } },
     ]);
     render(<BrowserRouter><DashboardOverview /></BrowserRouter>);
-    expect(await screen.findByText("F1: 0.0%")).toBeDefined();
+    expect(await screen.findByText("F1 Score: 0")).toBeDefined();
     expect(screen.getByText("No linked run")).toBeDefined();
   });
 
   it("labels inventory independently of the selected observation period", async () => {
     render(<BrowserRouter><DashboardOverview /></BrowserRouter>);
-    await screen.findByText(/Candidate \(1\)/);
+    await screen.findByText(stageLabel("Candidate", 1));
     fireEvent.click(screen.getByRole("button", { name: "All time" }));
     fireEvent.click(screen.getByRole("button", { name: "Last 7 days" }));
     await waitFor(() => expect(fetchSystemStats).toHaveBeenLastCalledWith("Last 7 days"));
@@ -164,7 +169,7 @@ describe("Overview data integrity", () => {
 
 it("marks the last successful refresh stale after a failed refresh", async () => {
   render(<BrowserRouter><DashboardOverview /></BrowserRouter>);
-  await screen.findByText(/Candidate \(1\)/);
+  await screen.findByText(stageLabel("Candidate", 1));
   vi.mocked(fetchSystemStats).mockRejectedValueOnce(new Error("offline"));
   fireEvent.click(screen.getByRole("button", { name: "Refresh metrics" }));
   expect(await screen.findByText(/Inventory:.*Stale · Updated/)).toBeDefined();

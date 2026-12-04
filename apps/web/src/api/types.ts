@@ -192,7 +192,14 @@ export interface Dataset {
   columns?: DatasetColumn[];
   sample_records?: Record<string, any>[];
   latest_version?: DatasetVersion;
+  dvc?: DvcSnapshot | null;
 }
+
+export type DvcSnapshot = {
+  engine: "dvc"; dvc_version: string; git_commit: string; dvc_hash: string;
+  hash_algorithm: string; pointer: string; filename: string; sha256: string;
+  remote_url: string; pushed_at: string; restore_verified_at: string | null; restored_sha256?: string;
+};
 
 export interface SystemStats {
   error?: string;
@@ -324,6 +331,7 @@ export interface MonitoringSummary {
   models_available: string[];
   latest_drift?: DriftEvaluationItem | null;
   drift_history: DriftEvaluationItem[];
+  drift_history_truncated?: boolean;
   telemetry: TelemetryPoint[];
   active_deployments: number;
   total_predictions: number;

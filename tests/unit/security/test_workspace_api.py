@@ -140,6 +140,10 @@ async def test_foreign_ids_and_mutations_are_denied(workspace_client):
     attacks = [
         ("GET", "/projects/p-b", None), ("PATCH", "/projects/p-b", {"description": "stolen"}),
         ("GET", "/datasets/d-b", None), ("GET", "/datasets/d-b/versions", None),
+        ("GET", "/datasets/d-b/versions/v-b/dvc", None),
+        ("POST", "/datasets/d-b/versions/v-b/dvc", None),
+        ("POST", "/datasets/d-b/versions/v-b/dvc/verify", None),
+        ("GET", "/datasets/d-b/versions/v-b/dvc/bundle", None),
         ("DELETE", "/datasets/d-b", None), ("POST", "/datasets/d-b/validate", None),
         ("POST", "/datasets/", {"name": "stolen", "project_id": "p-b", "format": "CSV"}),
         ("GET", "/models/model-b/versions", None), ("GET", "/models/model-b/versions/1/validation", None),

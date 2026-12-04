@@ -104,3 +104,14 @@ class DatasetFreshnessPolicy(Base, TimestampMixin):
         String(36), ForeignKey("datasets.id", ondelete="CASCADE"), primary_key=True,
     )
     expected_interval_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class DatasetDvcSnapshot(Base, TimestampMixin):
+    """A real Git+DVC snapshot; access is checked through its owned dataset version."""
+
+    __tablename__ = "dataset_dvc_snapshots"
+    dataset_version_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("dataset_versions.id", ondelete="CASCADE"), primary_key=True,
+    )
+    metadata_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+    bundle_key: Mapped[str] = mapped_column(String(600), nullable=False)

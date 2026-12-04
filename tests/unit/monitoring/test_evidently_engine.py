@@ -60,24 +60,50 @@ class TestEvidentlyEngine:
         report = MagicMock()
         report.save_html.side_effect = lambda path: Path(path).write_text("<html>Measured report</html>")
         report.as_dict.return_value = {"metrics": [
-            {"result": {"drift_share": 0.2, "share_of_drifted_columns": measured}},
-            {"result": {"drift_by_columns": {"feature_1": {"drift_detected": bool(drifted)}}}},
+            {"result": {"drift_share": 0.2, "share_of_drifted_columns": measured, "dataset_drift": bool(drifted)}},
+            {"result": {"drift_by_columns": {"feature_1": {"drift_detected": bool(drifted)}, "feature_2": {"drift_detected": False}}}},
         ]}
         monkeypatch.setattr(module, "_EVIDENTLY_AVAILABLE", True)
         monkeypatch.setattr(module, "Report", MagicMock(return_value=report))
-        monkeypatch.setattr(module, "DataDriftPreset", MagicMock())
+        monkeypatch.setattr(module, "DataDriftTable", MagicMock())
+        monkeypatch.setattr(module, "DatasetDriftMetric", MagicMock())
         result = EvidentlyEngine(storage_client=MagicMock()).run_drift_report(*synthetic_datasets)
         assert result["drift_share"] == measured
         assert result["drifted_features"] == drifted
         assert result["metrics"]["mlite_engine"] == "evidently"
 
-    def test_fallback_report_escapes_user_controlled_labels(self, monkeypatch):
+    def test_missing_evidently_cannot_produce_a_successful_fallback(self, monkeypatch, synthetic_datasets):
         from packages.monitoring import evidently_engine as module
 
         monkeypatch.setattr(module, "_EVIDENTLY_AVAILABLE", False)
-        frame = pd.DataFrame({'feature<img src=x>': list(range(100))})
-        result = EvidentlyEngine(storage_client=MagicMock()).run_drift_report(frame, frame, project_name='model<img src=x>')
-        html = Path(result["local_html_path"]).read_text()
-        assert 'feature&lt;img src=x&gt;' in html
-        assert 'model&lt;img src=x&gt;' in html
-        assert '<img src=x>' not in html
+        storage = MagicMock()
+        with pytest.raises(module.DriftEngineUnavailable):
+            EvidentlyEngine(storage_client=storage).run_drift_report(*synthetic_datasets)
+        storage.upload_file.assert_not_called()
+
+    def test_identical_data_is_stable_using_real_evidently(self, synthetic_datasets):
+        reference, _ = synthetic_datasets
+        result = EvidentlyEngine(storage_client=MagicMock()).run_drift_report(reference, reference.copy())
+        assert result["drift_share"] == 0
+        assert result["metrics"]["mlite_engine"] == "evidently"
+        assert not result["metrics"]["mlite_summary"]["dataset_drift"]
+        assert all(not item["drift_detected"] for item in result["metrics"]["mlite_features"].values())
+
+    def test_real_evidently_detects_numeric_and_categorical_shift(self):
+        reference = pd.DataFrame({"number": list(range(200)), "category": ["a", "b"] * 100})
+        current = pd.DataFrame({"number": list(range(1000, 1200)), "category": ["c"] * 200})
+        result = EvidentlyEngine(storage_client=MagicMock()).run_drift_report(reference, current)
+        assert result["drift_share"] == 1
+        assert set(result["drifted_features"]) == {"number", "category"}
+        assert all(isinstance(item["drift_score"], (float, int)) for item in result["metrics"]["mlite_features"].values())
+
+    def test_failed_library_calculation_is_not_replaced_by_a_score(self, monkeypatch, synthetic_datasets):
+        from packages.monitoring import evidently_engine as module
+
+        report = MagicMock()
+        report.run.side_effect = ValueError("No valid samples")
+        monkeypatch.setattr(module, "Report", MagicMock(return_value=report))
+        storage = MagicMock()
+        with pytest.raises(ValueError, match="No valid samples"):
+            EvidentlyEngine(storage_client=storage).run_drift_report(*synthetic_datasets)
+        storage.upload_file.assert_not_called()

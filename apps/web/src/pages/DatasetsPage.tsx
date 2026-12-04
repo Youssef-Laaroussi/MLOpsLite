@@ -2,6 +2,7 @@ import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "../components/ResourceName";
 import { DatasetDashboard } from "../components/DatasetDashboard";
 import { DatasetPreview } from "../components/DatasetPreview";
+import { DatasetDvcPanel } from "../components/DatasetDvcPanel";
 import "./DatasetsPage.css";
 import { useActionFeedback } from "../components/ActionFeedback";
 import React, { useEffect, useRef, useState } from "react";
@@ -40,7 +41,7 @@ import { useAuth } from "../context/AuthContext";
 
 export const DatasetsPage: React.FC = () => {
   const { confirmAction } = useActionFeedback();
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -252,7 +253,7 @@ export const DatasetsPage: React.FC = () => {
       )}
 
       <DatasetDashboard datasets={datasets} projects={projects} loading={loading}
-        formatBytes={formatBytes} onOpen={(dataset, tab) => openInspector(dataset, tab === "dvc" && !isAdmin ? "data" : tab)} onCreate={openCreate}
+        formatBytes={formatBytes} onOpen={(dataset, tab) => openInspector(dataset, tab)} onCreate={openCreate}
         onDvc={isAdmin ? () => setShowDvcModal(true) : undefined}
         onCopy={handleCopyHash} copiedHash={copiedHash} onValidated={loadData} />
 
@@ -319,7 +320,6 @@ export const DatasetsPage: React.FC = () => {
                   <Layers className="w-3.5 h-3.5" />
                   Version Lineage ({datasetVersions.length})
                 </button>
-                {isAdmin && (
                 <button
                   aria-pressed={activeInspectorTab === "dvc"}
                   onClick={() => setActiveInspectorTab("dvc")}
@@ -330,9 +330,8 @@ export const DatasetsPage: React.FC = () => {
                   }`}
                 >
                   <Terminal className="w-3.5 h-3.5" />
-                  DVC Push / Pull Commands
+                  DVC Version Control
                 </button>
-                )}
               </div>
             </div>
 
@@ -387,22 +386,10 @@ export const DatasetsPage: React.FC = () => {
                 </div>
               )}
 
-              {isAdmin && activeInspectorTab === "dvc" && (
-                <div className="space-y-3">
-                  <div className="p-3 bg-slate-900 text-slate-100 rounded-md font-mono text-xs space-y-2">
-                    <div className="text-slate-400 text-[11px]"># 1. Initialize DVC with MinIO S3 Remote</div>
-                    <div className="text-emerald-400">mlite data dvc-init</div>
-                    <div className="text-slate-400 text-[11px] pt-1"># 2. Track dataset in DVC</div>
-                    <div className="text-emerald-400">dvc add data/{inspectingDataset.name}.{inspectingDataset.format.toLowerCase()}</div>
-                    <div className="text-slate-400 text-[11px] pt-1"># 3. Push data to MinIO remote storage</div>
-                    <div className="text-emerald-400">dvc push</div>
-                  </div>
-                  <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-600 space-y-1">
-                    <div className="font-semibold text-slate-800">MinIO Target Bucket:</div>
-                    <div className="font-mono text-[11px] text-slate-700">{dvcStatus ? `s3://${dvcStatus.remote_bucket}/${dvcStatus.remote_prefix}` : "Unavailable"}</div>
-                  </div>
-                </div>
-              )}
+              {activeInspectorTab === "dvc" && (loadingVersions ? <p role="status">Loading dataset versions…</p> :
+                <DatasetDvcPanel key={inspectingDataset.id} datasetId={inspectingDataset.id} versions={datasetVersions}
+                  canWrite={hasPermission("dataset:create")} onChanged={loadData} />)}
+
             </div>
           </div>
         </div>
@@ -438,7 +425,7 @@ export const DatasetsPage: React.FC = () => {
               <div className="p-2.5 bg-slate-50 rounded border border-slate-200 flex justify-between">
                 <span className="text-slate-500">DVC CLI Host Status:</span>
                 <span className={`font-semibold ${dvcStatus?.is_installed ? "text-emerald-700" : "text-amber-700"}`}>
-                  {!dvcStatus ? "Unavailable" : dvcStatus.is_installed ? "Installed in PATH" : "Available via MinIO S3 API"}
+                  {!dvcStatus ? "Unavailable" : dvcStatus.is_installed ? "Installed in PATH" : "Missing — rebuild API with DVC dependencies"}
                 </span>
               </div>
             </div>

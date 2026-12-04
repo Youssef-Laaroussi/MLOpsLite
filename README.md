@@ -55,7 +55,7 @@ working with datasets, experiments, model versions, and Docker inference service
 | Datasets | CSV, Parquet, and JSON uploads, schema inspection, and SHA-256 version fingerprints. DVC commands are available for Git-based workflows. |
 | Experiments | Inspect MLflow runs and their metrics in the dashboard. Training runs in your own Python environment or pipeline. |
 | Model Registry | Register a model from a run, sync its metrics, inspect its lineage when available, and manage version stages. Production promotion checks the model artifact and input signature. |
-| Deployments | Run registered models in dedicated Docker containers with prediction and readiness endpoints. Rollback checks the target version before stopping the previous container. |
+| Deployments | Run registered models in dedicated Docker containers. Test predictions in the dashboard with model examples, a schema-based form or JSON, and copy cURL/Python integration examples. Rollback checks the target version before stopping the previous container. |
 | Monitoring | Compare selected reference and current datasets, download drift reports, and view inference latency when telemetry is available. |
 | Alerts | Configure rules and delivery channels. Periodic evaluation of alert rules and rollback policies is opt-in. |
 

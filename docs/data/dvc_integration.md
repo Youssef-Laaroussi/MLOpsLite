@@ -1,74 +1,90 @@
-# DVC Data Version Control Integration
+# Dataset version control with Git, DVC and MinIO
 
-> Reproducible Git-native dataset versioning backed by self-hosted MinIO object storage.
+Open **Datasets → choose a dataset → DVC Version Control**. This tab is available
+to every account for its own datasets. Dataset write permission is required to
+create a snapshot or verify restoration; it is not an instance Admin-only feature.
 
----
+## Dashboard workflow
 
-## Overview
+1. Select an uploaded dataset version.
+2. Choose **Track & push with DVC**. MLite checks the uploaded file's SHA-256,
+   initializes an isolated Git/DVC repository, executes `dvc add` and `dvc push`,
+   and commits the real `.dvc` pointer and public remote configuration to Git.
+3. The panel displays the actual Git commit, DVC content hash/algorithm, DVC version
+   and push completion time. An ordinary SHA-256 upload fingerprint is not counted
+   as DVC tracking. A failed command never records a successful snapshot.
+4. Choose **Verify restore from MinIO**. MLite clones the saved Git bundle into a
+   fresh temporary directory without a dataset or DVC cache, executes `dvc pull`,
+   and checks the restored bytes against the original SHA-256. The verification
+   time is recorded only after the comparison succeeds.
+5. Copy the pointer or download the Git snapshot bundle. Dataset metadata remains
+   in PostgreSQL and the bundle plus real DVC objects remain in MinIO, so temporary
+   workspaces can be removed without losing the snapshot.
 
-While Git efficiently tracks source code changes, storing gigabyte-scale datasets inside Git leads to repository bloat and slow clone operations. MLite seamlessly integrates **Data Version Control (DVC)**:
-1. **Lightweight Pointers**: Large dataset files are replaced by tiny `.dvc` text pointer files tracked in Git.
-2. **MinIO Backend**: Data chunks and raw files are pushed directly to self-hosted MinIO object storage (`s3://mlite-datasets/dvc-cache`).
-3. **Zero AWS Friction**: MLite automatically generates the S3 endpoint configuration pointing to your local or private MinIO instance.
+The dashboard shows the latest uploaded version's DVC state. A new upload is not
+automatically DVC-tracked; track it explicitly. Each uploaded version has its own
+managed Git snapshot. These bundles do not push to your application's Git remote,
+change its history or automatically link old training runs. To record training
+lineage, log the dataset version ID, SHA-256, Git commit and DVC hash with the run.
 
----
+## Installation and storage
 
-## Workflow Diagram
+The project dependencies include **DVC 3.67.1 with S3 support** and the API Dockerfile
+includes Git. Rebuild an older API image after updating:
 
+```bash
+docker compose up -d --build mlite-api
 ```
-Local Workspace                        Git Remote                       MinIO (S3)
-───────────────                        ──────────                       ──────────
-training_data.csv ──(dvc add)──> training_data.csv.dvc ──(git push)──> Repository
-       │                                                                   ▲
-       └────────────────────────(dvc push)─────────────────────────────────┘
-                                Raw data chunks stored in s3://mlite-datasets/
+
+The additive `dataset_dvc_snapshots` table is created by startup initialization or
+Alembic migration `0003_dataset_dvc_snapshots`. Existing dataset versions are preserved.
+
+DVC cache objects live under the owning dataset's storage prefix. S3 credentials
+are passed to DVC via its subprocess environment and are never committed to Git or
+returned in the panel. API routes check the owner of the dataset and exact version
+before reading a snapshot, downloading a bundle or running commands. Clients
+cannot supply arbitrary server filesystem paths or Git/DVC commands.
+
+## Use a downloaded snapshot locally
+
+Install the project requirements, activate your environment and configure your own
+authorized S3 credentials. The bundle's MinIO endpoint may need a local override
+when moving from Docker DNS names to a host or another network:
+
+```bash
+git clone dataset-v1.bundle dataset-snapshot
+cd dataset-snapshot
+dvc remote modify --local minio endpointurl http://YOUR_MINIO_HOST:9000
+# Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in your environment.
+dvc pull
 ```
 
----
-
-## CLI Commands
-
-### 1. Initialize DVC in an MLite Project
+For your own existing Git project, the CLI wrapper remains available:
 
 ```bash
 mlite data dvc-init
-```
-
-This automatically configures:
-- DVC repository storage
-- Default remote `minio` pointing to `http://localhost:9000` (or your configured `MINIO_ENDPOINT`)
-- S3 credentials mapped from your `.env` or system environment
-
-### 2. Track a Dataset
-
-```bash
-# Add file to DVC tracking
-dvc add data/training_records.csv
-
-# Git commit the lightweight pointer file
-git add data/training_records.csv.dvc data/.gitignore
-git commit -m "Track training data v1 via DVC"
-```
-
-### 3. Push Data to MinIO Remote Cache
-
-```bash
+dvc add data/train.csv
+git add data/train.csv.dvc data/.gitignore .dvc/config .dvc/.gitignore .dvcignore
+git commit -m "Track training dataset"
 mlite data push
+# After checking out another Git version:
+mlite data pull
+mlite data checkout
 ```
 
-### 4. Pull Historical Data on Another Machine
+`dvc init` and configuration failures stop the operation. Credentials belong in the
+environment or `.dvc/config.local`, never in committed `.dvc/config`.
+See the [official DVC S3/MinIO guide](https://doc.dvc.org/user-guide/data-management/remote-storage/amazon-s3).
 
-When checking out an older Git commit or cloning the repo on a teammate's machine:
+## Reproducible integration test
+
+Run against a real MinIO endpoint with matching operator credentials in the environment:
 
 ```bash
-git checkout <commit-sha>
-mlite data pull
+MINIO_ENDPOINT=http://localhost:9000 MLITE_RUN_DVC_INTEGRATION=1 \
+  pytest tests/integration/test_dvc_roundtrip.py
 ```
 
----
-
-## Best Practices for Small Teams
-
-- **Avoid Cloud Egress Costs**: Keeping raw training tensors and images on local NVMe MinIO eliminates AWS S3 egress and API request charges.
-- **Pair with MLflow Runs**: Record the `.dvc` file SHA in MLflow experiment run parameters (`mlflow.log_param("data_dvc_hash", dvc_hash)`).
-- **Graceful Fallback**: If a developer or CI worker does not have DVC installed, MLite provides clear guidance: `pip install dvc dvc-s3`.
+The opt-in test uses real Git and DVC, pulls into an empty cache, verifies SHA-256,
+and cleans only its own unpredictable temporary object prefix. Once opted in,
+failed operations fail the test rather than being converted into skips.

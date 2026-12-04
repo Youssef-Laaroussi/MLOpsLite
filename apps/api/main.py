@@ -31,6 +31,7 @@ from apps.api.routers import (
     contact,
     datasets,
     deployments,
+    dvc,
     experiments,
     health,
     models,
@@ -152,7 +153,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_workspaces.router)
     app.include_router(rollback.router, dependencies=[Depends(get_workspace_db)])
     protected = [Depends(get_workspace_db)]
-    for r in (projects, datasets, experiments, models, deployments, monitoring, alerts):
+    for r in (projects, datasets, dvc, experiments, models, deployments, monitoring, alerts):
         app.include_router(r.router, dependencies=protected)
 
     # ── Admin-only Documentation in Production ────────────────

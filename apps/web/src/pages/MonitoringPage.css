@@ -171,3 +171,14 @@ button.monitoring-cell:hover,button.monitoring-cell:focus-visible { outline:2px 
 #monitoring-traffic,#monitoring-performance { display:flex; flex-direction:column; }
 #monitoring-traffic h2,#monitoring-performance h2 { min-height:32px; }
 #monitoring-traffic .monitoring-traffic-chart,#monitoring-performance .monitoring-performance-chart { flex:0 0 clamp(185px,18cqw,250px); height:clamp(185px,18cqw,250px); margin-top:auto; }
+
+.drift-legend { display:flex; flex-wrap:wrap; gap:12px; margin:10px 0; font-size:11px; }
+.drift-legend span { display:inline-flex; align-items:center; gap:5px; }
+.drift-legend i { display:inline-block; width:16px; height:12px; border-radius:3px; background-color:#edf0f3; }
+.drift-latest { font-size:11px; line-height:1.7; margin:10px 0; font-weight:600; }
+.monitoring-dashboard .monitoring-heatmap thead th { min-width:70px; }
+.monitoring-dashboard .monitoring-heatmap .monitoring-cell { height:28px; min-width:66px; font-size:10px; font-variant-numeric:tabular-nums; color:#17263d; text-align:center; line-height:28px; }
+.monitoring-cell-drift { background:#ffe3a3; }
+.monitoring-cell-stable { background:#c5edce; }
+.monitoring-cell-unknown { color:#64748b; }
+.drift-context { max-height:220px; overflow:auto; font:11px/1.7 monospace; white-space:pre-wrap; overflow-wrap:anywhere; padding:10px; }

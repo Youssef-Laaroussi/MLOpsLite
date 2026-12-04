@@ -72,6 +72,7 @@ class DatasetResponse(BaseModel):
     quality_score: float | None = None
     quality_report: DataQualityReportResponse | None = None
     downstream_models: list[str] | None = None
+    dvc: dict[str, Any] | None = None
 
     model_config = {"from_attributes": True}
 

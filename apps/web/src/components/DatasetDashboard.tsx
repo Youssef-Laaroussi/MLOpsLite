@@ -155,7 +155,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
     ["Total Datasets", filtered.length, Database],
     ["Dataset Versions", versions, Layers],
     ["Avg Quality Score", average === null ? "—" : `${average.toFixed(1)}%`, Award],
-    ["DVC Tracked", "—", GitBranch],
+    ["DVC Tracked", `${filtered.filter(item => item.dvc).length} / ${filtered.length}`, GitBranch],
     ["Storage References", synced ? `${synced} / ${filtered.length}` : "—", Database],
     ["Storage Used", formatBytes(storage), HardDrive],
   ] as const;
@@ -306,14 +306,14 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
             const hash = hashFor(item);
             return <tr key={item.id}>
               <td><button onClick={() => onOpen(item, "dvc")}><ResourceName name={item.name} /></button></td>
-              <td title="Git tracking status unavailable">—</td>
-              <td title="DVC hash unavailable">—</td>
-              <td title="MinIO synchronization status unavailable">{minio(item) ? "Key recorded" : "—"}</td>
+              <td title={item.dvc?.git_commit ?? "Not tracked with DVC"}>{item.dvc ? "Committed snapshot" : "Not tracked"}</td>
+              <td title={item.dvc?.dvc_hash ?? "Track this version with DVC to obtain its content hash"}>{item.dvc ? `${item.dvc.dvc_hash.slice(0, 8)}…` : "—"}</td>
+              <td title="MinIO synchronization status unavailable">{item.dvc ? "DVC pushed" : minio(item) ? "Upload key recorded" : "—"}</td>
               <td>{hash && !/^0+$/.test(hash) ? <span className="dataset-inline">
                 <button className="dataset-hash dataset-inline" title="Copy recorded SHA-256 checksum" aria-label={`Copy SHA-256 checksum for ${item.name}`} onClick={() => onCopy(hash)}>
                   {copiedHash === hash ? "Copied" : `${hash.slice(0, 8)}…`} <Copy size={11} aria-hidden="true" />
                 </button>
-                <span title="Artifact checksum validation result unavailable">Unverified</span>
+                <span title={item.dvc?.restore_verified_at ? `Verified via independent DVC pull at ${item.dvc.restore_verified_at}` : "No independent restore has been verified"}>{item.dvc?.restore_verified_at ? "DVC restore verified" : "Unverified"}</span>
               </span> : "—"}</td>
             </tr>;
           })}

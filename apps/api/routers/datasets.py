@@ -45,7 +45,13 @@ def _get_service(session: AsyncSession = Depends(get_db)) -> DatasetService:
 
 
 async def _dataset_response(dataset: Any, user: User, service: DatasetService, downstream: dict[str, list[str] | None] | None = None) -> DatasetResponse:
+    from packages.core.models.dataset import DatasetDvcSnapshot
+
     response = DatasetResponse.model_validate(dataset)
+    if response.latest_version:
+        snapshot = await service.session.get(DatasetDvcSnapshot, response.latest_version.id)
+        if isinstance(snapshot, DatasetDvcSnapshot):
+            response.dvc = snapshot.metadata_json
     links = downstream if downstream is not None else await service.downstream_models([dataset])
     response.downstream_models = links.get(dataset.id)
     response.has_storage_reference = bool(response.s3_key or (response.latest_version and response.latest_version.s3_key))

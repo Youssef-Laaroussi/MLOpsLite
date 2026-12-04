@@ -1,5 +1,6 @@
 """Unit tests for DVCManager integration and MinIO remote configuration (Issue #16)."""
 
+import subprocess
 from unittest.mock import MagicMock, patch
 
 from packages.data.dvc_manager import DVCManager
@@ -7,6 +8,27 @@ from packages.data.dvc_manager import DVCManager
 
 class TestDVCManager:
     """Test DVC project initialization, remote configuration, and commands."""
+
+    def test_failed_init_is_not_reported_as_success(self, tmp_path):
+        with patch("shutil.which", return_value="/usr/bin/dvc"), patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, ["dvc", "init"])):
+            result = DVCManager(tmp_path).init_project()
+        assert result["success"] is False
+
+    def test_credentials_are_passed_in_environment_not_git_config(self, tmp_path):
+        with patch("shutil.which", return_value="/usr/bin/dvc"), patch("subprocess.run") as run:
+            run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+            assert DVCManager(tmp_path, access_key="private-key", secret_key="private-secret").init_project()["success"]
+            for call in run.call_args_list:
+                assert "private-key" not in call.args[0]
+                assert "private-secret" not in call.args[0]
+                assert call.kwargs["env"]["AWS_SECRET_ACCESS_KEY"] == "private-secret"
+
+    def test_relative_target_is_resolved_inside_the_selected_project(self, tmp_path):
+        (tmp_path / "data.csv").write_text("a\n1\n")
+        with patch("shutil.which", return_value="/usr/bin/dvc"), patch("subprocess.run") as run:
+            run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+            assert DVCManager(tmp_path).add("data.csv")["success"]
+            assert run.call_args.args[0] == ["dvc", "add", "--", "data.csv"]
 
     def test_dvc_not_installed_handling(self):
         with patch("shutil.which", return_value=None):

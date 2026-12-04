@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 from html import escape
@@ -103,7 +104,10 @@ async def _load_dataframe_from_dataset(dataset_id: str, db: AsyncSession, limit:
         return pd.read_csv(content, nrows=limit)
 
     try:
-        return await asyncio.to_thread(read_dataset)
+        frame = await asyncio.to_thread(read_dataset)
+        frame.attrs["mlite_version"] = {"dataset_id": dataset_id, "version_id": version.id,
+                                       "version": version.version_num, "sha256": version.hash_sha256}
+        return frame
     except Exception as exc:
         logger.warning("Could not read dataset %s: %s", dataset_id, type(exc).__name__)
         raise HTTPException(
@@ -151,6 +155,7 @@ async def list_monitoring(
 @router.get("/summary", response_model=MonitoringSummaryResponse)
 async def get_monitoring_summary(
     model_name: str | None = Query(None, description="Model to inspect"),
+    drift_days: int | None = Query(None, ge=1, le=90),
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Consolidated real monitoring dashboard metrics from PostgreSQL, MinIO, and Evidently."""
@@ -167,8 +172,11 @@ async def get_monitoring_summary(
         select(DriftEvaluation)
         .where(DriftEvaluation.model_name == active_model)
         .order_by(DriftEvaluation.created_at.desc())
-        .limit(10)
     )
+    if drift_days is not None:
+        drift_q = drift_q.where(DriftEvaluation.created_at >= datetime.now(UTC) - timedelta(days=drift_days)).limit(1001)
+    else:
+        drift_q = drift_q.limit(10)
     drift_res = await db.execute(drift_q)
     drift_history_models = list(drift_res.scalars().all())
     latest_drift = drift_history_models[0] if drift_history_models else None
@@ -221,7 +229,8 @@ async def get_monitoring_summary(
         model_name=active_model,
         models_available=available_models,
         latest_drift=DriftEvaluationResponse.model_validate(latest_drift) if latest_drift else None,
-        drift_history=[DriftEvaluationResponse.model_validate(d) for d in drift_history_models],
+        drift_history=[DriftEvaluationResponse.model_validate(d) for d in drift_history_models[:1000]],
+        drift_history_truncated=len(drift_history_models) > 1000,
         telemetry=telemetry_points,
         active_deployments=active_deployments,
         total_predictions=total_predictions,
@@ -238,8 +247,13 @@ async def trigger_drift_check(
 ) -> Any:
     """Compare the latest versions of two explicitly selected datasets."""
     await _require_model(db, payload.model_name)
-    if payload.deployment_id and await db.scalar(select(Deployment.id).where(Deployment.id == payload.deployment_id)) is None:
-        raise NotFoundError("Deployment", payload.deployment_id)
+    deployment = None
+    if payload.deployment_id:
+        deployment = await db.scalar(select(Deployment).where(Deployment.id == payload.deployment_id))
+        if deployment is None:
+            raise NotFoundError("Deployment", payload.deployment_id)
+        if deployment.model_name != payload.model_name:
+            raise HTTPException(422, "Choose a deployment of the selected model.")
     ref_df = await _load_dataframe_from_dataset(payload.reference_dataset_id, db, limit=payload.sample_limit)
     curr_df = (
         ref_df.copy()
@@ -249,14 +263,51 @@ async def trigger_drift_check(
     if ref_df.empty or curr_df.empty or not set(ref_df.columns).intersection(curr_df.columns):
         raise HTTPException(422, "Both datasets must contain rows and share at least one column.")
 
+    from packages.core.models.model_registry import ModelValidationReport, ModelVersion
+    from packages.monitoring.evidently_engine import DriftEngineUnavailable
+
+    selected = payload.feature_columns
+    selection = "selected columns" if selected else "all shared dataset columns (no recorded model signature)"
+    if selected is None:
+        signature_query = select(ModelValidationReport.report).join(
+            ModelVersion, ModelVersion.id == ModelValidationReport.version_id,
+        ).join(RegisteredModel, RegisteredModel.id == ModelVersion.model_id).where(
+            RegisteredModel.name == payload.model_name,
+        )
+        if deployment is not None:
+            signature_query = signature_query.where(ModelVersion.version == deployment.model_version)
+        signature_report = await db.scalar(signature_query.order_by(ModelVersion.version.desc(), ModelValidationReport.created_at.desc()).limit(1))
+        if isinstance(signature_report, dict):
+            signature = (signature_report.get("signature") or {}).get("inputs")
+            if isinstance(signature, str):
+                try:
+                    signature = json.loads(signature)
+                except json.JSONDecodeError as exc:
+                    raise HTTPException(422, "The recorded input signature is invalid. Select feature columns explicitly.") from exc
+            if isinstance(signature, list) and signature and all(isinstance(item.get("name"), str) for item in signature):
+                selected = [item["name"] for item in signature]
+                selection = "registered model input signature"
+    selected = selected or [name for name in ref_df.columns if name in curr_df.columns]
+    if len(selected) != len(set(selected)) or any(name not in ref_df or name not in curr_df for name in selected):
+        raise HTTPException(422, "Each selected model feature must exist in both datasets, without duplicates.")
+    context = {"reference": ref_df.attrs.get("mlite_version"), "current": curr_df.attrs.get("mlite_version"),
+               "feature_selection": selection, "columns": selected, "sample_limit": payload.sample_limit,
+               "sampling": "first rows, up to sample_limit", "deployment_id": payload.deployment_id,
+               "model_version": deployment.model_version if deployment else None}
     detector = DataDriftDetector(session=db, default_drift_threshold=payload.drift_threshold)
-    eval_record = await detector.evaluate_drift(
-        model_name=payload.model_name,
-        reference_df=ref_df,
-        current_df=curr_df,
-        deployment_id=payload.deployment_id,
-        run_id=f"eval-{uuid4().hex}",
-    )
+    try:
+        eval_record = await detector.evaluate_drift(
+            model_name=payload.model_name,
+            reference_df=ref_df[selected],
+            current_df=curr_df[selected],
+            deployment_id=payload.deployment_id,
+            run_id=f"eval-{uuid4().hex}",
+            evaluation_context=context,
+        )
+    except DriftEngineUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except (ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(422, "Evidently could not evaluate these features. Check column types and non-missing sample counts.") from exc
     return eval_record
 
 

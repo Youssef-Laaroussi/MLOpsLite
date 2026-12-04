@@ -424,8 +424,8 @@ export const deleteExperiment = async (experimentId: string): Promise<void> => {
 
 // ── Monitoring & Observability ─────────────────────────────────────
 
-export const fetchMonitoringSummary = async (modelName?: string): Promise<MonitoringSummary> => {
-  const res = await api.get("/monitoring/summary", { params: { model_name: modelName } });
+export const fetchMonitoringSummary = async (modelName?: string, driftDays?: number): Promise<MonitoringSummary> => {
+  const res = await api.get("/monitoring/summary", { params: { model_name: modelName, drift_days: driftDays } });
   return res.data;
 };
 
@@ -434,8 +434,9 @@ export const triggerDriftCheck = async (data: {
   drift_threshold?: number;
   reference_dataset_id: string;
   current_dataset_id: string;
+  feature_columns?: string[];
 }): Promise<any> => {
-  const res = await api.post("/monitoring/drift/check", data);
+  const res = await api.post("/monitoring/drift/check", data, { timeout: 120000 });
   return res.data;
 };
 

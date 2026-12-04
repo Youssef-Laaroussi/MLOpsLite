@@ -481,6 +481,28 @@ async def owned_deployment_metadata(deployment_id: str, service: DeploymentServi
     return await _proxy_inference(deployment_id, service, "metadata")
 
 
+@router.get("/{deployment_id}/test-input")
+async def deployment_test_input(deployment_id: str, service: DeploymentService = Depends(_get_service)):
+    """Inspect the owned registered version's schema and logged example; no inference."""
+    from packages.deployment.input_contract import load_input_contract
+    from packages.registry.service import ModelRegistryService
+
+    deployment = await service.get_deployment(deployment_id)
+    if deployment is None:
+        raise NotFoundError("Deployment", deployment_id)
+    version = await ModelRegistryService(service.session).get_version(deployment.model_name, deployment.model_version)
+    if version is None:
+        raise NotFoundError("Model version", str(deployment.model_version))
+    uri = version.mlflow_model_uri or version.artifact_path
+    if not uri:
+        raise HTTPException(409, "This model version has no registered artifact. Enter your own test data.")
+    try:
+        contract = await asyncio.wait_for(asyncio.to_thread(load_input_contract, uri), timeout=20)
+    except Exception as exc:
+        raise HTTPException(502, "The model schema could not be read. Retry or enter your own JSON data.") from exc
+    return {"model": deployment.model_name, "version": str(deployment.model_version), **contract}
+
+
 @router.get("/{deployment_id}/ready")
 async def owned_deployment_readiness(deployment_id: str, service: DeploymentService = Depends(_get_service)):
     return await _proxy_inference(deployment_id, service, "ready")

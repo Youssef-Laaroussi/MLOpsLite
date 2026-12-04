@@ -147,7 +147,7 @@ async def test_foreign_ids_and_mutations_are_denied(workspace_client):
         ("POST", "/models/model-b/versions/1/promote", {"stage": "STAGING"}),
         ("POST", "/models/register", {"name": "stolen-run", "run_id": "run-b"}),
         ("GET", "/deployments/dep-b", None), ("GET", "/deployments/dep-b/metrics", None),
-        ("GET", "/deployments/dep-b/metadata", None), ("GET", "/deployments/dep-b/ready", None),
+        ("GET", "/deployments/dep-b/test-input", None), ("GET", "/deployments/dep-b/metadata", None), ("GET", "/deployments/dep-b/ready", None),
         ("POST", "/deployments/dep-b/predict", {"inputs": [[1, 2]]}),
         ("POST", "/deployments/dep-b/stop", None),
         ("POST", "/deployments/dep-b/rollback", {"target_version": 1}),

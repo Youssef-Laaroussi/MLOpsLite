@@ -1,4 +1,5 @@
 import axios, { InternalAxiosRequestConfig } from "axios";
+import type { DeploymentInputContract, PredictionPayload, PredictionResult } from "./types";
 import {
   Project,
   RegisteredModel,
@@ -281,6 +282,16 @@ export const rollbackDeployment = async (deploymentId: string, targetVersion: nu
 
 // ── Live Model Test Prediction ─────────────────────────────────────
 
+export const fetchDeploymentTestInput = async (id: string, signal?: AbortSignal): Promise<DeploymentInputContract> =>
+  (await api.get(`/deployments/${encodeURIComponent(id)}/test-input`, { signal, timeout: 25000 })).data;
+
+export const runDeploymentPrediction = async (id: string, payload: PredictionPayload, signal?: AbortSignal) => {
+  const start = performance.now();
+  const response = await api.post<PredictionResult>(`/deployments/${encodeURIComponent(id)}/predict`, payload,
+    { signal, timeout: 30000 });
+  return { data: response.data, status: response.status, roundTripMs: Math.round(performance.now() - start) };
+};
+
 export const testModelPrediction = async (
   deploymentId: string,
   inputs: number[][]
@@ -292,7 +303,10 @@ export const testModelPrediction = async (
 };
 
 export const deploymentPredictionUrl = (deploymentId: string): string =>
-  `${API_BASE.replace(/\/$/, "")}/deployments/${encodeURIComponent(deploymentId)}/predict`;
+  new URL(
+    `${API_BASE.replace(/\/$/, "")}/deployments/${encodeURIComponent(deploymentId)}/predict`,
+    window.location.origin,
+  ).href;
 
 /** Real liveness probe routed through the authenticated backend (no CORS / no container exposure). */
 export const pingDeployment = async (id: string): Promise<{ prediction: any; latency_ms: number }> => {

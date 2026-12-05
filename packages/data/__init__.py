@@ -1,4 +1,4 @@
-"""MLite Dataset and Data Management package."""
+"""MLOpsLite Dataset and Data Management package."""
 
 from packages.data.dvc_manager import DVCManager
 from packages.data.parser import TabularDataParser, compute_sha256

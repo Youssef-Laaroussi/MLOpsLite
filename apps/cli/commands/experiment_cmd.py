@@ -24,12 +24,12 @@ def run(
     project: str = typer.Option(None, "--project", "-p", help="Project slug"),
     experiment_name: str = typer.Option(None, "--name", "-n", help="Experiment name"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """🚂 Execute a training script with automatic experiment tracking.
 
-    Sets MLFLOW_TRACKING_URI and registers the run under the active MLite project.
+    Sets MLFLOW_TRACKING_URI and registers the run under the active MLOpsLite project.
     """
     console.print(f"[cyan]▶[/cyan] Running training script: [bold]{script}[/bold]")
 
@@ -69,7 +69,7 @@ def run(
 def list_experiments(
     project: str = typer.Option(None, "--project", "-p", help="Filter by project slug"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
     limit: int = typer.Option(20, "--limit", "-l", help="Number of experiments to show"),
 ) -> None:
@@ -105,7 +105,7 @@ def list_experiments(
             )
         console.print(table)
     except httpx.ConnectError:
-        console.print("[red]✗ Cannot connect to MLite API. Is it running?[/red]")
+        console.print("[red]✗ Cannot connect to MLOpsLite API. Is it running?[/red]")
         raise typer.Exit(code=1)
     except Exception as e:
         console.print(f"[red]✗ Error: {e}[/red]")

@@ -8,7 +8,7 @@
 
 ## Overview
 
-MLite automatically publishes production-optimized, multi-architecture Docker images on every release tag (`v*.*.*`) and push to `main`. Users and platform engineers can deploy MLite immediately without compiling from source code.
+MLOpsLite automatically publishes production-optimized, multi-architecture Docker images on every release tag (`v*.*.*`) and push to `main`. Users and platform engineers can deploy MLOpsLite immediately without compiling from source code.
 
 ```
                   GitHub Actions Buildx

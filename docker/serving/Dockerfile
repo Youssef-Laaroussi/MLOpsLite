@@ -1,4 +1,4 @@
-# Standardized inference container for MLite model deployment
+# Standardized inference container for MLOpsLite model deployment
 # Base image: Python 3.12 slim
 FROM python:3.12-slim
 

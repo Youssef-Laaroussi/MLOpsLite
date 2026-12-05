@@ -13,7 +13,7 @@ def utc_now() -> datetime:
 
 
 class Base(DeclarativeBase):
-    """Base declarative class for all MLite SQL entities."""
+    """Base declarative class for all MLOpsLite SQL entities."""
 
     def __repr__(self) -> str:
         attrs = ", ".join(f"{k}={v!r}" for k, v in self.__dict__.items() if not k.startswith("_"))

@@ -23,7 +23,7 @@ def check_drift(
         0.20, "--threshold", "-t", help="Drift ratio threshold (default: 0.20)"
     ),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Run data drift detection comparing two uploaded datasets."""
@@ -71,7 +71,7 @@ def check_drift(
 def check_performance(
     model_name: str = typer.Argument(..., help="Registered model name"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Inspect live production performance metrics and concept degradation."""

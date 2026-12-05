@@ -397,7 +397,7 @@ async def get_html_report(
     html_content = f"""<!DOCTYPE html>
 <html>
 <head>
-  <title>MLite Evidently Drift Report - {escape(eval_rec.model_name)}</title>
+  <title>MLOpsLite Evidently Drift Report - {escape(eval_rec.model_name)}</title>
   <style>
     body {{ font-family: -apple-system, sans-serif; background: #0f172a; color: #f8fafc; padding: 40px; }}
     .card {{ background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; max-width: 800px; margin: 0 auto; }}

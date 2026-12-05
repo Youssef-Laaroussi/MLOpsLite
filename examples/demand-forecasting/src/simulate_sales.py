@@ -44,7 +44,7 @@ def simulate(
         Panel(
             f"[bold cyan]🚀 Starting Demand Forecast & Delayed Ground-Truth Simulation[/bold cyan]\n"
             f"Serving Endpoint: http://localhost:{serving_port}/predict\n"
-            f"MLite Feedback API: {api_url}/api/v1/deployments/{deployment_id}/feedback",
+            f"MLOpsLite Feedback API: {api_url}/api/v1/deployments/{deployment_id}/feedback",
             border_style="cyan",
         )
     )
@@ -88,7 +88,7 @@ def simulate(
             # Fallback estimation for offline demonstration mode
             predicted_val = float(round(actual_sales + (idx % 5 - 2) * 3.5, 1))
 
-        # 2. Ingest delayed ground truth feedback into MLite API
+        # 2. Ingest delayed ground truth feedback into MLOpsLite API
         feedback_status = "Skipped (Offline)"
         try:
             fb_payload = {
@@ -140,7 +140,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8200, help="Serving container port")
     parser.add_argument(
-        "--api-url", type=str, default="http://localhost:8000", help="MLite API URL"
+        "--api-url", type=str, default="http://localhost:8000", help="MLOpsLite API URL"
     )
     parser.add_argument(
         "--deployment-id", type=str, default="dep-demand-forecaster", help="Deployment ID"

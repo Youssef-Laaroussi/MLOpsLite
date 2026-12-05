@@ -6,7 +6,7 @@
 
 ## Overview
 
-The MLite Alert Engine aggregates anomaly events generated across the platform (severe data drift, container crashes, latency degradation) and dispatches actionable alerts while guarding against alert fatigue through configurable cooldown windows.
+The MLOpsLite Alert Engine aggregates anomaly events generated across the platform (severe data drift, container crashes, latency degradation) and dispatches actionable alerts while guarding against alert fatigue through configurable cooldown windows.
 
 ---
 

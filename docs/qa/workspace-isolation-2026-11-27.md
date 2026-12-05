@@ -112,7 +112,7 @@ sans identifiants de connexion sont dans le [fichier JSON](workspace-isolation-2
 
 ## Périmètre et limites
 
-L’isolation vérifiée concerne les comptes passant par MLite. Le propriétaire de
+L’isolation vérifiée concerne les comptes passant par MLOpsLite. Le propriétaire de
 la machine et les administrateurs disposant de Docker, PostgreSQL, MinIO ou du
 MLflow brut restent des opérateurs de confiance : les modèles exécutent du code
 sur leur infrastructure. PostgreSQL, MinIO et MLflow sont désormais exposés sur

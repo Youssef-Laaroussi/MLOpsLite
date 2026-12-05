@@ -48,7 +48,7 @@ async def submit_contact(
         raise HTTPException(503, "Contact delivery is unavailable.")
 
     message = EmailMessage()
-    message["Subject"] = f"MLite contact: {submission.topic}"
+    message["Subject"] = f"MLOpsLite contact: {submission.topic}"
     message["From"] = settings.contact_from_email
     message["To"] = settings.contact_to_email
     message["Reply-To"] = submission.email

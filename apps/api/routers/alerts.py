@@ -319,7 +319,7 @@ async def test_notification_channel(
         id="test-ping",
         event_type="TEST_PROBE",
         severity=AlertSeverity.INFO,
-        title="MLite Notification Probe",
+        title="MLOpsLite Notification Probe",
         message=f"Synthetic test event sent to channel '{channel.name}'",
         model_name="mlite-core",
         status=AlertStatus.OPEN,

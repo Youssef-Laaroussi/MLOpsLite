@@ -8,9 +8,9 @@ export function InstallationGate({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const installation = useInstallation();
 
-  if (installation.isPending || (isLoading && pathname === "/setup")) return <p className="p-6 text-slate-600" role="status">Loading your MLite installation…</p>;
+  if (installation.isPending || (isLoading && pathname === "/setup")) return <p className="p-6 text-slate-600" role="status">Loading your MLOpsLite installation…</p>;
   if (installation.isError) return <div role="alert" className="p-6 text-slate-700">
-    <p>Could not check the installation. Make sure the MLite API is running.</p>
+    <p>Could not check the installation. Make sure the MLOpsLite API is running.</p>
     <button className="mt-3 text-emerald-700 underline" onClick={() => void installation.refetch()}>Retry</button>
   </div>;
 

@@ -23,10 +23,10 @@ def login(
     username: str | None = typer.Option(None, "--username", "-u", help="Username or email address"),
     password: str | None = typer.Option(None, "--password", "-p", help="User password"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
-    """🔑 Log in to MLite and save credentials locally."""
+    """🔑 Log in to MLOpsLite and save credentials locally."""
     if not username:
         username = typer.prompt("Username or email")
     if not password:
@@ -62,7 +62,7 @@ def login(
             Panel(
                 f"[bold green]✓ Successfully logged in as [cyan]{username}[/cyan][/bold green]\n"
                 f"Session token saved to [dim]~/.mlite/credentials[/dim]",
-                title="MLite Auth",
+                title="MLOpsLite Auth",
                 border_style="green",
             )
         )
@@ -84,7 +84,7 @@ def logout() -> None:
 
 def whoami(
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """👤 Display information about the currently logged in user."""
@@ -132,7 +132,7 @@ api_key_app = typer.Typer(no_args_is_help=True, help="Manage API keys for CI/CD 
 def create_key(
     name: str = typer.Argument(..., help="Descriptive name for the API key (e.g. 'CI-Runner')"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Generate a new long-lived API key."""
@@ -172,7 +172,7 @@ def create_key(
 @api_key_app.command("list")
 def list_keys(
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """List all API keys belonging to the current user."""
@@ -194,7 +194,7 @@ def list_keys(
             )
             return
 
-        table = Table(title="MLite API Keys")
+        table = Table(title="MLOpsLite API Keys")
         table.add_column("ID", style="dim")
         table.add_column("Name", style="bold")
         table.add_column("Prefix")
@@ -222,7 +222,7 @@ def list_keys(
 def revoke_key(
     key_id: str = typer.Argument(..., help="API key ID to revoke"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Revoke an API key immediately."""
@@ -256,7 +256,7 @@ user_app = typer.Typer(no_args_is_help=True, help="Manage user accounts (Admin o
 @user_app.command("list")
 def list_users(
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """List all registered user accounts."""
@@ -277,7 +277,7 @@ def list_users(
             raise typer.Exit(code=1)
 
         users = res.json().get("users", [])
-        table = Table(title="MLite Registered Users")
+        table = Table(title="MLOpsLite Registered Users")
         table.add_column("ID", style="dim")
         table.add_column("Username", style="bold")
         table.add_column("Email")
@@ -311,7 +311,7 @@ def create_user_cmd(
     password: str | None = typer.Option(None, "--password", "-p", help="Initial password"),
     full_name: str | None = typer.Option(None, "--name", help="Full name"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Create a new user account (Admin only)."""

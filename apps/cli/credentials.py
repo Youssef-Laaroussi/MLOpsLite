@@ -1,4 +1,4 @@
-"""Credentials store for MLite CLI (Issue #25).
+"""Credentials store for MLOpsLite CLI (Issue #25).
 
 Manages local session token at ~/.mlite/credentials with secure permissions.
 """

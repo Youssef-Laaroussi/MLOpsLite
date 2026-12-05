@@ -5,10 +5,10 @@
 
 ---
 
-## Welcome to MLite!
+## Welcome to MLOpsLite!
 
-This tutorial guides you through your first complete machine learning lifecycle with MLite in under **5 minutes**:
-1. Initialize a new MLite project
+This tutorial guides you through your first complete machine learning lifecycle with MLOpsLite in under **5 minutes**:
+1. Initialize a new MLOpsLite project
 2. Version a training dataset
 3. Run an experiment and log metrics to MLflow
 4. Promote a model version to Production in the Registry
@@ -19,7 +19,7 @@ This tutorial guides you through your first complete machine learning lifecycle 
 
 ## Step 1: Initialize Your Project
 
-Create a new directory and initialize an MLite project workspace:
+Create a new directory and initialize an MLOpsLite project workspace:
 
 ```bash
 mkdir my-ml-project && cd my-ml-project
@@ -94,7 +94,7 @@ Open your browser at `http://localhost:5000` to see your experiment run metrics 
 
 ## Step 4: Register & Promote to Production
 
-Register your trained model version in the MLite central registry:
+Register your trained model version in the MLOpsLite central registry:
 
 ```bash
 # Register model version 1

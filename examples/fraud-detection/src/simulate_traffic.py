@@ -95,7 +95,7 @@ def simulate(port: int = 8100, api_url: str = "http://localhost:8000"):
             "Triggered Alert: [bold red]HIGH — Model Degradation Risk[/bold red]\n\n"
             "[bold green]Recommendation:[/bold green] Execute rollback to stable version 1:\n"
             "[cyan]  mlite rollback fraud-detector --to 1 --reason 'High feature drift surge'[/cyan]",
-            title="MLite Drift & Reliability Guard",
+            title="MLOpsLite Drift & Reliability Guard",
             border_style="red",
         )
     )
@@ -105,7 +105,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8100, help="Serving container port")
     parser.add_argument(
-        "--api-url", type=str, default="http://localhost:8000", help="MLite API URL"
+        "--api-url", type=str, default="http://localhost:8000", help="MLOpsLite API URL"
     )
     args = parser.parse_args()
     simulate(port=args.port, api_url=args.api_url)

@@ -1,6 +1,6 @@
 """Experiment tracking API endpoints (Issue #9).
 
-Proxies and indexes MLflow experiment metadata for the MLite platform.
+Proxies and indexes MLflow experiment metadata for the MLOpsLite platform.
 """
 
 from datetime import UTC, datetime

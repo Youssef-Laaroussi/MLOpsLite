@@ -1,6 +1,6 @@
 # Database Architecture & Migrations
 
-MLite uses **PostgreSQL 16** as its primary relational data store for metadata, datasets, models, deployment states, and audit logs.
+MLOpsLite uses **PostgreSQL 16** as its primary relational data store for metadata, datasets, models, deployment states, and audit logs.
 
 ---
 

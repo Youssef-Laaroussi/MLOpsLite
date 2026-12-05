@@ -83,7 +83,7 @@ To verify that shell autocompletion is active:
    deployment       -- Manage active model deployments
    experiment       -- Manage experiments and training runs
    init             -- Initialize a new ML project with standard structure
-   login            -- Log in to MLite and store credentials locally
+   login            -- Log in to MLOpsLite and store credentials locally
    logout           -- Log out and clear stored credentials
    model            -- Manage model registry and promotions
    monitor          -- Monitor feature drift and model performance

@@ -6,7 +6,7 @@
 
 ## Overview
 
-When the MLite Alert Engine detects an anomaly, `NotificationManager` fans out alerts to configured notification dispatchers. If an endpoint experiences a transient network outage, delivery is retried up to 3 times using exponential backoff.
+When the MLOpsLite Alert Engine detects an anomaly, `NotificationManager` fans out alerts to configured notification dispatchers. If an endpoint experiences a transient network outage, delivery is retried up to 3 times using exponential backoff.
 
 ---
 

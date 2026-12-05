@@ -1,6 +1,6 @@
 {
   "date": "2026-11-27",
-  "scope": "MLite authenticated workspaces; separate instance administration",
+  "scope": "MLOpsLite authenticated workspaces; separate instance administration",
   "live_checks": [
     {
       "name": "empty_private_projects",

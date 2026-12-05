@@ -1,1 +1,1 @@
-"""MLite Applications namespace."""
+"""MLOpsLite Applications namespace."""

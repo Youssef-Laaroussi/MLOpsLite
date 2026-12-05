@@ -44,7 +44,7 @@ class SlackDispatcher(BaseDispatcher):
                             "short": True,
                         },
                     ],
-                    "footer": "MLite Alert Engine",
+                    "footer": "MLOpsLite Alert Engine",
                     "ts": int(alert.created_at.timestamp()) if alert.created_at else None,
                 }
             ]

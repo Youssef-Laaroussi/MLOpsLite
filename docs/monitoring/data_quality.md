@@ -6,7 +6,7 @@
 
 ## Overview
 
-Corrupted training or inference data leads to silent model degradation. MLite provides automated data quality profiling powered by Polars, catching anomalies (missing columns, severe null rates, duplicate rows, extreme outliers) before model training or scoring runs.
+Corrupted training or inference data leads to silent model degradation. MLOpsLite provides automated data quality profiling powered by Polars, catching anomalies (missing columns, severe null rates, duplicate rows, extreme outliers) before model training or scoring runs.
 
 ---
 

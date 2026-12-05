@@ -1,4 +1,4 @@
-# Validation réelle MLite — 26 novembre 2026
+# Validation réelle MLOpsLite — 26 novembre 2026
 
 > Mise à jour : le défaut d’isolation décrit dans ce rapport historique a été
 > corrigé et retesté. Voir le [rapport d’isolation du 27 novembre](workspace-isolation-2026-11-27.md).

@@ -1,7 +1,7 @@
-# Contributing to MLite
+# Contributing to MLOpsLite
 
-First off, thank you for considering contributing to **MLite**! 🎉
-MLite is built for the community: a lightweight, self-hosted MLOps platform built for small teams who want full ML lifecycle management without the overhead of Kubernetes or proprietary cloud lock-in.
+First off, thank you for considering contributing to **MLOpsLite**! 🎉
+MLOpsLite is built for the community: a lightweight, self-hosted MLOps platform built for small teams who want full ML lifecycle management without the overhead of Kubernetes or proprietary cloud lock-in.
 
 ---
 
@@ -26,7 +26,7 @@ We maintain an organized list of **40 structured GitHub Issues** divided into mi
 
 ### 3. Suggesting Enhancements
 - Open a feature request discussing the proposal.
-- Clearly describe the use case, why existing features are insufficient, and how it aligns with MLite's core vision (self-hosted, simple, progressive complexity).
+- Clearly describe the use case, why existing features are insufficient, and how it aligns with MLOpsLite's core vision (self-hosted, simple, progressive complexity).
 
 ---
 

@@ -62,7 +62,7 @@ redacts URLs. API key secrets and recovery codes are never stored in plaintext.
 GitHub verification calls the repository API using the optional token; **Open**
 opens that configured repository. It does not install a GitHub App or create a
 CI pipeline. Kubernetes verification performs a real SelfSubjectAccessReview for
-listing pods in the chosen namespace; MLite model serving still uses Docker.
+listing pods in the chosen namespace; MLOpsLite model serving still uses Docker.
 
 For custom SMTP, Kubernetes or webhook destinations, the installer supplies
 approved `host:port` values in `MLITE_INTEGRATION_ALLOWED_HOSTS` and recreates the

@@ -295,7 +295,7 @@ export const DashboardOverview: React.FC = () => {
     <div className="lifecycle-dashboard">
       {apiError && <div role="alert" className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{apiError}<button onClick={() => loadData()} className="font-bold">Retry</button></div>}
       <div className="overview-hero">
-        <div><h1>Lifecycle &amp; Registry Overview</h1><p>An end-to-end view of your ML lifecycle — from data and experiments to model registry,<br className="hidden 2xl:block" /> deployment, and monitoring — all within your self-hosted MLite platform.</p></div>
+        <div><h1>Lifecycle &amp; Registry Overview</h1><p>An end-to-end view of your ML lifecycle — from data and experiments to model registry,<br className="hidden 2xl:block" /> deployment, and monitoring — all within your self-hosted MLOpsLite platform.</p></div>
         <LifecycleArtwork />
       </div>
       <nav className="lifecycle-strip" aria-label="ML Lifecycle">

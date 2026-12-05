@@ -175,7 +175,7 @@ export function AccountsSettings() {
                   Instance Accounts
                 </h3>
                 <p className="text-[13px] text-slate-500 mt-0.5">
-                  Manage accounts and existing global roles for this MLite installation ({teamUsers.length} total)
+                  Manage accounts and existing global roles for this MLOpsLite installation ({teamUsers.length} total)
                 </p>
               </div>
 

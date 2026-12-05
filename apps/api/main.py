@@ -1,4 +1,4 @@
-"""MLite FastAPI Application Entrypoint.
+"""MLOpsLite FastAPI Application Entrypoint.
 
 Creates the ASGI application with:
 - Centralized pydantic-settings configuration
@@ -75,7 +75,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     code = await initialize_instance(engine, configured_code)
     if code:
         logger.warning(
-            "MLite has no accounts. Normal registration is available at /signup. "
+            "MLOpsLite has no accounts. Normal registration is available at /signup. "
             "Optional initial-admin API code for POST /api/v1/setup: %s "
             "(one use; recover with 'mlite instance setup-code').", code,
         )
@@ -117,7 +117,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         description=(
-            "**MLite** – Lightweight Self-Hosted MLOps Platform REST API.\n\n"
+            "**MLOpsLite** – Lightweight Self-Hosted MLOps Platform REST API.\n\n"
             "Manage ML projects, datasets, experiments, model registry, "
             "deployments, and monitoring from a single unified API."
         ),

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# Create multiple databases for MLite and MLflow
+# Create multiple databases for MLOpsLite and MLflow
 function create_database() {
     local database=$1
     echo "Creating database '$database' if not exists..."

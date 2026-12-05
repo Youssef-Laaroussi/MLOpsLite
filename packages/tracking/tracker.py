@@ -1,4 +1,4 @@
-"""MLite experiment tracking wrapper — context manager and decorator.
+"""MLOpsLite experiment tracking wrapper — context manager and decorator.
 
 Provides a high-level `start_run()` context manager that wraps MLflow
 while automatically collecting metadata (Git SHA, Python version, OS, etc.).

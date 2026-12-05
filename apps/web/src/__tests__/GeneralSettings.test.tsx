@@ -15,7 +15,7 @@ describe("GeneralSettings account journeys",()=>{
 it("saves account settings and discards unsaved edits",async()=>{
  mount(<GeneralSettings/>);await waitFor(()=>expect(screen.getByLabelText(/Workspace Name/)).not.toBeDisabled());
  fireEvent.change(screen.getByLabelText(/Workspace Name/),{target:{value:"Research"}});
- fireEvent.click(screen.getByRole("button",{name:"Discard"}));expect(screen.getByLabelText(/Workspace Name/)).toHaveValue("MLite Workspace");
+ fireEvent.click(screen.getByRole("button",{name:"Discard"}));expect(screen.getByLabelText(/Workspace Name/)).toHaveValue("MLOpsLite Workspace");
  fireEvent.change(screen.getByLabelText(/Workspace Name/),{target:{value:"Research"}});
  fireEvent.change(screen.getByLabelText("Default data format"),{target:{value:"csv"}});
  fireEvent.click(screen.getByRole("switch",{name:"Save experiment form drafts"}));
@@ -24,6 +24,6 @@ it("saves account settings and discards unsaved edits",async()=>{
 });
 it("shows server failure without accepting unsaved changes",async()=>{
  mount(<GeneralSettings/>);await waitFor(()=>expect(screen.getByLabelText(/Workspace Name/)).not.toBeDisabled());vi.mocked(api.patch).mockRejectedValueOnce(new Error("Offline"));
- fireEvent.change(screen.getByLabelText(/Workspace Name/),{target:{value:"Draft"}});fireEvent.click(screen.getByRole("button",{name:"Save Changes"}));await screen.findByRole("alert");expect(state.general.workspaceName).toBe("MLite Workspace");
+ fireEvent.change(screen.getByLabelText(/Workspace Name/),{target:{value:"Draft"}});fireEvent.click(screen.getByRole("button",{name:"Save Changes"}));await screen.findByRole("alert");expect(state.general.workspaceName).toBe("MLOpsLite Workspace");
 });
 });

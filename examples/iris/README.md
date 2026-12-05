@@ -8,7 +8,7 @@
 
 ## Overview
 
-This starter example walks you through the entire MLite lifecycle using the classic Iris dataset:
+This starter example walks you through the entire MLOpsLite lifecycle using the classic Iris dataset:
 1. Initialize the project workspace
 2. Train a Scikit-Learn Logistic Regression model
 3. Log metrics, parameters, and model artifacts to MLflow

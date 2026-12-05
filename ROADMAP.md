@@ -1,11 +1,11 @@
-# MLite Project Roadmap & GitHub Issues Catalog
+# MLOpsLite Project Roadmap & GitHub Issues Catalog
 
-> **Platform:** MLite — Lightweight Self-Hosted MLOps Platform  
+> **Platform:** MLOpsLite — Lightweight Self-Hosted MLOps Platform
 > **Total Issues:** 40  
 > **Milestones:** 10 (M0 → M9)  
 > **Governance:** Apache 2.0 Open Source  
 
-This document serves as the master index for all **40 concrete GitHub Issues** planned for MLite.  
+This document serves as the master index for all **40 concrete GitHub Issues** planned for MLOpsLite.
 Each issue is fully documented in English with complete technical specifications across the 8 mandatory engineering sections:
 **Problem**, **Objective**, **Proposed solution**, **Technical requirements**, **Acceptance criteria**, **Tests**, **Documentation**, and **Dependencies**.
 
@@ -61,7 +61,7 @@ M9: Release (#39 - #40)   ◄─────── M8: Docs & Examples (#33 - #3
 | # | Issue Title | Priority | Labels | Specification File |
 | :-: | :--- | :---: | :--- | :--- |
 | **#7** | **Implement project management API and workspace lifecycle** | `P0` | `feature` `P0` | [View Issue Spec](.github/issues/M1_core_mlops/07_implement_project_management_api.md) |
-| **#8** | **Implement MLite CLI developer experience with Typer and Rich** | `P0` | `cli` `P0` | [View Issue Spec](.github/issues/M1_core_mlops/08_implement_mlite_cli.md) |
+| **#8** | **Implement MLOpsLite CLI developer experience with Typer and Rich** | `P0` | `cli` `P0` | [View Issue Spec](.github/issues/M1_core_mlops/08_implement_mlite_cli.md) |
 | **#9** | **Implement experiment tracking engine and training run runner** | `P0` | `mlflow` `P0` | [View Issue Spec](.github/issues/M1_core_mlops/09_implement_experiment_tracking.md) |
 | **#10** | **Implement centralized model registry with staging and promotion** | `P0` | `registry` `P0` | [View Issue Spec](.github/issues/M1_core_mlops/10_implement_model_registry.md) |
 
@@ -148,8 +148,8 @@ M9: Release (#39 - #40)   ◄─────── M8: Docs & Examples (#33 - #3
 
 | # | Issue Title | Priority | Labels | Specification File |
 | :-: | :--- | :---: | :--- | :--- |
-| **#39** | **Prepare and publish MLite v0.1.0 MVP community release** | `P0` | `release` `P0` | [View Issue Spec](.github/issues/M9_release/39_prepare_v010_release.md) |
-| **#40** | **Prepare and publish MLite v1.0.0 General Availability (GA) production release** | `P2` | `release` `P2` | [View Issue Spec](.github/issues/M9_release/40_prepare_v100_release.md) |
+| **#39** | **Prepare and publish MLOpsLite v0.1.0 MVP community release** | `P0` | `release` `P0` | [View Issue Spec](.github/issues/M9_release/39_prepare_v010_release.md) |
+| **#40** | **Prepare and publish MLOpsLite v1.0.0 General Availability (GA) production release** | `P2` | `release` `P2` | [View Issue Spec](.github/issues/M9_release/40_prepare_v100_release.md) |
 
 ---
 
@@ -164,4 +164,4 @@ As a maintainer, you can create each issue directly in the GitHub web interface:
 
 ---
 
-*Generated for MLite open-source community development.*
+*Generated for MLOpsLite open-source community development.*

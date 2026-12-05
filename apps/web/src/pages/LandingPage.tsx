@@ -85,24 +85,24 @@ export const LandingPage: React.FC = () => {
 
   const faqItems = [
     {
-      q: "What is MLite and how is it different from cloud MLOps platforms?",
-      a: "MLite is a 100% self-hosted, open-source MLOps platform. Unlike AWS SageMaker or GCP Vertex AI, MLite has zero vendor lock-in and zero per-model egress fees. You run PostgreSQL, MinIO S3 storage, MLflow tracking, and Docker-based container serving directly on your own hardware with complete data sovereignty.",
+      q: "What is MLOpsLite and how is it different from cloud MLOps platforms?",
+      a: "MLOpsLite is a 100% self-hosted, open-source MLOps platform. Unlike AWS SageMaker or GCP Vertex AI, MLOpsLite has zero vendor lock-in and zero per-model egress fees. You run PostgreSQL, MinIO S3 storage, MLflow tracking, and Docker-based container serving directly on your own hardware with complete data sovereignty.",
     },
     {
-      q: "Is MLite completely free and open source?",
-      a: "Yes! MLite is licensed under the Apache 2.0 open-source license. The core features—model registry, Docker container serving endpoints, and automated drift detection—are free forever for individual developers, research labs, and enterprise teams.",
+      q: "Is MLOpsLite completely free and open source?",
+      a: "Yes! MLOpsLite is licensed under the Apache 2.0 open-source license. The core features—model registry, Docker container serving endpoints, and automated drift detection—are free forever for individual developers, research labs, and enterprise teams.",
     },
     {
-      q: "How does Docker model serving work in MLite?",
-      a: "When you deploy a model version, MLite packages your artifact into an isolated Docker container with an embedded FastAPI web server, live health probes, and automatic port binding. You achieve sub-50ms inference latency without proprietary vendor runtimes.",
+      q: "How does Docker model serving work in MLOpsLite?",
+      a: "When you deploy a model version, MLOpsLite packages your artifact into an isolated Docker container with an embedded FastAPI web server, live health probes, and automatic port binding. You achieve sub-50ms inference latency without proprietary vendor runtimes.",
     },
     {
-      q: "How does MLite monitor data drift and model degradation?",
-      a: "MLite runs statistical drift evaluations (Population Stability Index / PSI, Wasserstein distance, KS-tests) powered by Evidently AI. When feature distributions shift between baseline training and live inference, MLite alerts you and can trigger automatic rollback.",
+      q: "How does MLOpsLite monitor data drift and model degradation?",
+      a: "MLOpsLite runs statistical drift evaluations (Population Stability Index / PSI, Wasserstein distance, KS-tests) powered by Evidently AI. When feature distributions shift between baseline training and live inference, MLOpsLite alerts you and can trigger automatic rollback.",
     },
     {
-      q: "Can I integrate MLite into my existing CI/CD or Python pipelines?",
-      a: "Yes. MLite offers a terminal CLI (mlite deploy ...), and fully documented REST OpenAPI endpoints to plug straight into GitHub Actions, Airflow, or Kubeflow.",
+      q: "Can I integrate MLOpsLite into my existing CI/CD or Python pipelines?",
+      a: "Yes. MLOpsLite offers a terminal CLI (mlite deploy ...), and fully documented REST OpenAPI endpoints to plug straight into GitHub Actions, Airflow, or Kubeflow.",
     },
   ];
 
@@ -241,11 +241,11 @@ export const LandingPage: React.FC = () => {
               <div className="w-11 h-11 flex items-center justify-center bg-slate-50/90 rounded-2xl border border-slate-200/90 shadow-xs p-2 transition-all group-hover:border-[#3BB48C]/50 group-hover:bg-white group-hover:shadow-sm">
                 <img
                   src="/logo.png"
-                  alt="MLite Logo"
+                  alt="MLOpsLite Logo"
                   className="w-full h-full object-contain transition-transform group-hover:scale-105 select-none"
                 />
               </div>
-              <span className="font-black text-slate-900 text-2xl tracking-tight">MLite</span>
+              <span className="font-black text-slate-900 text-2xl tracking-tight">MLOpsLite</span>
             </Link>
             <span className="text-[11px] px-2.5 py-0.5 rounded-md font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
               v1.0.0 GA
@@ -408,7 +408,7 @@ export const LandingPage: React.FC = () => {
               <div className="relative w-full max-w-xl group transition-transform duration-700 hover:scale-[1.02] animate-float-slow">
                 <img
                   src="/hero-isometric.jpg"
-                  alt="MLite Real-time MLOps Platform Isometric Illustration"
+                  alt="MLOpsLite Real-time MLOps Platform Isometric Illustration"
                   className="w-full h-auto object-contain block select-none mix-blend-multiply"
                   style={{
                     WebkitMaskImage: "radial-gradient(ellipse at 50% 50%, black 65%, transparent 92%)",
@@ -719,7 +719,7 @@ export const LandingPage: React.FC = () => {
                 <div className="absolute -inset-1 bg-gradient-to-tr from-[#3BB48C]/20 to-teal-100/30 rounded-3xl blur-xl pointer-events-none -z-10" />
                 <img
                   src="/faq-illustration.jpg"
-                  alt="MLite FAQ and Open Source Technical Support"
+                  alt="MLOpsLite FAQ and Open Source Technical Support"
                   className="w-full h-auto object-contain rounded-2xl select-none"
                 />
               </div>
@@ -783,7 +783,7 @@ export const LandingPage: React.FC = () => {
           {/* Section Heading */}
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
             <h2 className="font-display text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-              Get in Touch with the <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3BB48C] to-[#1E6B52]">MLite Community</span>
+              Get in Touch with the <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3BB48C] to-[#1E6B52]">MLOpsLite Community</span>
             </h2>
             <p className="text-slate-600 text-sm sm:text-base">
               Have questions about self-hosting, encountered an issue with Docker model serving, or want to contribute to the open-source platform? We're here to help.
@@ -804,7 +804,7 @@ export const LandingPage: React.FC = () => {
                     Contact Us
                   </h3>
                   <p className="text-slate-600 text-sm leading-relaxed">
-                    MLite is built for data scientists and engineers who demand sovereignty over their MLOps stack. Share your feedback, report a bug, or ask for architecture advice.
+                    MLOpsLite is built for data scientists and engineers who demand sovereignty over their MLOps stack. Share your feedback, report a bug, or ask for architecture advice.
                   </p>
                 </div>
 
@@ -813,7 +813,7 @@ export const LandingPage: React.FC = () => {
                   <div className="relative max-w-md w-full rounded-2xl overflow-hidden border border-emerald-100/60 shadow-md bg-white p-2">
                     <img
                       src="/contact-illustration.jpg"
-                      alt="MLite Open Source Support and Community"
+                      alt="MLOpsLite Open Source Support and Community"
                       className="w-full h-auto object-contain rounded-xl select-none transition-transform duration-500 group-hover:scale-[1.02]"
                     />
                   </div>
@@ -926,7 +926,7 @@ export const LandingPage: React.FC = () => {
                           value={contactMessage}
                           maxLength={5000}
                           onChange={(e) => setContactMessage(e.target.value)}
-                          placeholder="Tell us what you are working on, any questions about MLite, or details about your deployment setup..."
+                          placeholder="Tell us what you are working on, any questions about MLOpsLite, or details about your deployment setup..."
                           className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition resize-none"
                         />
                       </div>
@@ -987,7 +987,7 @@ export const LandingPage: React.FC = () => {
             <div className="w-16 h-16 mx-auto bg-slate-50/90 rounded-2xl p-3 shadow-sm border border-slate-200/90 flex items-center justify-center">
               <img
                 src="/logo.png"
-                alt="MLite"
+                alt="MLOpsLite"
                 className="w-full h-full object-contain select-none"
               />
             </div>
@@ -1042,9 +1042,9 @@ export const LandingPage: React.FC = () => {
             <div className="max-w-md space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 flex items-center justify-center bg-white rounded-xl border border-slate-200 p-1.5 shadow-sm">
-                  <img src="/logo.png" alt="MLite Logo" className="w-full h-full object-contain" />
+                  <img src="/logo.png" alt="MLOpsLite Logo" className="w-full h-full object-contain" />
                 </div>
-                <span className="font-display font-black text-white text-2xl tracking-tight">MLite</span>
+                <span className="font-display font-black text-white text-2xl tracking-tight">MLOpsLite</span>
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-[#3BB48C] border border-emerald-800">
                   v1.0.0
                 </span>
@@ -1093,7 +1093,7 @@ export const LandingPage: React.FC = () => {
             <div className="flex items-center gap-4 shrink-0">
               <img
                 src="/logo.png"
-                alt="MLite Logo"
+                alt="MLOpsLite Logo"
                 className="h-20 sm:h-28 md:h-36 w-auto object-contain select-none drop-shadow-lg"
               />
             </div>
@@ -1105,14 +1105,14 @@ export const LandingPage: React.FC = () => {
                 WebkitTextStroke: "2px rgba(59, 180, 140, 0.32)",
               }}
             >
-              MLite
+              MLOpsLite
             </span>
           </div>
 
           {/* Sub-Footer Bar */}
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 border-t border-slate-800">
             <div className="flex items-center gap-2">
-              <span>© 2026 MLite Project. Created by Youssef Laaroussi.</span>
+              <span>© 2026 MLOpsLite Project. Created by Youssef Laaroussi.</span>
               <span>•</span>
               <span className="text-slate-300">Apache 2.0 Open Source License</span>
             </div>

@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Central configuration for the MLite API.
+    """Central configuration for the MLOpsLite API.
 
     All values fall back to sensible defaults suitable for local
     docker-compose development.
@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     )
 
     # ── Application ──────────────────────────────────────────
-    app_name: str = "MLite API"
+    app_name: str = "MLOpsLite API"
     app_version: str = "0.1.0"
     debug: bool = os.getenv("DEBUG", "false").lower() in ("true", "1", "yes")
     log_level: str = os.getenv("LOG_LEVEL", "INFO")

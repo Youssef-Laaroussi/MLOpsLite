@@ -1,4 +1,4 @@
-"""MLite Database module providing async SQLAlchemy 2.0 engine, sessions, and base models."""
+"""MLOpsLite Database module providing async SQLAlchemy 2.0 engine, sessions, and base models."""
 
 from .base import Base, TimestampMixin, UUIDMixin
 from .session import (

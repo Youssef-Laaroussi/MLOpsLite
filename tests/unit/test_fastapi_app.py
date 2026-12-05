@@ -111,7 +111,7 @@ class TestAppFactory:
     """Verify the application factory produces a correctly configured app."""
 
     def test_app_title(self, app):
-        assert app.title == "MLite API"
+        assert app.title == "MLOpsLite API"
 
     def test_app_version(self, app):
         assert app.version == "0.1.0"
@@ -153,7 +153,7 @@ class TestHealthEndpoints:
         resp = _run(_get(app, "/api/v1/info"))
         assert resp.status_code == 200
         data = resp.json()
-        assert data["name"] == "MLite API"
+        assert data["name"] == "MLOpsLite API"
         assert data["version"] == "0.1.0"
         assert data["docs_url"] == "/docs"
 
@@ -298,7 +298,7 @@ class TestOpenAPISchema:
         resp = _run(_get(app, "/openapi.json"))
         assert resp.status_code == 200
         schema = resp.json()
-        assert schema["info"]["title"] == "MLite API"
+        assert schema["info"]["title"] == "MLOpsLite API"
         assert schema["info"]["version"] == "0.1.0"
 
     def test_openapi_paths_include_all_routers(self, app):
@@ -441,7 +441,7 @@ class TestSettings:
 
     def test_default_values(self):
         s = Settings()
-        assert s.app_name == "MLite API"
+        assert s.app_name == "MLOpsLite API"
         assert s.app_version == "0.1.0"
         assert s.debug is False
         assert s.port == 8000

@@ -1,4 +1,4 @@
-"""MLite Experiment Tracking package."""
+"""MLOpsLite Experiment Tracking package."""
 
 from .mlflow_client import (
     MLiteMLflowManager,

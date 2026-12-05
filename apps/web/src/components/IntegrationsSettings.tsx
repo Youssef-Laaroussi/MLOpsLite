@@ -16,7 +16,7 @@ const integrations: Integration[] = [
   { id: "evidently", name: "Evidently", logo: "/logos/evidently.png", description: "Monitor data and model quality: drift and performance.", docs: "https://docs.evidentlyai.com/", appPath: "/app/monitoring" },
   { id: "docker", name: "Docker", logo: "/logos/docker.svg", description: "Build, package, and deploy ML services.", docs: "https://docs.docker.com/", appPath: "/app/deployments", match: /Docker/i },
   { id: "kubernetes", name: "Kubernetes", logo: "/logos/settings-kubernetes.svg", description: "Verify cluster access for your external ML workloads.", docs: "https://kubernetes.io/docs/", appPath: "/app/services" },
-  { id: "slack", name: "Slack", logo: "/logos/slack.png", description: "Get alerts and notifications from MLite.", docs: "https://api.slack.com/messaging/webhooks", appPath: "/app/settings?tab=notifications" },
+  { id: "slack", name: "Slack", logo: "/logos/slack.png", description: "Get alerts and notifications from MLOpsLite.", docs: "https://api.slack.com/messaging/webhooks", appPath: "/app/settings?tab=notifications" },
 ];
 function serviceFor(integration: Integration, services: SubsystemService[]) { return integration.match ? services.find(service => integration.match!.test(service.name)) : undefined; }
 function Logo({ integration }: { integration: Integration }) { return <img className="integration-tool-logo" src={integration.logo} alt={`${integration.name} logo`} width={38} height={38}/>; }
@@ -33,7 +33,7 @@ function IntegrationDialog({ integration, service, library, checking, onCheck, o
     <dl><div><dt>Connection status</dt><dd>{service ? service.status === "online" ? "Connected" : "Unreachable" : library?.status === "installed" ? "Installed " + library.version : "Not verified"}</dd></div>{service && <div><dt>Last probe latency</dt><dd>{service.latency}</dd></div>}</dl>
     <p>This core service is managed by the installation. Connection checks below use the running server; account integrations have separate credential forms.</p>
     {integration.id === "postgresql" && !service && <p className="integration-dialog-note">The database probe may represent PostgreSQL or SQLite. It does not confirm a PostgreSQL connection.</p>}
-    <footer><button type="button" disabled={checking} onClick={onCheck}><RefreshCw size={14} className={checking ? "animate-spin" : undefined}/>{checking ? "Checking…" : "Check connection"}</button><Link to={integration.appPath}>Open in MLite</Link><a href={integration.docs} target="_blank" rel="noreferrer">Setup documentation<ExternalLink size={14}/></a></footer>
+    <footer><button type="button" disabled={checking} onClick={onCheck}><RefreshCw size={14} className={checking ? "animate-spin" : undefined}/>{checking ? "Checking…" : "Check connection"}</button><Link to={integration.appPath}>Open in MLOpsLite</Link><a href={integration.docs} target="_blank" rel="noreferrer">Setup documentation<ExternalLink size={14}/></a></footer>
   </dialog>;
 }
 export function IntegrationsSettings() {
@@ -47,16 +47,16 @@ export function IntegrationsSettings() {
     (serviceFor(integration, verifiedServices)?.status === "online" && (integration.id !== "postgresql" || connections.data?.database_type === "postgresql")));
   const available = integrations.filter(integration => !active.includes(integration));
   return <div className="settings-integrations">
-    <p className="integrations-intro">Connect MLite with your favorite tools to extend your MLOps workflow.</p>
+    <p className="integrations-intro">Connect MLOpsLite with your favorite tools to extend your MLOps workflow.</p>
     <section className="integrations-banner"><div className="integrations-banner-icon"><Puzzle size={38}/></div><div className="integrations-banner-copy"><h2>Integrations</h2><p>Connect and manage third-party tools for data, training, tracking, and deployment.</p></div><div className="integrations-banner-art" aria-hidden="true"><svg viewBox="0 0 500 120" preserveAspectRatio="none"><path fill="#e4fbea" d="M0 120Q90 20 180 65T350 35T500 0V120Z"/><path fill="#baf1cb" d="M100 120Q220 25 290 65T500 15V120Z"/></svg><span><img src="/logo.png" alt=""/></span></div></section>
     {services.isError && <p role="alert" className="integrations-load-error">Connections could not be verified.<button type="button" onClick={() => void services.refetch()}><RefreshCw size={13}/>Retry</button></p>}
     {connections.isError && <p role="alert">Account integrations could not be loaded.<button type="button" onClick={() => void connections.refetch()}>Retry integrations</button></p>}
-    <section className="profile-card integrations-group"><header className="integrations-section-title"><Layers/><div><h2>Active Integrations ({active.length})</h2><p>Tools connected to your MLite workspace.</p></div></header>
+    <section className="profile-card integrations-group"><header className="integrations-section-title"><Layers/><div><h2>Active Integrations ({active.length})</h2><p>Tools connected to your MLOpsLite workspace.</p></div></header>
       {active.length ? <div className="integrations-active-grid">{active.map(integration => {
         const mlflowUrl = integration.id === "mlflow" ? externalMlflowUrl() : integration.id === "github" && connectionFor("github")?.config.repository ? `https://github.com/${connectionFor("github")!.config.repository}` : null;
         return <article className="integration-active-card" key={integration.id}>
           <div className="integration-active-content"><Logo integration={integration}/><div className="integration-copy"><h3>{integration.name}</h3><p>{integration.description}</p></div><div className="integration-state"><span className="integration-connected"><CheckCircle2 size={12}/>{connectionFor(integration.id)?.status ?? (libraryFor(integration.id)?.status === "installed" ? "Installed" : "Connected")}</span><button type="button" role="switch" aria-label={`${integration.name} connection`} aria-checked="true" disabled title="Manage this integration with Configure" className="integration-switch"><span/></button></div></div>
-          <footer>{mlflowUrl ? <a href={mlflowUrl} target="_blank" rel="noreferrer"><ExternalLink size={13}/>Open</a> : <Link to={integration.appPath} title={`Open ${integration.name} in MLite`}><ExternalLink size={13}/>Open</Link>}<button type="button" onClick={() => setSelected(integration)}><Settings size={14}/>Configure</button></footer>
+          <footer>{mlflowUrl ? <a href={mlflowUrl} target="_blank" rel="noreferrer"><ExternalLink size={13}/>Open</a> : <Link to={integration.appPath} title={`Open ${integration.name} in MLOpsLite`}><ExternalLink size={13}/>Open</Link>}<button type="button" onClick={() => setSelected(integration)}><Settings size={14}/>Configure</button></footer>
         </article>;
       })}</div> : <p className="integrations-empty">{services.isPending ? "Checking existing connections…" : services.isError ? "No connections verified. Retry the connection checks." : "No active connections verified. Choose a tool below for setup details."}</p>}
     </section>

@@ -9,7 +9,7 @@ from rich.panel import Panel
 
 console = Console()
 
-DEFAULT_MLITE_YAML = """# MLite project configuration
+DEFAULT_MLITE_YAML = """# MLOpsLite project configuration
 # Docs: https://github.com/Youssef-Laaroussi/MLOpsLite
 
 project:
@@ -39,7 +39,7 @@ def init(
     directory: str = typer.Option(".", "--dir", help="Parent directory"),
     path: str | None = typer.Option(None, "--path", "-p", help="Explicit target directory path"),
 ) -> None:
-    """🏗️  Initialize a new MLite ML project with standard directory structure."""
+    """🏗️  Initialize a new MLOpsLite ML project with standard directory structure."""
     if path:
         project_dir = Path(path)
     else:
@@ -56,7 +56,7 @@ def init(
     # Write mlite.yaml
     yaml_content = DEFAULT_MLITE_YAML.format(
         name=project_name,
-        description=description or f"MLite project: {project_name}",
+        description=description or f"MLOpsLite project: {project_name}",
     )
     (project_dir / "mlite.yaml").write_text(yaml_content)
 
@@ -72,7 +72,7 @@ def init(
 
     # Write .gitignore
     gitignore_lines = [
-        "# MLite local config",
+        "# MLOpsLite local config",
         ".mlite/",
         "",
         "# Python",
@@ -112,7 +112,7 @@ def init(
             f"  [dim]cd {project_name}[/dim]\n"
             "  [dim]mlite status[/dim]\n"
             "  [dim]mlite experiment run src/train.py[/dim]",
-            title="🚀 MLite Init",
+            title="🚀 MLOpsLite Init",
             border_style="green",
         )
     )

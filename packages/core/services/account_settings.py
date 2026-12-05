@@ -61,6 +61,8 @@ def view(record):
         name: schema.model_validate(getattr(record, name, None) or {}).model_dump()
         for name, schema in SCHEMAS.items()
     }
+    if values["general"]["workspaceName"] == "MLite Workspace":
+        values["general"]["workspaceName"] = "MLOpsLite Workspace"
     region = {name: values["preferences"][name] for name in REGION}
     values["general"].update(
         {name: value for name, value in region.items() if name != "appearance"}

@@ -248,7 +248,7 @@ class DockerManager:
         return status.get("status") == "RUNNING"
 
     def list_managed_containers(self) -> list[dict[str, Any]]:
-        """List active inference containers managed by MLite."""
+        """List active inference containers managed by MLOpsLite."""
         if not self.is_available:
             return []
         try:

@@ -8,7 +8,7 @@
 
 ## Overview
 
-MLite provides a secure, self-hosted authentication subsystem designed for multi-tenant and enterprise deployments:
+MLOpsLite provides a secure, self-hosted authentication subsystem designed for multi-tenant and enterprise deployments:
 - **OAuth2 Password Flow with JWT Bearer Tokens:** Short-lived access tokens (default: 60 minutes) signed using HMAC SHA-256 (`HS256`).
 - **Refresh Tokens:** Long-lived tokens (default: 7 days) allowing clients to renew sessions seamlessly without storing plaintext user passwords.
 - **Argon2 / Bcrypt Password Hashing:** Passwords are never stored in plaintext and are hashed using bcrypt with adaptive work factor salting.
@@ -21,7 +21,7 @@ MLite provides a secure, self-hosted authentication subsystem designed for multi
 
 ```
 ┌──────────────┐         POST /api/v1/auth/login          ┌──────────────┐
-│    Client    │ ───────────────────────────────────────► │  MLite API   │
+│    Client    │ ───────────────────────────────────────► │  MLOpsLite API   │
 │ (CLI/Web/App)│                                          │  (FastAPI)   │
 │              │ ◄─────────────────────────────────────── │              │
 └──────────────┘       access_token (60m) + refresh_token └──────────────┘

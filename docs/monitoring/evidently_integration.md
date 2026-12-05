@@ -6,11 +6,11 @@
 
 ## Overview
 
-MLite integrates **Evidently AI** to automate statistical comparison between baseline training distributions (`reference_data`) and live serving requests (`current_data`).
+MLOpsLite integrates **Evidently AI** to automate statistical comparison between baseline training distributions (`reference_data`) and live serving requests (`current_data`).
 
 Every evaluation generates:
 1. **Interactive Standalone HTML Report**: Full visualization with histograms, quantile-quantile plots, and statistical p-values.
-2. **Structured JSON Metrics**: Machine-readable drift summary ingested by the MLite alert engine and web dashboard.
+2. **Structured JSON Metrics**: Machine-readable drift summary ingested by the MLOpsLite alert engine and web dashboard.
 3. **MinIO Persistence**: Stored under `s3://mlite-evaluations/<project>/<model_version>/<run_id>/`.
 
 ---
@@ -49,4 +49,4 @@ The HTML report can be accessed directly from the REST API:
 GET /api/v1/monitoring/reports/{id}/html
 ```
 
-Or embedded directly inside the MLite React Dashboard under the **Monitoring** tab.
+Or embedded directly inside the MLOpsLite React Dashboard under the **Monitoring** tab.

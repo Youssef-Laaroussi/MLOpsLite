@@ -1,14 +1,14 @@
 import React from "react";
 
 /* ──────────────────────────────────────────────────────────────────────────
- * MLite Chart Kit — shared building blocks for enterprise-grade analytics
+ * MLOpsLite Chart Kit — shared building blocks for enterprise-grade analytics
  * (Power BI / Tableau / Looker inspired). Built on top of Recharts.
  * ────────────────────────────────────────────────────────────────────────── */
 
 // Curated categorical palette for high-readability enterprise analytics:
 // Primary emerald/sage green brand, clean slate grays, and red reserved for drift / alerts.
 export const PALETTE = {
-  brand: "#10B981",       // MLite Primary Emerald Green (kept brand identity)
+  brand: "#10B981",       // MLOpsLite Primary Emerald Green (kept brand identity)
   brandDark: "#047857",   // Deep Forest Green
   brandLight: "#34D399",  // Muted Soft Green
   brandPale: "#A7F3D0",   // Very light Sage

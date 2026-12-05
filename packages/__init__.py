@@ -1,1 +1,1 @@
-"""MLite shared library packages."""
+"""MLOpsLite shared library packages."""

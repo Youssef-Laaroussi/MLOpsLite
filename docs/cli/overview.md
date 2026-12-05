@@ -1,4 +1,4 @@
-# MLite CLI — Overview
+# MLOpsLite CLI — Overview
 
 > **Entry point:** `mlite`  
 > **Installation:** `pip install -e .` (from project root)
@@ -32,7 +32,7 @@ mlite model compare fraud-xgb --v1 1 --v2 2
 
 | Variable | Default | Description |
 |---|---|---|
-| `MLITE_API_URL` | `http://localhost:8000` | MLite API base URL |
+| `MLITE_API_URL` | `http://localhost:8000` | MLOpsLite API base URL |
 | `MLFLOW_TRACKING_URI` | `http://localhost:5000` | MLflow tracking server |
 | `MINIO_ENDPOINT` | `http://localhost:9000` | MinIO storage endpoint |
 

@@ -39,7 +39,7 @@ class EmailDispatcher(BaseDispatcher):
             return False
 
         msg = MIMEMultipart("alternative")
-        msg["Subject"] = f"[{alert.severity.value}] MLite Alert: {alert.title}"
+        msg["Subject"] = f"[{alert.severity.value}] MLOpsLite Alert: {alert.title}"
         msg["From"] = self.from_email
         msg["To"] = ", ".join(self.recipients)
 
@@ -51,7 +51,7 @@ class EmailDispatcher(BaseDispatcher):
     <p><strong>Event:</strong> {alert.event_type}</p>
     <p><strong>Model:</strong> {alert.model_name or "N/A"}</p>
     <p style="background: #0f172a; padding: 12px; border-radius: 6px; font-family: monospace;">{alert.message}</p>
-    <p style="color: #64748b; font-size: 12px;">Delivered by MLite Alert Engine</p>
+    <p style="color: #64748b; font-size: 12px;">Delivered by MLOpsLite Alert Engine</p>
   </div>
 </body>
 </html>"""

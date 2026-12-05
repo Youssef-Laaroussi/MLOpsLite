@@ -54,7 +54,7 @@ def create_snapshot(storage, location, expected_sha256, prefix, version_num):
         if source_sha256 != expected_sha256:
             raise ValueError("Stored dataset bytes do not match the registered SHA-256 checksum.")
         git(root, "init", "--quiet")
-        git(root, "config", "user.name", "MLite dataset snapshots")
+        git(root, "config", "user.name", "MLOpsLite dataset snapshots")
         git(root, "config", "user.email", "snapshots@mlite.local")
         dvc = DVCManager(root, remote_url=remote)
         require(dvc.init_project())

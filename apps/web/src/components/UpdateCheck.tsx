@@ -17,7 +17,7 @@ function newer(tag: string) {
 }
 export function UpdateNotice() {
   const check = useUpdateCheck();
-  return check.data?.latest_version && newer(check.data.latest_version) ? <aside className="profile-card settings-update-notice" role="status">MLite {check.data.latest_version} is available. <a href={check.data.url} target="_blank" rel="noreferrer">View release</a></aside> : null;
+  return check.data?.latest_version && newer(check.data.latest_version) ? <aside className="profile-card settings-update-notice" role="status">MLOpsLite {check.data.latest_version} is available. <a href={check.data.url} target="_blank" rel="noreferrer">View release</a></aside> : null;
 }
 export function UpdateCheck() {
   const check = useUpdateCheck(); const format = useFormatters();

@@ -1,6 +1,6 @@
 # MLflow Tracking Architecture & Artifact Integration
 
-MLite leverages **MLflow 2.15+** as its core experiment tracking and model registry storage engine, backed by **PostgreSQL 16** for relational metadata and **MinIO** for artifact storage.
+MLOpsLite leverages **MLflow 2.15+** as its core experiment tracking and model registry storage engine, backed by **PostgreSQL 16** for relational metadata and **MinIO** for artifact storage.
 
 ---
 
@@ -8,7 +8,7 @@ MLite leverages **MLflow 2.15+** as its core experiment tracking and model regis
 
 ```
 ┌─────────────────┐       Metrics & Runs       ┌─────────────────────────┐
-│    MLite CLI    │ ─────────────────────────► │      MLflow Server      │
+│    MLOpsLite CLI    │ ─────────────────────────► │      MLflow Server      │
 │ & Training Code │                            │     (Port 5000)         │
 └────────┬────────┘                            └───────┬─────────┬───────┘
          │                                             │         │

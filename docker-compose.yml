@@ -126,7 +126,7 @@ services:
       start_period: 20s
 
   # ----------------------------------------------------------------------------
-  # MLite FastAPI Backend
+  # MLOpsLite FastAPI Backend
   # ----------------------------------------------------------------------------
   mlite-api:
     build:
@@ -180,7 +180,7 @@ services:
       start_period: 15s
 
   # ----------------------------------------------------------------------------
-  # MLite React Dashboard Web UI (Live HMR Development)
+  # MLOpsLite React Dashboard Web UI (Live HMR Development)
   # ----------------------------------------------------------------------------
   mlite-ui:
     build:

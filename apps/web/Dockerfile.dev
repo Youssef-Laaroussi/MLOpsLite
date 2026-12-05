@@ -1,4 +1,4 @@
-# Development Dockerfile for MLite React Dashboard with Live HMR
+# Development Dockerfile for MLOpsLite React Dashboard with Live HMR
 FROM node:20-alpine
 
 WORKDIR /app

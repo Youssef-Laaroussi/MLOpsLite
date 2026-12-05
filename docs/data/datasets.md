@@ -6,7 +6,7 @@
 
 ## Overview
 
-MLite ensures that training data is tracked with the same rigor as model weights and code. Every dataset version is immutable, content-hashed with SHA-256, and stored in MinIO object storage under the `mlite-datasets` bucket.
+MLOpsLite ensures that training data is tracked with the same rigor as model weights and code. Every dataset version is immutable, content-hashed with SHA-256, and stored in MinIO object storage under the `mlite-datasets` bucket.
 
 ---
 
@@ -91,7 +91,7 @@ mlite data list
 ## Add a version to an existing dataset
 
 Open the dataset details and choose **Upload new version** in the header. Select a
-file in the dataset's format. MLite uploads it to this same dataset, assigns the
+file in the dataset's format. MLOpsLite uploads it to this same dataset, assigns the
 next version number on the server and opens **Version Lineage** after refreshing.
 Use **Data preview** to switch between the stored versions. To create a DVC
 snapshot for the new upload, open **DVC Version Control**, select that version and

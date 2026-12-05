@@ -31,7 +31,7 @@ def _save_config(data: dict) -> None:
 def view() -> None:
     """📋 Display current CLI configuration."""
     config = _load_config()
-    table = Table(title="MLite Configuration", show_lines=True)
+    table = Table(title="MLOpsLite Configuration", show_lines=True)
     table.add_column("Key", style="cyan", no_wrap=True)
     table.add_column("Value", style="green")
     for k, v in sorted(config.items()):

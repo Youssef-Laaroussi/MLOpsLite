@@ -235,20 +235,17 @@ button.monitoring-cell:hover,button.monitoring-cell:focus-visible { outline:2px 
 #monitoring-automatic .online-window-table small { line-height:1.5; }
 @media(max-width:600px) { #monitoring-drift .monitoring-heatmap { min-width:480px; } #monitoring-automatic .online-window-table { min-width:600px; } }
 
-/* Automatic monitoring uses the existing Experiments-style tab navigation. */
-#monitoring-automatic { display:grid; gap:12px; min-width:0; }
-#monitoring-automatic .online-tabs { display:flex; flex-wrap:wrap; gap:4px; padding:0; background:#fafbfc; }
-#monitoring-automatic .online-tabs button { display:flex; align-items:center; justify-content:center; gap:9px; min-height:34px; padding:5px clamp(10px,1.6cqw,25px); border:1px solid transparent; border-radius:10px; font-size:12px; white-space:nowrap; }
-#monitoring-automatic .online-tabs button:hover { background:#f0f4f7; }
-#monitoring-automatic .online-tabs button[aria-pressed="true"] { background:linear-gradient(#f0fcf2,#e2f6e7); border-color:#49b45a; font-weight:750; }
-#monitoring-automatic .online-tabs button[aria-pressed="true"] svg { color:#098529; }
-#monitoring-automatic .online-card { padding:14px; min-height:0; }
-#monitoring-automatic .online-card-header h2 { font-size:17px; gap:10px; }
-#monitoring-automatic .online-card-header h2 > svg:first-child { color:#098529; }
-#monitoring-automatic .online-card-header .online-heading-info { color:#56647d; }
-#monitoring-automatic .online-overview-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-#monitoring-automatic .online-view-content > .monitoring-caption { margin:8px 0 12px; }
+/* Reuse the actual Experiments tab and panel styles without another palette. */
+#monitoring-automatic { gap:13px; min-width:0; }
+#monitoring-automatic .online-deployment-selector { display:flex; flex-direction:row; align-items:center; gap:12px; max-width:600px; margin:0 5px 14px; font-size:12px; color:inherit; }
+#monitoring-automatic .online-deployment-selector select { flex:1; min-width:0; padding:7px 10px; border-color:#dfe5eb; background:linear-gradient(#fff,#f8fafb); color:inherit; border-radius:10px; }
+#monitoring-automatic .online-overview-table { width:100%; table-layout:fixed; font-size:12px; }
+#monitoring-automatic .online-overview-table :is(th,td) { padding:12px 16px; text-align:center; white-space:normal; overflow-wrap:anywhere; }
+#monitoring-automatic .online-view-content > .monitoring-caption,#monitoring-automatic .online-content-card > section > .monitoring-caption { margin:0 5px 12px; }
+#monitoring-automatic .online-overview-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 5px 0; }
 #monitoring-automatic .online-view-content[hidden] { display:none; }
-#monitoring-automatic .online-tabs button:focus-visible { outline:2px solid #087b32; outline-offset:2px; }
-html[data-theme="dark"] #monitoring-automatic .online-tabs { background:var(--ui-surface); }
-html[data-theme="dark"] #monitoring-automatic .online-tabs button[aria-pressed="true"] { background:#163825; border-color:#49b45a; color:var(--ui-text); }
+#monitoring-automatic .online-form { gap:13px; }
+#monitoring-automatic .online-form :is(input,select),#monitoring-automatic .online-view-content textarea { border-color:#dfe5eb; border-radius:10px; background:linear-gradient(#fff,#f8fafb); color:inherit; font-size:12px; }
+html[data-theme="dark"] #monitoring-automatic .online-tabs,html[data-theme="dark"] #monitoring-automatic .experiments-tabs { background:var(--ui-surface); }
+html[data-theme="dark"] #monitoring-automatic :is(.online-deployment-selector select,.online-form input,.online-form select,.online-view-content textarea) { background:var(--ui-surface); border-color:var(--ui-border); color:var(--ui-text); }
+@media(max-width:600px) { #monitoring-automatic .online-overview-table { min-width:550px; } #monitoring-automatic .online-deployment-selector { align-items:stretch; flex-direction:column; gap:6px; } }

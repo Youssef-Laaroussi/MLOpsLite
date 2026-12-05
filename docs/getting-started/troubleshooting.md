@@ -73,4 +73,4 @@ MINIO_PORT=9002
 
 - **GitHub Issues:** [File a Bug or Feature Request](https://github.com/Youssef-Laaroussi/MLOpsLite/issues)
 - **Discussions:** [Community Forum & Q&A](https://github.com/Youssef-Laaroussi/MLOpsLite/discussions)
-- **Documentation:** [MLite Documentation Portal](http://localhost:8000/docs)
+- **Documentation:** [MLOpsLite Documentation Portal](http://localhost:8000/docs)

@@ -7,7 +7,7 @@
 
 ## Hardware Specifications
 
-MLite is engineered as a lightweight, self-hosted alternative to heavy enterprise MLOps platforms (such as Kubeflow or AWS SageMaker). It runs comfortably on local developer laptops and budget cloud virtual private servers (VPS).
+MLOpsLite is engineered as a lightweight, self-hosted alternative to heavy enterprise MLOps platforms (such as Kubeflow or AWS SageMaker). It runs comfortably on local developer laptops and budget cloud virtual private servers (VPS).
 
 | Resource | Minimum (Local Dev) | Recommended (Team / Prod) |
 | :--- | :--- | :--- |
@@ -20,10 +20,10 @@ MLite is engineered as a lightweight, self-hosted alternative to heavy enterpris
 
 ## Required Software Dependencies
 
-Before installing MLite, ensure the following core tools are installed on your host system:
+Before installing MLOpsLite, ensure the following core tools are installed on your host system:
 
 ### 1. Docker Engine & Docker Compose
-MLite uses Docker Compose to orchestrate its core microservices (PostgreSQL, MinIO, MLflow, API, and Web UI).
+MLOpsLite uses Docker Compose to orchestrate its core microservices (PostgreSQL, MinIO, MLflow, API, and Web UI).
 - **Docker Engine:** `v24.0+`
 - **Docker Compose:** `v2.20+` (Compose plugin syntax: `docker compose`)
 
@@ -62,10 +62,10 @@ Ensure the following local network ports are free and not occupied by preexistin
 
 | Service | Port | Protocol | Purpose |
 | :--- | :---: | :---: | :--- |
-| **MLite API** | `8000` | HTTP | Core REST API and OpenAPI Swagger docs (`/docs`) |
+| **MLOpsLite API** | `8000` | HTTP | Core REST API and OpenAPI Swagger docs (`/docs`) |
 | **React UI** | `3000` | HTTP | Single-pane web dashboard |
 | **MLflow UI** | `5000` | HTTP | Experiment tracking and model metrics portal |
 | **MinIO API** | `9000` | HTTP | S3-compatible object storage API |
 | **MinIO Console**| `9001` | HTTP | MinIO web management console |
-| **PostgreSQL** | `5432` | TCP | Metadata database for MLite and MLflow |
+| **PostgreSQL** | `5432` | TCP | Metadata database for MLOpsLite and MLflow |
 | **Model Serving**| `8100–8200` | HTTP | Dynamic containerized inference ports |

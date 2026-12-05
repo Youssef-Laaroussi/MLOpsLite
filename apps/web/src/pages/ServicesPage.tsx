@@ -125,7 +125,7 @@ export function ServicesPage() {
   const hasInventory = Boolean(subsystems.data || platform.data || deployments.data);
   const inventory: Service[] = [
     {
-      id: "api", name: "MLite API", type: "API",
+      id: "api", name: "MLOpsLite API", type: "API",
       status: platform.data?.status === "healthy" ? "Healthy" : platform.data ? "Degraded" : "Unknown",
       latency: platform.data?.latency, version: platform.data?.version,
     },

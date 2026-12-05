@@ -4,7 +4,7 @@ Open **Monitoring → Feature Drift Heatmap → Run Evaluation**. Select a regis
 model, a reference dataset and a current dataset. The reference normally represents
 training/accepted data; current data represents a newer batch to compare.
 
-MLite runs the real **Evidently 0.7.23 reporting API** (`evidently.legacy.report.Report`,
+MLOpsLite runs the real **Evidently 0.7.23 reporting API** (`evidently.legacy.report.Report`,
 `DatasetDriftMetric`, `DataDriftTable`). There is no successful statistical fallback:
 if Evidently is unavailable or cannot calculate a result, the evaluation fails.
 No p-values or healthy states are manufactured.
@@ -33,7 +33,7 @@ See [Evidently's drift parameters](https://docs-old.evidentlyai.com/user-guide/c
 
 The **dataset drift threshold** (default 0.20) is the required share of drifting
 features for Evidently's dataset-level decision. It is separate from each feature's
-statistical threshold and from MLite's descriptive LOW/MEDIUM/HIGH categories:
+statistical threshold and from MLOpsLite's descriptive LOW/MEDIUM/HIGH categories:
 LOW <10%, MEDIUM 10–25%, HIGH >25% of evaluated features drifting.
 
 ## Heatmap and reports

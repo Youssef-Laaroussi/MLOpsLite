@@ -19,7 +19,7 @@ def list_models(
     project: str = typer.Option(None, "--project", "-p", help="Filter by project slug"),
     stage: str = typer.Option(None, "--stage", "-s", help="Filter by stage"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """📦 List registered models."""
@@ -65,7 +65,7 @@ def list_models(
             )
         console.print(table)
     except httpx.ConnectError:
-        console.print("[red]✗ Cannot connect to MLite API.[/red]")
+        console.print("[red]✗ Cannot connect to MLOpsLite API.[/red]")
         raise typer.Exit(code=1)
 
 
@@ -75,7 +75,7 @@ def register(
     run_id: str = typer.Option(..., "--run-id", "-r", help="MLflow run ID"),
     project: str = typer.Option(None, "--project", "-p", help="Project slug"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """📝 Register a model from an MLflow run."""
@@ -96,7 +96,7 @@ def register(
             console.print(f"[red]✗ Registration failed: {resp.text}[/red]")
             raise typer.Exit(code=1)
     except httpx.ConnectError:
-        console.print("[red]✗ Cannot connect to MLite API.[/red]")
+        console.print("[red]✗ Cannot connect to MLOpsLite API.[/red]")
         raise typer.Exit(code=1)
 
 
@@ -111,7 +111,7 @@ def promote(
         help="Target stage: CANDIDATE, STAGING, PRODUCTION, ARCHIVED",
     ),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """⬆️  Promote a model version to a new stage."""
@@ -131,7 +131,7 @@ def promote(
             console.print(f"[red]✗ Promotion failed: {resp.text}[/red]")
             raise typer.Exit(code=1)
     except httpx.ConnectError:
-        console.print("[red]✗ Cannot connect to MLite API.[/red]")
+        console.print("[red]✗ Cannot connect to MLOpsLite API.[/red]")
         raise typer.Exit(code=1)
 
 
@@ -141,7 +141,7 @@ def compare(
     v1: int = typer.Option(..., "--v1", help="First version to compare"),
     v2: int = typer.Option(..., "--v2", help="Second version to compare"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """⚖️  Compare two model versions side by side."""
@@ -183,5 +183,5 @@ def compare(
 
         console.print(table)
     except httpx.ConnectError:
-        console.print("[red]✗ Cannot connect to MLite API.[/red]")
+        console.print("[red]✗ Cannot connect to MLOpsLite API.[/red]")
         raise typer.Exit(code=1)

@@ -6,7 +6,7 @@
 
 ## Health Check Architecture
 
-MLite implements a multi-tier health monitoring system for deployed model containers:
+MLOpsLite implements a multi-tier health monitoring system for deployed model containers:
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -18,7 +18,7 @@ MLite implements a multi-tier health monitoring system for deployed model contai
           ▲
           │ Periodic HTTP Polling (every 30s)
 ┌────────────────────────────────────────────────────────┐
-│ MLite DeploymentSupervisor                             │
+│ MLOpsLite DeploymentSupervisor                             │
 │   ├── Docker Engine: Checks container status & exit    │
 │   ├── Docker Stats: Collects CPU %, Memory MB          │
 │   └── Database: Persists metrics & flags FAILED state  │
@@ -126,6 +126,6 @@ Example terminal output:
   - Re-register model version with self-contained conda / pip requirements in MLflow.
 
 ### 3. Port Conflict on Startup
-- **Cause**: Port already occupied by another host process outside MLite.
+- **Cause**: Port already occupied by another host process outside MLOpsLite.
 - **Remedy**:
-  - Let MLite auto-select a port from the pool: `mlite deploy fraud-detector --version 1` (omit `--port`).
+  - Let MLOpsLite auto-select a port from the pool: `mlite deploy fraud-detector --version 1` (omit `--port`).

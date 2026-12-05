@@ -1,4 +1,4 @@
-"""Unit tests for MLite CLI commands using Typer CliRunner (Issue #28).
+"""Unit tests for MLOpsLite CLI commands using Typer CliRunner (Issue #28).
 
 Tests argument parsing, flags, environment variables, exit codes,
 and formatted terminal outputs across:
@@ -28,7 +28,7 @@ class TestCliConfigCommands:
         with patch("apps.cli.commands.config_cmd.CONFIG_PATH", tmp_path / "config.json"):
             result = runner.invoke(app, ["config", "view"])
             assert result.exit_code == 0
-            assert "MLite Configuration" in result.output
+            assert "MLOpsLite Configuration" in result.output
 
     def test_config_set_and_get(self, tmp_path):
         with patch("apps.cli.commands.config_cmd.CONFIG_PATH", tmp_path / "config.json"):

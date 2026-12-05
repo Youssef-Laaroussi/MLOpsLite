@@ -8,7 +8,7 @@
 
 ## Overview
 
-MLite enforces automated code quality, typing verification, comprehensive testing, security scanning, and multi-arch Docker image packaging on every Pull Request and branch commit.
+MLOpsLite enforces automated code quality, typing verification, comprehensive testing, security scanning, and multi-arch Docker image packaging on every Pull Request and branch commit.
 
 ```
 Pull Request / Push

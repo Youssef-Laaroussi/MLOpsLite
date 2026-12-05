@@ -1,1 +1,1 @@
-"""MLite Core Foundation package."""
+"""MLOpsLite Core Foundation package."""

@@ -52,7 +52,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 app = FastAPI(
-    title=f"MLite Inference Serving — {MODEL_NAME}",
+    title=f"MLOpsLite Inference Serving — {MODEL_NAME}",
     version=MODEL_VERSION,
     lifespan=lifespan,
 )
@@ -72,7 +72,7 @@ async def count_failed_predictions(request: Request, call_next):
         expected = os.getenv("MLITE_SERVING_TOKEN", "")
         supplied = request.headers.get("X-MLite-Serving-Token", "")
         if not expected or not secrets.compare_digest(expected, supplied):
-            return JSONResponse({"detail": "Use the authenticated MLite deployment API."}, status_code=401)
+            return JSONResponse({"detail": "Use the authenticated MLOpsLite deployment API."}, status_code=401)
     response = await call_next(request)
     if request.method == "POST" and request.url.path == "/predict" and response.status_code >= 400:
         global request_count, error_count

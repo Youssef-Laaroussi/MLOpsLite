@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# MLite Docker Compose Infrastructure Verification Script
+# MLOpsLite Docker Compose Infrastructure Verification Script
 # ==============================================================================
 set -e
 
@@ -10,7 +10,7 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${ROOT_DIR}"
 
 echo "======================================================================"
-echo "🚀 MLite Docker Compose Infrastructure Verification"
+echo "🚀 MLOpsLite Docker Compose Infrastructure Verification"
 echo "======================================================================"
 
 # 1. Check Compose syntax
@@ -59,7 +59,7 @@ docker compose ps
 
 if [ "$all_healthy" = true ]; then
     echo "======================================================================"
-    echo "✅ ALL MLite services are running and healthy!"
+    echo "✅ ALL MLOpsLite services are running and healthy!"
     echo "   - Web UI:      http://localhost:3000"
     echo "   - FastAPI API: http://localhost:8000/docs"
     echo "   - MLflow:      http://localhost:5000"

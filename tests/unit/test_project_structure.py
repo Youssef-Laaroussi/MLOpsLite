@@ -1,4 +1,4 @@
-"""Verification of MLite monorepo workspace structure."""
+"""Verification of MLOpsLite monorepo workspace structure."""
 
 import importlib
 from pathlib import Path

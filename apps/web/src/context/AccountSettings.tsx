@@ -26,7 +26,7 @@ export const notificationDefaults: NotificationPreferences = { channels: { email
   events: { experiments: true, deployments: true, monitoring: true, alerts: true, models: false, projects: false }, frequency: "realtime" };
 
 export function defaults(): AccountSettings {
-  return { user_id: "", saved: false, preferences: { ...preferenceDefaults }, general: { workspaceName: "MLite Workspace", dataFormat: "parquet",
+  return { user_id: "", saved: false, preferences: { ...preferenceDefaults }, general: { workspaceName: "MLOpsLite Workspace", dataFormat: "parquet",
     saveDrafts: true, checkUpdates: false, timezone: "UTC", dateFormat: "medium", numberFormat: "en-US", language: "en" },
     profile: { jobTitle: "", organization: "", location: "", bio: "", avatar: "", language: "en", timezone: "UTC", appearance: "light" },
     notifications: { ...notificationDefaults, channels: { ...notificationDefaults.channels }, events: { ...notificationDefaults.events } } };
@@ -43,7 +43,7 @@ function cached(userId?: string): AccountSettings {
     } catch { /* Server remains authoritative. */ }
   }
   if (!["csv", "parquet", "json"].includes(data.general.dataFormat)) data.general.dataFormat = "parquet";
-  if (!data.general.workspaceName.trim()) data.general.workspaceName = "MLite Workspace";
+  if (!data.general.workspaceName.trim() || data.general.workspaceName === "MLite Workspace") data.general.workspaceName = "MLOpsLite Workspace";
   data.preferences.compute = "cpu"; data.preferences.modelFormat = "mlflow"; data.preferences.modelVersioning = true;
   const choices = { language: ["en", "fr", "ar"], dateFormat: ["medium", "day-first", "iso"], refresh: ["5", "15", "30", "60"],
     logging: ["DEBUG", "INFO", "WARNING", "ERROR"], editorTheme: ["vscode-light", "vscode-dark", "github"],

@@ -78,9 +78,9 @@ export function ApiKeysSettings() {
   const activeCount = keys.filter(key => keyStatus(key) === "Active").length;
 
   return <div className="settings-apikeys">
-    <p className="apikeys-intro">Create and manage API keys to access the MLite API programmatically.</p>
+    <p className="apikeys-intro">Create and manage API keys to access the MLOpsLite API programmatically.</p>
     <section className="apikeys-banner">
-      <span className="apikeys-banner-icon"><Code2/></span><div className="apikeys-banner-copy"><h2>API Keys</h2><p>Generate secure API keys to integrate MLite with your tools, scripts, and CI/CD pipelines.</p></div>
+      <span className="apikeys-banner-icon"><Code2/></span><div className="apikeys-banner-copy"><h2>API Keys</h2><p>Generate secure API keys to integrate MLOpsLite with your tools, scripts, and CI/CD pipelines.</p></div>
       <div className="apikeys-banner-art" aria-hidden="true"><svg className="apikeys-banner-waves" viewBox="0 0 600 140" preserveAspectRatio="none"><path d="M0 140C150 60 180 75 310 0H600V140Z" fill="#edffed"/><path d="M65 140C210 65 270 90 390 0H600V140Z" fill="#dbffde"/><path d="M180 140C290 90 355 75 450 0H600V140Z" fill="#baffca"/><path d="M285 140C390 95 400 70 530 0H600V140Z" fill="#9affb5"/><path d="M380 140C470 115 470 65 600 28V140Z" fill="#70ffa1"/><path d="M450 140C510 125 540 90 600 80V140Z" fill="#35fa77"/></svg><span><Code2/></span></div>
     </section>
     {error && <div className="apikeys-error" role="alert">{error}<button type="button" onClick={() => { void loadKeys(); void access.refetch(); }}><RefreshCw size={14}/>Retry</button></div>}

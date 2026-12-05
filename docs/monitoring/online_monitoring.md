@@ -118,4 +118,4 @@ POST /api/v1/monitoring/online/{deployment_id}/labels
   the reporting workflow exposed by the installed version's `legacy` namespace.
 - [SageMaker model quality architecture](https://docs.aws.amazon.com/sagemaker/latest/dg/model-monitor-model-quality.html):
   capture, labelled outcomes matched to predictions, and scheduled quality jobs.
-  MLite implements this pattern locally; it does not depend on that AWS service.
+  MLOpsLite implements this pattern locally; it does not depend on that AWS service.

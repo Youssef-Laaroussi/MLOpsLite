@@ -7,7 +7,7 @@
 
 ## Overview
 
-All MLite REST API endpoints return consistent, standardized JSON error responses. Every response includes the `X-Request-ID` header to facilitate distributed debugging across application logs.
+All MLOpsLite REST API endpoints return consistent, standardized JSON error responses. Every response includes the `X-Request-ID` header to facilitate distributed debugging across application logs.
 
 ---
 
@@ -74,7 +74,7 @@ When a request payload fails schema validation, FastAPI returns detailed field-l
 
 ## Request Tracing with `X-Request-ID`
 
-Every request processed by MLite is assigned an RFC 4122 UUID header:
+Every request processed by MLOpsLite is assigned an RFC 4122 UUID header:
 ```http
 HTTP/1.1 404 Not Found
 Date: Fri, 18 Sep 2026 19:15:00 GMT

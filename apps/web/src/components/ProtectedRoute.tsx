@@ -17,7 +17,7 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode; adminOnly?: b
       <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
         <div className="flex flex-col items-center gap-4 animate-fade-in-up">
           <div className="w-12 h-12 bg-white rounded-2xl border border-slate-200 shadow-sm p-2">
-            <img src="/logo.png" alt="MLite" className="w-full h-full object-contain" />
+            <img src="/logo.png" alt="MLOpsLite" className="w-full h-full object-contain" />
           </div>
           <div className="w-8 h-8 border-3 border-[#3BB48C]/20 border-t-[#3BB48C] rounded-full animate-spin" />
           <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">

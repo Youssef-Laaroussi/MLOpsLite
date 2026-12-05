@@ -86,11 +86,17 @@ Status: `200 OK`
   "predictions": [1, 0],
   "model": "fraud-detector",
   "version": "2",
-  "latency_ms": 2.418
+  "latency_ms": 2.418,
+  "deployment_id": "actual-serving-deployment-id",
+  "prediction_ids": ["captured-row-id-1", "captured-row-id-2"]
 }
 ```
 
 `latency_ms` measures model computation, excluding the API/network round trip.
+The API returns one captured ID per output row, in the same order. Use those IDs
+to submit real delayed outcomes; Canary responses identify the deployment that
+actually served the request. Configure closed-window drift and labelled quality
+in [Automatic Monitoring](../monitoring/online_monitoring.md).
 
 ---
 
@@ -141,3 +147,40 @@ print(f"Latency: {data['latency_ms']} ms")
 1. **Batch Size Tuning**: For tabular inference, batch sizes between **64 and 512 rows** achieve optimal CPU SIMD utilization.
 2. **Use Split Format for Large Batches**: When sending more than 100 rows, use `dataframe_split` rather than `dataframe_records` to reduce JSON serialization overhead by 60–80%.
 3. **HTTP Keep-Alive**: Reuse persistent HTTP connections (`httpx.Client()` or `requests.Session()`) to eliminate TCP/TLS handshake latency.
+
+## Test a deployed model in the dashboard
+
+Open **Deployments → deployment details → Test prediction**. The panel reads the
+selected registered version's signature and logged MLflow `input_example` through
+`GET /api/v1/deployments/{deployment_id}/test-input`. This operation reads metadata
+and an optional example only: it does not load model code, run inference or read
+another account's resources. Logged examples are limited to 64 KB and previewed
+with at most five rows. If no compatible example exists, supply your own data.
+
+Review the example, edit JSON, or select **Form (one row)** when a named scalar
+schema is available. The JSON editor supports all three tabular envelopes above.
+The interactive tester accepts up to 100 rows and 64 KB per request; this is a UI
+limit, not a change to the inference API contract. Tensor or complex signatures
+remain visible in the schema, but do not generate misleading scalar form fields.
+
+Select **Run prediction** to make one real authenticated request to this exact
+deployed version. Authentication uses the signed-in account's normal session;
+there is no token to paste. No prediction runs automatically when the panel opens.
+Tests bypass shared Canary allocation, affect real inference counters and latency
+telemetry, and can affect configured alert/rollback policies. They are not a
+separate monitoring sandbox. Do not use this manual tester as a load benchmark.
+
+Results show the HTTP status, returned model/version, predictions, model computation
+latency and total browser round-trip time separately. Validation and server failures
+are displayed as errors; a failed POST is not automatically replayed by the tester.
+**Check health** remains a separate liveness/model-loaded check.
+
+Expand **Use from an application** to copy cURL or Python (`requests`) examples
+built from your selected endpoint and input. Set `MLITE_API_KEY` in your own
+environment using an API key from Settings. Examples contain no browser session
+credentials and use the configured API URL/current installation origin.
+
+The interaction follows the input/result workflow documented for
+[Azure Machine Learning online endpoints](https://learn.microsoft.com/en-us/azure/machine-learning/how-to-deploy-managed-online-endpoints)
+and the signature/input-example conventions described by
+[MLflow](https://mlflow.org/docs/latest/ml/model/signatures/).

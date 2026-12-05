@@ -1,3 +1,7 @@
+import { useRefreshInterval } from "../context/AccountSettings";
+import { FeatureDriftHeatmap, driftFeatures as features, driftValue } from "../components/FeatureDriftHeatmap";
+import { OnlineMonitoringPanel } from "../components/OnlineMonitoringPanel";
+import { predictionError } from "../utils/prediction";
 import { boundedScore, performanceMetrics, performanceTime, trendDayValue, trendPoints } from "../utils/performanceTrend";
 import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
@@ -97,13 +101,7 @@ function Trend({ values }: { values: (number | null)[] }) {
   return <svg className="monitoring-sparkline" viewBox="0 0 76 19" aria-hidden="true"><path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" /></svg>;
 }
 
-type Feature = { drift_detected?: boolean; p_value?: number; drift_score?: number; stat_test?: string; stattest_name?: string; stattest_threshold?: number; reference_mean?: number; current_mean?: number };
 type PerformanceSample = { model_name: string; model_version?: number | null; dataset_version_id?: string | null; deployment_id: string | null; created_at: string; metrics: Record<string, number> | null };
-function features(report: DriftEvaluationItem) {
-  const details = report.metrics?.metrics;
-  if (!Array.isArray(details)) return {} as Record<string, Feature>;
-  return (details.find(item => item?.result?.drift_by_columns)?.result.drift_by_columns ?? {}) as Record<string, Feature>;
-}
 
 export function MonitoringTrafficPanel({ traffic, loading = false, error = false }: {
   traffic: TrafficHistory["series"]; loading?: boolean; error?: boolean;
@@ -262,6 +260,7 @@ export function MonitoringFilters({ filters, options, onChange, onRefresh, refre
 
 export function MonitoringPage() {
   const { user } = useAuth();
+  const refreshInterval = useRefreshInterval();
   const [project, setProject] = useState("");
   const [env, setEnv] = useState("");
   const [model, setModel] = useState("");
@@ -273,6 +272,8 @@ export function MonitoringPage() {
   const [evaluationModel, setEvaluationModel] = useState("");
   const [reference, setReference] = useState("");
   const [current, setCurrent] = useState("");
+  const [featureSelection, setFeatureSelection] = useState("");
+  const [driftThreshold, setDriftThreshold] = useState(0.2);
   const [evaluating, setEvaluating] = useState(false);
   const [message, setMessage] = useState("");
   const [report, setReport] = useState<DriftEvaluationItem>();
@@ -281,14 +282,15 @@ export function MonitoringPage() {
 
   const projects = useQuery({ queryKey: ["monitoring-projects"], queryFn: fetchProjects });
   const registry = useQuery({ queryKey: ["monitoring-models", project], queryFn: () => fetchModels(project || undefined) });
-  const deployments = useQuery({ queryKey: ["monitoring-deployments"], queryFn: fetchDeployments, refetchInterval: 30_000 });
+  const deployments = useQuery({ queryKey: ["monitoring-deployments"], queryFn: fetchDeployments, refetchInterval: refreshInterval });
   const datasets = useQuery({ queryKey: ["monitoring-datasets"], queryFn: fetchDatasets });
-  const services = useQuery({ queryKey: ["monitoring-services"], queryFn: fetchSystemServices, staleTime: 30_000, refetchInterval: 30_000 });
+  const services = useQuery({ queryKey: ["monitoring-services"], queryFn: fetchSystemServices, staleTime: 30_000, refetchInterval: refreshInterval });
   const stats = useQuery({ queryKey: ["monitoring-system"], queryFn: () => fetchSystemStats() });
   const alerts = useQuery({ queryKey: ["monitoring-alerts"], queryFn: () => fetchAlerts({ limit: 100 }) });
   const rules = useQuery({ queryKey: ["monitoring-alert-rules"], queryFn: fetchAlertRules });
   const driftIndex = useQuery({
     queryKey: ["monitoring-drift-index"],
+    refetchInterval: refreshInterval,
     queryFn: async () => (await api.get<{ reports: DriftEvaluationItem[] }>("/monitoring/")).data.reports,
   });
   const selectedProject = projects.data?.find(item => item.id === project);
@@ -302,7 +304,7 @@ export function MonitoringPage() {
   const endpointHealth = useQuery({
     queryKey: ["monitoring-endpoint-health-snapshot"],
     queryFn: async () => (await api.get<{ endpoints: { deployment_id: string; state: string; checked_at: string | null; reason: string }[] }>("/monitoring/endpoints/health")).data,
-    staleTime: 10_000, refetchInterval: 10_000, retry: false,
+    staleTime: 10_000, refetchInterval: refreshInterval, retry: false,
   });
   const probes = Object.fromEntries((endpointHealth.isError ? [] : endpointHealth.data?.endpoints ?? [])
     .map(item => [item.deployment_id, titleCase(item.state)]));
@@ -312,23 +314,29 @@ export function MonitoringPage() {
     queryFn: async () => (await api.get<DataHealth>("/monitoring/data-health", { params: {
       days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(project ? { project_id: project } : {}),
     } })).data,
-    staleTime: 30_000, refetchInterval: 30_000, retry: false,
+    staleTime: 30_000, refetchInterval: refreshInterval, retry: false,
   });
   const visibleNames = new Set(modelNames.filter(name => !model || name === model));
   const scopeIds = new Set(scope.map(deployment => deployment.id));
   const performanceSources = useQueries({ queries: [...visibleNames].map(name => ({
     queryKey: ["monitoring-performance", name, days, Intl.DateTimeFormat().resolvedOptions().timeZone],
     queryFn: async () => (await api.get<PerformanceSample[]>(`/monitoring/performance/${encodeURIComponent(name)}`, { params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })).data,
-    staleTime: 30000, refetchInterval: 30000, retry: false,
+    staleTime: 30000, refetchInterval: refreshInterval, retry: false,
   })) });
   const versions = (registry.data ?? []).filter(item => visibleNames.has(item.name));
   const latest = modelNames.filter(name => visibleNames.has(name)).flatMap(name =>
     versions.filter(item => item.name === name).sort((a, b) => b.version - a.version).slice(0, 1));
+  const latestModelDrifts = useQueries({ queries: latest.slice(0, 5).map(item => ({
+    queryKey: ["monitoring-latest-drift", item.name],
+    queryFn: async () => (await api.get<DriftEvaluationItem[]>(`/monitoring/drift/${encodeURIComponent(item.name)}`, { params: { limit: 1 } })).data[0] ?? null,
+    staleTime: 15000, refetchInterval: refreshInterval, retry: false,
+  })) });
   const indexedReports = (driftIndex.data ?? []).filter(item => visibleNames.has(item.model_name));
   const reportModel = model || indexedReports[0]?.model_name || modelNames[0];
   const summary = useQuery({
-    queryKey: ["monitoring-detail", reportModel ?? ""],
-    queryFn: () => fetchMonitoringSummary(reportModel),
+    queryKey: ["monitoring-detail", reportModel ?? "", days],
+    queryFn: () => fetchMonitoringSummary(reportModel, days),
+    refetchInterval: refreshInterval,
   });
   const telemetryTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const trafficHistory = useQuery({
@@ -338,7 +346,7 @@ export function MonitoringPage() {
       const params = new URLSearchParams({ days: String(days), timezone: telemetryTimezone });
       scope.forEach(item => params.append("deployment_ids", item.id));
       return (await api.get<TrafficHistory>("/monitoring/traffic/history", { params, timeout: 60000 })).data;
-    }, staleTime: 30000, refetchInterval: 30000, retry: false,
+    }, staleTime: 30000, refetchInterval: refreshInterval, retry: false,
   });
 
   const now = Date.now();
@@ -373,13 +381,6 @@ export function MonitoringPage() {
     incidentScope.filter(alert => dayKey(alert.created_at) === day.key && alert.event_type.toLowerCase().includes("drift")).length) : null;
   const rulesInScope = (rules.data ?? []).filter(rule => !rule.model_name || visibleNames.has(rule.model_name));
   const reports = (summary.data?.drift_history ?? []).filter(item => dayKeys.has(dayKey(item.created_at)));
-  const reportByDay = new Map<string, { report: DriftEvaluationItem; results: Record<string, Feature> }>();
-  for (const report of [...reports].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))) {
-    const day = dayKey(report.created_at);
-    const results = features(report);
-    if (!reportByDay.has(day) && Object.keys(results).length) reportByDay.set(day, { report, results });
-  }
-  const columns = [...new Set([...reportByDay.values()].flatMap(({ results }) => Object.keys(results)))].slice(0, 6);
   const measured = performanceSources.flatMap(query => query.data ?? []).filter(item =>
     (!project && !env || (item.deployment_id !== null && scopeIds.has(item.deployment_id))) && dayKeys.has(new Date(performanceTime(item.created_at)).toDateString()));
   const versionSamples = versions.filter(item => dayKeys.has(new Date(performanceTime(item.created_at)).toDateString()));
@@ -414,6 +415,8 @@ export function MonitoringPage() {
     setEvaluationModel(reportModel ?? "");
     setReference("");
     setCurrent("");
+    setFeatureSelection("");
+    setDriftThreshold(0.2);
     setMessage("");
     setShowEvaluation(true);
   }
@@ -428,6 +431,7 @@ export function MonitoringPage() {
         alerts.refetch(), rules.refetch(), driftIndex.refetch(), summary.refetch(),
         dataHealth.refetch(),
         ...(scope.length ? [trafficHistory.refetch()] : []), ...performanceSources.map(query => query.refetch()),
+        ...latestModelDrifts.map(query => query.refetch()),
       ]);
     } finally {
       setRefreshing(false);
@@ -436,17 +440,18 @@ export function MonitoringPage() {
 
   async function evaluate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!evaluationModel || !reference || !current || reference === current || evaluating) return;
+    if (!evaluationModel || !reference || !current || evaluating) return;
     setEvaluating(true);
     setMessage("");
     try {
-      await triggerDriftCheck({ model_name: evaluationModel, reference_dataset_id: reference, current_dataset_id: current });
+      await triggerDriftCheck({ model_name: evaluationModel, reference_dataset_id: reference, current_dataset_id: current,
+        ...(featureSelection.trim() ? { feature_columns: featureSelection.split(",").map(value => value.trim()).filter(Boolean) } : {}), drift_threshold: driftThreshold });
       setModel(evaluationModel);
       setShowEvaluation(false);
       setMessage("Drift evaluation completed.");
       await Promise.all([driftIndex.refetch(), ...(evaluationModel === reportModel ? [summary.refetch()] : [])]);
-    } catch {
-      setMessage("Could not run the drift evaluation. Check the selected datasets and try again.");
+    } catch (reason) {
+      setMessage(predictionError(reason));
     } finally {
       setEvaluating(false);
     }
@@ -520,51 +525,9 @@ export function MonitoringPage() {
       <DataFreshnessPanel data={dataHealth.data} loading={dataHealth.isPending} error={dataHealth.isError} />
 
       <Panel id="monitoring-drift" title="Feature Drift Heatmap" action={canEvaluate && <button onClick={openEvaluation}>Run Evaluation <ChevronRight size={13} /></button>}>
-        {columns.length ? <>
-          {!model && reportModel && <p className="monitoring-caption">{reportModel}</p>}
-          <div className="monitoring-scroll"><table className="overview-table monitoring-table monitoring-heatmap">
-            <thead><tr><th scope="col">Feature</th>{period.map(day => <th key={day.key} scope="col">{day.date}</th>)}</tr></thead>
-            <tbody>{columns.map(name => <tr key={name}><th scope="row">{name}</th>{period.map(day => {
-              const entry = reportByDay.get(day.key);
-              const feature = entry?.results[name];
-              const state = feature?.drift_detected === true ? "drift" : feature?.drift_detected === false ? "stable" : "unknown";
-              return <td key={day.key}>{entry && feature ? <button type="button" className={`monitoring-cell monitoring-cell-${state}`}
-                title={`${name} · ${day.date} · ${state}`} aria-label={`${name}, ${day.date}: ${state}. Open report`} onClick={() => setReport(entry.report)} />
-                : <span className="monitoring-cell monitoring-cell-unknown" role="img" aria-label="No result" title="No result" />}</td>;
-            })}</tr>)}</tbody>
-          </table></div>
-        </> : noData(summary.isFetching ? "Loading drift evaluations…" : "No feature drift data in this period.")}
+        {!model && reportModel && <p className="monitoring-caption">{resourceLabel(reportModel)}</p>}
+        <FeatureDriftHeatmap reports={reports} period={period} onReport={setReport} loading={summary.isFetching} error={summary.isError} truncated={summary.data?.drift_history_truncated} />
         {summary.data?.latest_drift && <button className="monitoring-text-action" onClick={() => setReport(summary.data!.latest_drift!)}>View latest drift report <ChevronRight size={12} /></button>}
-      </Panel>
-
-      <Panel id="monitoring-resources" title="Resource Utilization">
-        <div className="monitoring-resources">{([["CPU", "cpu", Cpu], ["Memory", "memory", MemoryStick], ["Storage", "storage", Database], ["GPU", null, CircuitBoard]] as const).map(([label, key, Icon]) => {
-          const reading = key ? stats.data?.infrastructure?.[key] : null;
-          const percent = typeof reading === "number" && Number.isFinite(reading) ? Math.min(100, Math.max(0, reading)) : null;
-          return <div key={label}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}<strong>{percent === null ? <span aria-label={key && stats.isPending ? "Loading" : "Unavailable"}>—</span> : `${Math.round(percent)}%`}</strong></span>
-            {percent === null ? <span className="monitoring-resource-track" aria-hidden="true" /> :
-              <span className="monitoring-resource-track" role="meter" aria-label={`${label} utilization`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                <i style={{ width: `${percent}%` }} />
-              </span>}
-          </div>;
-        })}</div>
-      </Panel>
-
-      <Panel id="monitoring-incidents" title="Recent Alerts & Incidents">
-        {incidentScope.length ? <Table headings={["Severity", "Model / Endpoint", "Description", "Status", "Time"]}>
-          {incidentScope.slice(0, 4).map(alert => {
-            const severity = severityStyles[alert.severity];
-            return <tr key={alert.id}>
-              <td><Badge label={titleCase(alert.severity)} tone={severity?.tone} icon={severity?.Icon} /></td>
-              <td><strong>{alert.model_name ?? scope.find(item => item.id === alert.deployment_id)?.model_name ?? "—"}</strong></td>
-              <td className="monitoring-ellipsis" title={alert.title}>{alert.title}</td>
-              <td><Badge label={titleCase(alert.status)} tone={alert.status === "RESOLVED" ? "good" : "warning"} /></td>
-              <td><time dateTime={alert.created_at}>{relativeTime(alert.created_at)}</time></td>
-            </tr>;
-          })}
-        </Table> : noData(alerts.isPending ? "Loading incidents…" : alerts.isError ? "Alert history unavailable." : "No recorded incidents in this period.")}
       </Panel>
 
       <Panel id="monitoring-rules" title="Monitoring Rules Status">
@@ -582,10 +545,42 @@ export function MonitoringPage() {
         </Table> : noData(rules.isPending ? "Loading rules…" : rules.isError ? "Monitoring rules unavailable." : "No monitoring rules configured.")}
       </Panel>
 
+      <Panel id="monitoring-incidents" title="Recent Alerts & Incidents">
+        {incidentScope.length ? <Table headings={["Severity", "Model / Endpoint", "Description", "Status", "Time"]}>
+          {incidentScope.slice(0, 4).map(alert => {
+            const severity = severityStyles[alert.severity];
+            return <tr key={alert.id}>
+              <td><Badge label={titleCase(alert.severity)} tone={severity?.tone} icon={severity?.Icon} /></td>
+              <td><strong>{alert.model_name ?? scope.find(item => item.id === alert.deployment_id)?.model_name ?? "—"}</strong></td>
+              <td className="monitoring-ellipsis" title={alert.title}>{alert.title}</td>
+              <td><Badge label={titleCase(alert.status)} tone={alert.status === "RESOLVED" ? "good" : "warning"} /></td>
+              <td><time dateTime={alert.created_at}>{relativeTime(alert.created_at)}</time></td>
+            </tr>;
+          })}
+        </Table> : noData(alerts.isPending ? "Loading incidents…" : alerts.isError ? "Alert history unavailable." : "No recorded incidents in this period.")}
+      </Panel>
+
+      <Panel id="monitoring-resources" title="Resource Utilization">
+        <div className="monitoring-resources">{([["CPU", "cpu", Cpu], ["Memory", "memory", MemoryStick], ["Storage", "storage", Database], ["GPU", null, CircuitBoard]] as const).map(([label, key, Icon]) => {
+          const reading = key ? stats.data?.infrastructure?.[key] : null;
+          const percent = typeof reading === "number" && Number.isFinite(reading) ? Math.min(100, Math.max(0, reading)) : null;
+          return <div key={label}>
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}<strong>{percent === null ? <span aria-label={key && stats.isPending ? "Loading" : "Unavailable"}>—</span> : `${Math.round(percent)}%`}</strong></span>
+            {percent === null ? <span className="monitoring-resource-track" aria-hidden="true" /> :
+              <span className="monitoring-resource-track" role="meter" aria-label={`${label} utilization`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                <i style={{ width: `${percent}%` }} />
+              </span>}
+          </div>;
+        })}</div>
+      </Panel>
+
       <Panel id="monitoring-models" title="Monitored Models">
-        {latest.length ? <Table headings={["Model", "Stage", "Current Metric", "Drift Score (PSI)", "Status", "Last Evaluated"]}>
-          {latest.slice(0, 5).map(item => {
-            const points = indexedReports.find(entry => entry.model_name === item.name && dayKeys.has(dayKey(entry.created_at)));
+        {latest.length ? <Table headings={["Model", "Stage", "Registry Metric", "Drifted Features", "Endpoint Status", "Last Evaluated"]}>
+          {latest.slice(0, 5).map((item, index) => {
+            const driftSource = latestModelDrifts[index];
+            const latestPoint = driftSource.data;
+            const points = latestPoint && dayKeys.has(dayKey(latestPoint.created_at)) ? latestPoint : null;
             const availableMetrics = Object.entries(displayMetrics(item.metrics)).filter(([, value]) => Number.isFinite(value));
             const preferredMetric = Object.keys(metricLabels).find(key => Number.isFinite(displayMetrics(item.metrics)[key]));
             const currentMetric = availableMetrics.find(([key]) => key === preferredMetric) ?? availableMetrics[0];
@@ -597,7 +592,7 @@ export function MonitoringPage() {
             return <tr key={item.name}><td><span className="monitoring-inline"><Box size={17} aria-hidden="true" /><ResourceName name={item.name} /></span></td>
               <td><Badge label={titleCase(item.stage)} tone={item.stage === "PRODUCTION" ? "good" : "neutral"} /></td>
               <td>{currentMetric ? `${metricLabel(currentMetric[0])}: ${numeric(currentMetric[1])}` : "—"}</td>
-              <td><span title="Model-level PSI is unavailable" aria-label="PSI unavailable">—</span></td>
+              <td>{points ? <span title="Share of evaluated features drifting; this is not a PSI score or accuracy loss">{(points.drift_share * 100).toFixed(1)}%</span> : <span title={driftSource.isError ? "Drift history unavailable" : driftSource.isPending ? "Loading drift history" : "No evaluation in this period"}>—</span>}</td>
               <td><Badge label={status} tone={status === "Healthy" ? "good" : status === "Degraded" ? "warning" : status === "Unhealthy" ? "danger" : "neutral"}
                 icon={status === "Degraded" ? AlertTriangle : status === "Unhealthy" ? AlertCircle : undefined} /></td>
               <td>{points ? <time dateTime={points.created_at}>{relativeTime(points.created_at)}</time> : "—"}</td></tr>;
@@ -615,14 +610,21 @@ export function MonitoringPage() {
           <time dateTime={item.date} title={new Date(item.date).toLocaleString()}>{relativeTime(item.date)}</time>
         </li>)}</ul> : noData("No monitoring activity in this period.")}
       </Panel>
+
+      <OnlineMonitoringPanel deployments={scope} datasets={dataScope} canWrite={canEvaluate} onReport={setReport} />
     </div>
 
     {showEvaluation && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog" role="dialog" aria-modal="true" aria-label="Run Drift Evaluation">
       <header><h2>Run Drift Evaluation</h2><button aria-label="Close" disabled={evaluating} onClick={() => setShowEvaluation(false)}><X size={18} /></button></header>
       <form onSubmit={evaluate}>
         <label>Model<select value={evaluationModel} required onChange={event => setEvaluationModel(event.target.value)}><option value="">Select a model</option>{modelNames.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
-        <label>Reference dataset<select value={reference} required onChange={event => setReference(event.target.value)}><option value="">Select a dataset</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} disabled={current === dataset.id}>{resourceLabel(dataset.name)}</option>)}</select></label>
-        <label>Current dataset<select value={current} required onChange={event => setCurrent(event.target.value)}><option value="">Select a dataset</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} disabled={reference === dataset.id}>{resourceLabel(dataset.name)}</option>)}</select></label>
+        <label>Reference dataset<select value={reference} required onChange={event => setReference(event.target.value)}><option value="">Select a dataset (latest version)</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} >{resourceLabel(dataset.name)}</option>)}</select></label>
+        <label>Current dataset<select value={current} required onChange={event => setCurrent(event.target.value)}><option value="">Select a dataset (latest version)</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} >{resourceLabel(dataset.name)}</option>)}</select></label>
+        <p>Compare a training/reference dataset with a current dataset. Both use their latest uploaded version; exact version IDs and SHA-256 hashes are recorded in the report. Choose the same dataset to check a stable baseline.</p>
+        <label>Feature columns (optional, comma-separated)<input value={featureSelection} onChange={event => setFeatureSelection(event.target.value)} placeholder="Use the registered model input signature" /></label>
+        <p>Leave blank to use the model's recorded input signature. Without a recorded signature, all shared columns are compared; explicitly omit target/label columns when testing input drift.</p>
+        <label>Dataset drift threshold (share of features)<input type="number" min="0.01" max="1" step="0.01" value={driftThreshold} onChange={event => setDriftThreshold(Number(event.target.value))} required /></label>
+        <p>This threshold controls Evidently's dataset-level decision. Each feature has its own statistical test and threshold.</p>
         {datasets.isError && <p role="alert">Could not load the datasets.</p>}
         {message && <p role="alert">{message}</p>}
         <button className="primary-action" disabled={evaluating || !evaluationModel || !reference || !current}>{evaluating ? "Evaluating…" : "Run Drift Evaluation"}</button>
@@ -632,9 +634,12 @@ export function MonitoringPage() {
     {report && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog monitoring-report-dialog" role="dialog" aria-modal="true" aria-label="Drift Report">
       <header><h2>Drift Report · {resourceLabel(report.model_name)}</h2><button aria-label="Close" onClick={() => setReport(undefined)}><X size={18} /></button></header>
       <p>{new Date(report.created_at).toLocaleString()} · {(report.drift_share * 100).toFixed(1)}% drift share</p>
-      <Table headings={["Feature", "Statistical Test", "Test Value", "Threshold", "Reference Mean", "Current Mean", "Status"]}>
+      <p>Engine: {report.metrics?.mlite_engine ?? "Not recorded"} {report.metrics?.mlite_engine_version ?? ""}. A p-value below its threshold indicates drift; distance scores use the test’s own rule. Decisions below are returned by the engine.</p>
+      {report.metrics?.mlite_context && <details><summary>Datasets, versions and evaluated features</summary><pre className="drift-context">{JSON.stringify(report.metrics.mlite_context, null, 2)}</pre></details>}
+      {report.metrics?.mlite_summary && <p>Dataset decision: {report.metrics.mlite_summary.dataset_drift ? "Drift detected" : "No dataset drift detected"} · threshold {(report.metrics.mlite_summary.dataset_threshold * 100).toFixed(1)}% · rows {report.metrics.mlite_summary.reference_rows} reference / {report.metrics.mlite_summary.current_rows} current</p>}
+      <Table headings={["Feature", "Statistical Test", "Measured Score", "Score Type", "Threshold", "Status"]}>
         {Object.entries(features(report)).map(([name, result]) => <tr key={name}><td>{name}</td><td>{result.stat_test ?? result.stattest_name ?? "—"}</td>
-          <td>{result.p_value ?? result.drift_score ?? "—"}</td><td>{result.stattest_threshold ?? "—"}</td><td>{result.reference_mean ?? "—"}</td><td>{result.current_mean ?? "—"}</td>
+          <td>{driftValue(result)}</td><td>{result.score_kind ?? (result.p_value != null ? "p_value" : "Test-specific score")}</td><td>{result.stattest_threshold ?? "—"}</td>
           <td>{result.drift_detected === true ? "Drift detected" : result.drift_detected === false ? "Stable" : "—"}</td></tr>)}
       </Table>
       {message && <p role="status">{message}</p>}

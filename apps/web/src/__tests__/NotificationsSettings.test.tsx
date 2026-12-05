@@ -1,47 +1,20 @@
+import "@testing-library/jest-dom/vitest";
 import React from "react";
-import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
-import {cleanup,fireEvent,render,screen} from "@testing-library/react";
-import {NotificationsSettings} from "../components/NotificationsSettings";
-import {useAuth} from "../context/AuthContext";
-vi.mock("../context/AuthContext",()=>({useAuth:vi.fn()}));
-beforeEach(()=>{localStorage.clear();vi.mocked(useAuth).mockReturnValue({user:{id:"user-1"}} as unknown as ReturnType<typeof useAuth>);});
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { api, createApiKey, revokeApiKey } from "../api/client";
+import { mount, resetSettings, state, inventory, user } from "./settingsHarness";
+vi.mock("../api/client",()=>({api:{get:vi.fn(),post:vi.fn(),patch:vi.fn(),put:vi.fn(),delete:vi.fn()},fetchProjects:vi.fn(),fetchDeployments:vi.fn(),fetchSystemServices:vi.fn(),fetchApiKeys:vi.fn(),createApiKey:vi.fn(),revokeApiKey:vi.fn(),fetchAuditLogs:vi.fn()}));
+const {updateProfile,acceptTokens,confirmAction}=vi.hoisted(()=>({updateProfile:vi.fn(),acceptTokens:vi.fn(),confirmAction:vi.fn()}));
+vi.mock("../context/AuthContext",()=>({useAuth:()=>({user:{id:"account-1",full_name:"Engineer",username:"engineer",email:"engineer@example.test",role:"USER",created_at:"2026-01-01T00:00:00Z"},updateProfile,acceptTokens})}));
+vi.mock("../components/ActionFeedback",()=>({useActionFeedback:()=>({confirmAction})}));
+beforeEach(()=>{vi.clearAllMocks();resetSettings();confirmAction.mockResolvedValue(true);});
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
-describe("Notification preferences",()=>{
-  it("matches the channels, event selections, frequency and example from the reference",()=>{
-    render(<NotificationsSettings/>);
-    expect(screen.getByRole("switch",{name:"Email notifications"}).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("switch",{name:"Slack notifications"}).getAttribute("aria-checked")).toBe("false");
-    expect(screen.getByRole("switch",{name:"Webhook notifications"}).getAttribute("aria-checked")).toBe("false");
-    expect(screen.getAllByRole("checkbox")).toHaveLength(6);
-    expect(screen.getAllByRole("checkbox").filter(input=>(input as HTMLInputElement).checked)).toHaveLength(4);
-    expect((screen.getByRole("radio",{name:/^Real-time/}) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByText("MLite · Deployment Successful")).toBeTruthy();
-    expect(screen.getByRole("img",{name:"Slack logo"})).toBeTruthy();
-  });
-  it("persists choices per account and updates the example for the selected frequency",()=>{
-    const view=render(<NotificationsSettings/>);
-    fireEvent.click(screen.getByRole("switch",{name:"Slack notifications"}));
-    fireEvent.click(screen.getByRole("checkbox",{name:/^Model Registry/}));
-    fireEvent.click(screen.getByRole("radio",{name:/^Daily summary/}));
-    expect(screen.getByText("MLite · Daily Summary")).toBeTruthy();
-    view.unmount();render(<NotificationsSettings/>);
-    expect(screen.getByRole("switch",{name:"Slack notifications"}).getAttribute("aria-checked")).toBe("true");
-    expect((screen.getByRole("checkbox",{name:/^Model Registry/}) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByRole("radio",{name:/^Daily summary/}) as HTMLInputElement).checked).toBe(true);
-    expect(JSON.parse(localStorage.getItem("mlite_notifications_user-1")!).frequency).toBe("daily");
-  });
-  it("retains previous choices and reports an error if persistence fails",()=>{
-    render(<NotificationsSettings/>);
-    vi.spyOn(Storage.prototype,"setItem").mockImplementation(()=>{throw new Error("Storage unavailable");});
-    fireEvent.click(screen.getByRole("switch",{name:"Email notifications"}));
-    expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("switch",{name:"Email notifications"}).getAttribute("aria-checked")).toBe("true");
-  });
-  it("does not show a delivery example when all notification channels are off",()=>{
-    render(<NotificationsSettings/>);
-    fireEvent.click(screen.getByRole("switch",{name:"Email notifications"}));
-    expect(screen.queryByText("MLite · Deployment Successful")).toBeNull();
-    expect(screen.getByText("Select a notification channel and an event category to preview a notification.")).toBeTruthy();
-  });
+import {NotificationsSettings} from "../components/NotificationsSettings";
+describe("NotificationsSettings account journeys",()=>{
+it("persists event filters, frequency and opt-out on the account",async()=>{
+ mount(<NotificationsSettings/>);await waitFor(()=>expect(screen.getByRole("radio",{name:/Daily summary/})).not.toBeDisabled());fireEvent.click(screen.getByRole("radio",{name:/Daily summary/}));await screen.findByText("Notification preferences saved and applied to delivery.");expect(state.notifications.frequency).toBe("daily");fireEvent.click(screen.getByRole("button",{name:"Disable all notifications"}));await waitFor(()=>expect(api.patch).toHaveBeenLastCalledWith("/settings/account/notifications",expect.objectContaining({channels:{email:false,slack:false,webhook:false}})));
+});
+it("opens connection setup before enabling an unconfigured channel",async()=>{mount(<NotificationsSettings/>);await waitFor(()=>expect(screen.getByRole("switch",{name:"Webhook notifications"})).not.toBeDisabled());fireEvent.click(screen.getByRole("switch",{name:"Webhook notifications"}));await screen.findByRole("dialog",{name:"Webhook connection"});expect(state.notifications.channels.webhook).toBe(false);expect(api.patch).not.toHaveBeenCalled();});
+it("queues a test and reports queue status rather than claiming delivery",async()=>{inventory.connections=[{kind:"webhook",config:{},status:"configured",credentials_saved:true}];mount(<NotificationsSettings/>);await waitFor(()=>expect(screen.getByRole("button",{name:"Send Webhook test"})).not.toBeDisabled());fireEvent.click(screen.getByRole("button",{name:"Send Webhook test"}));await screen.findByText(/Test queued/);expect(api.post).toHaveBeenCalledWith("/settings/notifications/test",{channel:"webhook"});});
 });

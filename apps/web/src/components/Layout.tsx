@@ -1,3 +1,4 @@
+import { UpdateNotice } from "./UpdateCheck";
 import React from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
@@ -42,6 +43,7 @@ export const Layout: React.FC = () => {
             <code className="mt-2 block break-all rounded bg-white/70 p-2 text-xs">docker compose exec mlite-api mlite instance adopt-solo --username YOUR_USERNAME --claim-unowned-projects</code>
             <p className="mt-2 text-xs">Replace YOUR_USERNAME with the chosen existing account. Then sign in again; installation options are in Administration.</p>
           </aside>}
+          <UpdateNotice />
           <Outlet />
         </main>
       </div>

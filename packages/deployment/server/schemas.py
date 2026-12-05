@@ -105,7 +105,9 @@ class ModelMetadataResponse(BaseModel):
     features: list[FeatureSchema] = Field(
         default_factory=list, description="Expected input features"
     )
-    task: str = Field(
-        "classification", description="Task type: classification, regression, clustering"
+    task: str | None = Field(
+        None, description="Declared or known task type; null when unknown"
     )
+    input_schema: list[dict[str, Any]] = Field(default_factory=list)
+    output_schema: list[dict[str, Any]] = Field(default_factory=list)
     created_at: str | None = None

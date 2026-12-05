@@ -1,3 +1,4 @@
+import { useSavedDraft } from "../context/AccountSettings";
 import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "../components/ResourceName";
@@ -115,15 +116,18 @@ function Values({ entries, columnLabel, horizontal = false }: { entries: [string
 function ExperimentForm({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [name, setName] = useState("");
-  const [tagKey, setTagKey] = useState("");
-  const [tagValue, setTagValue] = useState("");
+  const [draft, setDraft, clearDraft] = useSavedDraft("experiment-form", {name:"",tagKey:"",tagValue:""});
+  const {name,tagKey,tagValue}=draft;
+  const setName=(name:string)=>setDraft({...draft,name});
+  const setTagKey=(tagKey:string)=>setDraft({...draft,tagKey});
+  const setTagValue=(tagValue:string)=>setDraft({...draft,tagValue});
+
   const create = useMutation({
     mutationFn: () => createExperiment({
       name: name.trim(),
       tags: tagKey.trim() && tagValue.trim() ? { [tagKey.trim()]: tagValue.trim() } : {},
     }),
-    onSuccess: experiment => onCreated(String(experiment.experiment_id)),
+    onSuccess: experiment => { clearDraft(); onCreated(String(experiment.experiment_id)); },
   });
 
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);

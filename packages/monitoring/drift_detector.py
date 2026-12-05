@@ -1,5 +1,6 @@
 """Feature data drift detector comparing reference datasets against production inference payloads."""
 
+import asyncio
 import logging
 from uuid import uuid4
 
@@ -45,6 +46,7 @@ class DataDriftDetector:
         current_df: pd.DataFrame,
         deployment_id: str | None = None,
         run_id: str = "drift-eval",
+        evaluation_context: dict | None = None,
     ) -> DriftEvaluation:
         """Execute drift analysis, classify severity, and persist record."""
         model = await self.session.scalar(select(RegisteredModel).where(RegisteredModel.name == model_name))
@@ -58,16 +60,19 @@ class DataDriftDetector:
             prefix += f"/versions/v{deployment.model_version:06d}"
         evaluation_id = str(uuid4())
         # A unique evaluation key prevents repeated run labels overwriting history.
-        res = self.evidently.run_drift_report(
+        res = await asyncio.to_thread(self.evidently.run_drift_report,
             reference_data=reference_df,
             current_data=current_df,
             project_name=model_name,
-            model_version="1",
+            model_version=str(deployment.model_version) if deployment_id else "unspecified",
             run_id=run_id,
             storage_prefix=evaluation_key(prefix, "drift", evaluation_id),
+            drift_threshold=self.default_drift_threshold,
         )
 
-        drift_share = float(res.get("drift_share", 0.0))
+        if res.get("success") is not True:
+            raise ValueError("Drift evaluation failed; no result was recorded.")
+        drift_share = float(res["drift_share"])
         drifted_features = res.get("drifted_features", [])
         severity = self.classify_severity(drift_share)
 
@@ -78,7 +83,7 @@ class DataDriftDetector:
             drift_share=drift_share,
             drift_status=severity,
             drifted_features=drifted_features,
-            metrics_json=res.get("metrics", {}),
+            metrics_json={**res.get("metrics", {}), "mlite_context": evaluation_context or {}},
             html_report_path=res.get("html_report_path"),
         )
         self.session.add(evaluation)

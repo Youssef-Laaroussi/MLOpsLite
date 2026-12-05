@@ -19,6 +19,8 @@ export const SignInPage: React.FC = () => {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [mfaRequired, setMfaRequired] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,14 +33,16 @@ export const SignInPage: React.FC = () => {
     setLoading(true);
 
     try {
-      await login(username.trim(), password);
+      await login(username.trim(), password, otpCode || undefined);
       await installation.refetch();
       setSuccess(true);
       setTimeout(() => navigate("/app", { replace: true }), 600);
     } catch (err: any) {
+      const detail = err.response?.data?.detail;
+      if (detail?.code === "mfa_required" || detail?.code === "mfa_invalid") setMfaRequired(true);
       setError(
         err.response?.data?.error ||
-          err.response?.data?.detail ||
+          (typeof detail === "string" ? detail : detail?.message) ||
           err.message ||
           "Authentication failed. Please verify your credentials."
       );
@@ -186,6 +190,9 @@ export const SignInPage: React.FC = () => {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {mfaRequired && <label className="block text-xs font-semibold text-slate-700">Authenticator or recovery code
+            <input aria-label="Authenticator or recovery code" autoComplete="one-time-code" required maxLength={40} value={otpCode} onChange={event => setOtpCode(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-3" />
+          </label>}
           {/* Email / Username field */}
           <div>
             <label htmlFor="username-input" className="block text-xs font-semibold text-slate-700 mb-1.5">

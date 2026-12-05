@@ -13,7 +13,7 @@ from packages.core.models.audit import AuditAction, AuditLog
 from packages.core.models.project import Project, ProjectMembership, ProjectRole
 from packages.core.models.user import User, UserRole
 from packages.core.schemas.security import TokenResponse, UserRegisterRequest
-from packages.core.security.auth import create_access_token, create_refresh_token, hash_password
+from packages.core.security.auth import hash_password
 from packages.core.services.instance_service import claim_setup, get_instance_state
 
 router = APIRouter(prefix="/api/v1/setup", tags=["Installation Setup"])
@@ -79,10 +79,5 @@ async def complete_setup(
         changes_json={"installation_setup": True, "role": "ADMIN"},
     ))
     await db.flush()
-    settings = get_settings()
-    token_data = {"sub": user.id, "email": user.email, "role": "ADMIN"}
-    return {
-        "access_token": create_access_token(token_data, secret_key=settings.jwt_secret_key),
-        "refresh_token": create_refresh_token(token_data, secret_key=settings.jwt_secret_key),
-        "token_type": "bearer", "expires_in": settings.jwt_access_token_expire_minutes * 60,
-    }
+    from packages.core.security.account_sessions import issue_session
+    return await issue_session(db, user, request)

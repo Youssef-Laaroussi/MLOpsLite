@@ -1,71 +1,22 @@
+import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PreferencesSettings } from "../components/PreferencesSettings";
-import { fetchProjects } from "../api/client";
-import { useAuth } from "../context/AuthContext";
-vi.mock("../api/client", () => ({ fetchProjects: vi.fn() }));
-vi.mock("../context/AuthContext", () => ({ useAuth: vi.fn() }));
-function mount() {
-  return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><PreferencesSettings/></QueryClientProvider>);
-}
-beforeEach(() => {
-  vi.clearAllMocks(); localStorage.clear();
-  vi.mocked(useAuth).mockReturnValue({ user: { id: "user-1" } } as ReturnType<typeof useAuth>);
-  vi.mocked(fetchProjects).mockResolvedValue([{ id: "project-1", name: "Personal" }] as Awaited<ReturnType<typeof fetchProjects>>);
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { api, createApiKey, revokeApiKey } from "../api/client";
+import { mount, resetSettings, state, inventory, user } from "./settingsHarness";
+vi.mock("../api/client",()=>({api:{get:vi.fn(),post:vi.fn(),patch:vi.fn(),put:vi.fn(),delete:vi.fn()},fetchProjects:vi.fn(),fetchDeployments:vi.fn(),fetchSystemServices:vi.fn(),fetchApiKeys:vi.fn(),createApiKey:vi.fn(),revokeApiKey:vi.fn(),fetchAuditLogs:vi.fn()}));
+const {updateProfile,acceptTokens,confirmAction}=vi.hoisted(()=>({updateProfile:vi.fn(),acceptTokens:vi.fn(),confirmAction:vi.fn()}));
+vi.mock("../context/AuthContext",()=>({useAuth:()=>({user:{id:"account-1",full_name:"Engineer",username:"engineer",email:"engineer@example.test",role:"USER",created_at:"2026-01-01T00:00:00Z"},updateProfile,acceptTokens})}));
+vi.mock("../components/ActionFeedback",()=>({useActionFeedback:()=>({confirmAction})}));
+beforeEach(()=>{vi.clearAllMocks();resetSettings();confirmAction.mockResolvedValue(true);});
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
+import {PreferencesSettings} from "../components/PreferencesSettings";
+describe("PreferencesSettings account journeys",()=>{
+it("persists preferences, applies reset and rolls back failed writes",async()=>{
+ mount(<PreferencesSettings/>);await waitFor(()=>expect(screen.getByLabelText("Dashboard refresh")).not.toBeDisabled());
+ fireEvent.change(screen.getByLabelText("Dashboard refresh"),{target:{value:"30"}});await screen.findByText("Preferences applied and saved to your account.");expect(state.preferences.refresh).toBe("30");
+ vi.mocked(api.patch).mockRejectedValueOnce(new Error("Offline"));fireEvent.change(screen.getByLabelText("Font size"),{target:{value:"18"}});await screen.findByRole("alert");expect(screen.getByLabelText("Font size")).toHaveValue("14");
+ fireEvent.click(screen.getByRole("button",{name:/Reset to Default/}));await waitFor(()=>expect(screen.getByLabelText("Dashboard refresh")).toHaveValue("15"));
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
-describe("Preferences settings", () => {
-  it("remembers appearance, real project selection, and switches after remount", async () => {
-    const view = mount(); await screen.findByRole("option", { name: "Personal" }, { timeout: 5000 });
-    fireEvent.click(screen.getByRole("button", { name: "Dark" }));
-    fireEvent.change(screen.getByLabelText("Default project"), { target: { value: "project-1" } });
-    fireEvent.click(screen.getByRole("switch", { name: "Show timestamps in logs" }));
-    view.unmount(); mount();
-    await screen.findByRole("option", { name: "Personal" });
-    expect(screen.getByRole("button", { name: "Dark" }).getAttribute("aria-pressed")).toBe("true");
-    expect((screen.getByLabelText("Default project") as HTMLSelectElement).value).toBe("project-1");
-    expect(screen.getByRole("switch", { name: "Show timestamps in logs" }).getAttribute("aria-checked")).toBe("false");
-  });
-  it("restores all defaults and the existing overview refresh preference", async () => {
-    mount(); await screen.findByRole("option", { name: "Personal" });
-    fireEvent.click(screen.getByRole("button", { name: "Dark" }));
-    fireEvent.change(screen.getByLabelText("Font size"), { target: { value: "18" } });
-    fireEvent.change(screen.getByLabelText("Dashboard refresh"), { target: { value: "60" } });
-    fireEvent.click(screen.getByRole("switch", { name: "Enable model versioning" }));
-    expect(localStorage.getItem("mlite_pref_refresh")).toBe("60");
-    fireEvent.click(screen.getByRole("button", { name: "Reset to Default" }));
-    expect(screen.getByRole("button", { name: "Light" }).getAttribute("aria-pressed")).toBe("true");
-    expect((screen.getByLabelText("Font size") as HTMLSelectElement).value).toBe("14");
-    expect(screen.getByRole("switch", { name: "Enable model versioning" }).getAttribute("aria-checked")).toBe("true");
-    expect(localStorage.getItem("mlite_pref_refresh")).toBe("15");
-    expect(JSON.parse(localStorage.getItem("mlite_preferences_user-1")!).appearance).toBe("light");
-  });
-  it("uses defaults for invalid saved values and keeps regional choices", async () => {
-    localStorage.setItem("mlite_preferences_user-1", JSON.stringify({ appearance: "invalid", timezone: "not-a-zone", fontSize: 999, language: "fr" }));
-    mount(); await screen.findByRole("option", { name: "Personal" });
-    expect((screen.getByLabelText("Language") as HTMLSelectElement).value).toBe("fr");
-    expect((screen.getByLabelText("Timezone") as HTMLSelectElement).value).toBe("Africa/Casablanca");
-    expect((screen.getByLabelText("Font size") as HTMLSelectElement).value).toBe("14");
-  });
-  it("reports browser storage failures and retains the prior setting", async () => {
-    mount(); await screen.findByRole("option", { name: "Personal" });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Quota exceeded"); });
-    fireEvent.click(screen.getByRole("button", { name: "Dark" }));
-    expect(screen.getByRole("alert").textContent).toContain("Could not save");
-    expect(screen.getByRole("button", { name: "Light" }).getAttribute("aria-pressed")).toBe("true");
-  });
-  it("handles unavailable projects without inventing project names", async () => {
-    vi.mocked(fetchProjects).mockRejectedValue(new Error("Offline"));
-    mount(); await screen.findByRole("option", { name: "Projects unavailable" });
-    expect((screen.getByLabelText("Default project") as HTMLSelectElement).disabled).toBe(true);
-    expect(screen.queryByRole("option", { name: "Personal" })).toBeNull();
-  });
-  it("keeps each user's preferences separate", async () => {
-    const first = mount(); await screen.findByRole("option", { name: "Personal" });
-    fireEvent.click(screen.getByRole("button", { name: "Dark" })); first.unmount();
-    vi.mocked(useAuth).mockReturnValue({ user: { id: "user-2" } } as ReturnType<typeof useAuth>);
-    mount(); await waitFor(() => expect(screen.getByRole("button", { name: "Light" }).getAttribute("aria-pressed")).toBe("true"));
-  });
+it("saves a default project from the actual catalog",async()=>{mount(<PreferencesSettings/>);await screen.findByRole("option",{name:"Research"});fireEvent.change(screen.getByLabelText("Default project"),{target:{value:"project"}});await waitFor(()=>expect(state.preferences.project).toBe("project"));});
 });

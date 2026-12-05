@@ -51,6 +51,7 @@ async_session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
     expire_on_commit=False,
+    info={"account_notifications_enabled": True},
     autocommit=False,
     autoflush=False,
 )

@@ -8,7 +8,7 @@ Tests:
 """
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 
 from packages.core.models.user import User, UserRole
 from packages.core.security.dependencies import require_permission, require_role
@@ -153,7 +153,7 @@ class TestFastAPISecurityDependencies:
             role=UserRole.MAINTAINER,
         )
         checker = require_permission(Permission.MODEL_PROMOTE)
-        result = await checker(current_user=user)
+        result = await checker(request=Request({"type":"http"}), current_user=user)
         assert result == user
 
     @pytest.mark.asyncio
@@ -167,6 +167,6 @@ class TestFastAPISecurityDependencies:
         )
         checker = require_permission(Permission.MODEL_PROMOTE)
         with pytest.raises(HTTPException) as exc_info:
-            await checker(current_user=user)
+            await checker(request=Request({"type":"http"}), current_user=user)
         assert exc_info.value.status_code == 403
         assert "Missing permission" in exc_info.value.detail

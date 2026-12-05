@@ -1,6 +1,7 @@
 import { ChartTooltip as Tooltip } from "./charts/ChartTooltip";
 import { DatasetFreshness } from "./DatasetFreshness";
 import { resourceLabel } from "../utils/resourceNames";
+import { datasetUpdatedAt } from "../utils/datasetActivity";
 import { ResourceName } from "./ResourceName";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ type Props = {
 };
 
 const dayMs = 86400000;
-const timestamp = (dataset: Dataset) => dataset.updated_at || dataset.created_at;
+const timestamp = datasetUpdatedAt;
 const quality = (dataset: Dataset) => dataset.quality_score ?? null;
 const version = (dataset: Dataset) => dataset.version_num || dataset.latest_version?.version_num;
 const hashFor = (dataset: Dataset) => dataset.hash_sha256 || dataset.latest_version?.hash_sha256;
@@ -115,7 +116,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
     const latest = item.latest_version;
     const itemValidation = item.quality_report ?? (validation?.dataset_id === item.id ? validation : null);
     const events = [{
-      item, date: timestamp(item), id: `${item.id}-metadata`, icon: Database,
+      item, date: item.updated_at || item.created_at, id: `${item.id}-metadata`, icon: Database,
       label: item.updated_at && item.updated_at !== item.created_at ? "Dataset updated" : "Dataset created",
     }];
     if (latest?.created_at) {
@@ -155,7 +156,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
     ["Total Datasets", filtered.length, Database],
     ["Dataset Versions", versions, Layers],
     ["Avg Quality Score", average === null ? "—" : `${average.toFixed(1)}%`, Award],
-    ["DVC Tracked", "—", GitBranch],
+    ["DVC Tracked", `${filtered.filter(item => item.dvc).length} / ${filtered.length}`, GitBranch],
     ["Storage References", synced ? `${synced} / ${filtered.length}` : "—", Database],
     ["Storage Used", formatBytes(storage), HardDrive],
   ] as const;
@@ -306,14 +307,14 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
             const hash = hashFor(item);
             return <tr key={item.id}>
               <td><button onClick={() => onOpen(item, "dvc")}><ResourceName name={item.name} /></button></td>
-              <td title="Git tracking status unavailable">—</td>
-              <td title="DVC hash unavailable">—</td>
-              <td title="MinIO synchronization status unavailable">{minio(item) ? "Key recorded" : "—"}</td>
+              <td title={item.dvc?.git_commit ?? "Not tracked with DVC"}>{item.dvc ? "Committed snapshot" : "Not tracked"}</td>
+              <td title={item.dvc?.dvc_hash ?? "Track this version with DVC to obtain its content hash"}>{item.dvc ? `${item.dvc.dvc_hash.slice(0, 8)}…` : "—"}</td>
+              <td title="MinIO synchronization status unavailable">{item.dvc ? "DVC pushed" : minio(item) ? "Upload key recorded" : "—"}</td>
               <td>{hash && !/^0+$/.test(hash) ? <span className="dataset-inline">
                 <button className="dataset-hash dataset-inline" title="Copy recorded SHA-256 checksum" aria-label={`Copy SHA-256 checksum for ${item.name}`} onClick={() => onCopy(hash)}>
                   {copiedHash === hash ? "Copied" : `${hash.slice(0, 8)}…`} <Copy size={11} aria-hidden="true" />
                 </button>
-                <span title="Artifact checksum validation result unavailable">Unverified</span>
+                <span title={item.dvc?.restore_verified_at ? `Verified via independent DVC pull at ${item.dvc.restore_verified_at}` : "No independent restore has been verified"}>{item.dvc?.restore_verified_at ? "DVC restore verified" : "Unverified"}</span>
               </span> : "—"}</td>
             </tr>;
           })}

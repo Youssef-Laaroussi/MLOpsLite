@@ -1,4 +1,5 @@
 import axios, { InternalAxiosRequestConfig } from "axios";
+import type { DeploymentInputContract, PredictionPayload, PredictionResult } from "./types";
 import {
   Project,
   RegisteredModel,
@@ -39,7 +40,7 @@ type RetryConfig = InternalAxiosRequestConfig & { sessionRetried?: boolean; sess
 api.interceptors.request.use((config: RetryConfig) => {
   config.sessionToken = localStorage.getItem("mlite_refresh_token");
   const token = localStorage.getItem("mlite_token");
-  if (token) {
+  if (token && config.url !== "/auth/logout") {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -74,7 +75,8 @@ api.interceptors.response.use(
   async (error) => {
     const config: RetryConfig | undefined = error.config;
     if (error.response?.status !== 401 || !config || config.sessionRetried ||
-        /^\/auth\/(login|register|refresh)$/.test(config.url || "")) {
+        /^\/auth\/(login|register|refresh|logout)$/.test(config.url || "") ||
+        ["mfa_required", "mfa_invalid"].includes(error.response?.data?.detail?.code)) {
       throw error;
     }
 
@@ -108,8 +110,8 @@ api.interceptors.response.use(
 
 // ── Auth APIs ──────────────────────────────────────────────────────
 
-export const apiLogin = async (username: string, password: string): Promise<AuthTokens> => {
-  const res = await api.post("/auth/login", { username, password });
+export const apiLogin = async (username: string, password: string, otp_code?: string): Promise<AuthTokens> => {
+  const res = await api.post("/auth/login", { username, password, ...(otp_code ? { otp_code } : {}) });
   return res.data;
 };
 
@@ -139,8 +141,9 @@ export const fetchApiKeys = async (): Promise<ApiKey[]> => {
   return res.data.api_keys || res.data.keys || [];
 };
 
-export const createApiKey = async (name: string, expires_days?: number): Promise<ApiKey> => {
-  const res = await api.post("/auth/api-keys", { name, expires_at: expires_days ? new Date(Date.now() + expires_days * 86400000).toISOString() : null });
+export const createApiKey = async (name: string, expires_days?: number, permissions?: string[]): Promise<ApiKey> => {
+  const res = await api.post("/auth/api-keys", { name, expires_at: expires_days ? new Date(Date.now() + expires_days * 86400000).toISOString() : null,
+    ...(permissions ? { scopes: { permissions } } : {}) });
   return { ...res.data, full_key: res.data.key ?? res.data.full_key };
 };
 
@@ -281,6 +284,16 @@ export const rollbackDeployment = async (deploymentId: string, targetVersion: nu
 
 // ── Live Model Test Prediction ─────────────────────────────────────
 
+export const fetchDeploymentTestInput = async (id: string, signal?: AbortSignal): Promise<DeploymentInputContract> =>
+  (await api.get(`/deployments/${encodeURIComponent(id)}/test-input`, { signal, timeout: 25000 })).data;
+
+export const runDeploymentPrediction = async (id: string, payload: PredictionPayload, signal?: AbortSignal) => {
+  const start = performance.now();
+  const response = await api.post<PredictionResult>(`/deployments/${encodeURIComponent(id)}/predict`, payload,
+    { signal, timeout: 30000 });
+  return { data: response.data, status: response.status, roundTripMs: Math.round(performance.now() - start) };
+};
+
 export const testModelPrediction = async (
   deploymentId: string,
   inputs: number[][]
@@ -292,7 +305,10 @@ export const testModelPrediction = async (
 };
 
 export const deploymentPredictionUrl = (deploymentId: string): string =>
-  `${API_BASE.replace(/\/$/, "")}/deployments/${encodeURIComponent(deploymentId)}/predict`;
+  new URL(
+    `${API_BASE.replace(/\/$/, "")}/deployments/${encodeURIComponent(deploymentId)}/predict`,
+    window.location.origin,
+  ).href;
 
 /** Real liveness probe routed through the authenticated backend (no CORS / no container exposure). */
 export const pingDeployment = async (id: string): Promise<{ prediction: any; latency_ms: number }> => {
@@ -324,6 +340,7 @@ export const uploadDatasetFile = async (datasetId: string, file: File, descripti
   if (description) formData.append("description", description);
   const res = await api.post(`/datasets/${datasetId}/upload`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
+    timeout: 120000,
   });
   return res.data;
 };
@@ -410,8 +427,8 @@ export const deleteExperiment = async (experimentId: string): Promise<void> => {
 
 // ── Monitoring & Observability ─────────────────────────────────────
 
-export const fetchMonitoringSummary = async (modelName?: string): Promise<MonitoringSummary> => {
-  const res = await api.get("/monitoring/summary", { params: { model_name: modelName } });
+export const fetchMonitoringSummary = async (modelName?: string, driftDays?: number): Promise<MonitoringSummary> => {
+  const res = await api.get("/monitoring/summary", { params: { model_name: modelName, drift_days: driftDays } });
   return res.data;
 };
 
@@ -420,8 +437,9 @@ export const triggerDriftCheck = async (data: {
   drift_threshold?: number;
   reference_dataset_id: string;
   current_dataset_id: string;
+  feature_columns?: string[];
 }): Promise<any> => {
-  const res = await api.post("/monitoring/drift/check", data);
+  const res = await api.post("/monitoring/drift/check", data, { timeout: 120000 });
   return res.data;
 };
 

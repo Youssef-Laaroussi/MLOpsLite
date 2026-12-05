@@ -15,6 +15,15 @@ class NumericModel:
         return np.asarray(data).sum(axis=1)
 
 
+class OrderedNumericModel:
+    feature_names_in_ = np.array(["b", "a"])
+    _estimator_type = "regressor"
+
+    def predict(self, data):
+        values = np.asarray(data)
+        return values[:, 0] * 10 + values[:, 1]
+
+
 @pytest.fixture(autouse=True)
 def ensure_predictor_loaded(tmp_path, monkeypatch):
     """Load an actual artifact; production serving has no simulated model."""
@@ -33,6 +42,22 @@ def client():
 
 class TestPredictionEndpoints:
     """Test /predict with various valid and invalid input envelope shapes."""
+
+    def test_raw_model_preserves_declared_column_order_and_reports_known_task(self, tmp_path):
+        from packages.deployment.server.predictor import BasePredictor
+        from packages.deployment.server.schemas import DataframeSplit
+
+        artifact = tmp_path / "ordered.joblib"
+        joblib.dump(OrderedNumericModel(), artifact)
+        instance = BasePredictor(artifact_path=str(artifact))
+        assert instance.load()
+        assert instance.predict(dataframe_records=[{"a": 1, "b": 2}]) == [21]
+        assert instance.predict(dataframe_split=DataframeSplit(columns=["a", "b"], data=[[1, 2]])) == [21]
+        assert instance.get_metadata()["task"] == "regression"
+        assert [field["name"] for field in instance.get_metadata()["features"]] == ["b", "a"]
+        joblib.dump(NumericModel(), artifact)
+        assert instance.load()
+        assert instance.get_metadata()["features"] == []
 
     def test_container_requires_private_service_token(self):
         anonymous = TestClient(app)

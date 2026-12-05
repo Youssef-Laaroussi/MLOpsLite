@@ -28,6 +28,8 @@ async def test_feedback_uses_model_task(authed_app, sample_maintainer, monkeypat
     authed_app.dependency_overrides[get_current_user] = lambda: sample_maintainer
     session = AsyncMock()
     session.add = MagicMock()
+    # Labels must match a prediction actually captured by the server.
+    session.scalar.side_effect = [SimpleNamespace(prediction=labels[-1], labelled_at=None), None]
     history = MagicMock()
     history.scalars.return_value.all.return_value = [
         SimpleNamespace(prediction_id=f"prediction-{index}", ground_truth=value, predicted_value=value) for index, value in enumerate(labels)

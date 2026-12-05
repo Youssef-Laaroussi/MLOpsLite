@@ -1,4 +1,4 @@
-# Multi-stage Dockerfile for MLite FastAPI Backend
+# Multi-stage Dockerfile for MLOpsLite FastAPI Backend
 FROM python:3.12-slim AS builder
 
 WORKDIR /app

@@ -1,1 +1,1 @@
-"""MLite Command Line Interface (CLI)."""
+"""MLOpsLite Command Line Interface (CLI)."""

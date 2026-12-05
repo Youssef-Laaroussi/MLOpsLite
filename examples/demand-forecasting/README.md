@@ -1,4 +1,4 @@
-# Retail Demand Forecasting with MLite
+# Retail Demand Forecasting with MLOpsLite
 
 This directory contains a complete time-series regression example demonstrating store-item demand forecasting, MLflow logging, deployment serving, and delayed ground-truth feedback ingestion.
 
@@ -14,7 +14,7 @@ examples/demand-forecasting/
 └── src/
     ├── generate_data.py      # Generates synthetic daily sales with lag features
     ├── train.py              # Trains RandomForestRegressor and logs to MLflow
-    └── simulate_sales.py     # Queries deployment & sends delayed feedback to MLite
+    └── simulate_sales.py     # Queries deployment & sends delayed feedback to MLOpsLite
 ```
 
 ---
@@ -35,7 +35,7 @@ python src/generate_data.py
 ```
 This generates `data/daily_sales_train.csv` (140 days) and `data/daily_sales_test.csv` (40 days) with temporal features (`lag_1`, `lag_7`, `lag_14`, `rolling_mean_7`, `promo`, `is_weekend`).
 
-### 3. Register Data with MLite
+### 3. Register Data with MLOpsLite
 
 ```bash
 mlite data add data/daily_sales_train.csv \

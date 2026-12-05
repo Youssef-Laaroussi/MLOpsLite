@@ -38,7 +38,7 @@ def mock_db():
 @pytest.fixture
 def test_app(mock_db):
     settings = Settings(
-        app_name="MLite Test",
+        app_name="MLOpsLite Test",
         secret_key="test-secret-key-32-bytes-long!!!!!",
         testing=True,
     )

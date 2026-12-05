@@ -64,7 +64,7 @@ apps/web/build/
 apps/web/.next/
 .eslintcache
 
-# MLite Runtime, Storage & Databases
+# MLOpsLite Runtime, Storage & Databases
 .mlite/
 mlite_data/
 /storage/

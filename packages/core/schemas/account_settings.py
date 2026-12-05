@@ -35,7 +35,7 @@ class Preferences(BaseModel):
 
 
 class General(BaseModel):
-    workspaceName: str = Field("MLite Workspace", min_length=1, max_length=100)
+    workspaceName: str = Field("MLOpsLite Workspace", min_length=1, max_length=100)
     dataFormat: Literal["parquet", "csv", "json"] = "parquet"
     saveDrafts: bool = True
     checkUpdates: bool = False

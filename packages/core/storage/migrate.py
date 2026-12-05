@@ -93,10 +93,10 @@ async def run(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Organize MLite storage; MLflow artifacts and DVC caches are preserved.")
+    parser = argparse.ArgumentParser(description="Organize MLOpsLite storage; MLflow artifacts and DVC caches are preserved.")
     parser.add_argument("--local-compose", action="store_true", help="Connect to this checkout's Docker-published PostgreSQL/MinIO ports")
     parser.add_argument("--apply", action="store_true", help="Apply moves after backing up and verifying bytes")
-    parser.add_argument("--archive-unreferenced", action="store_true", help="Archive old objects without an MLite database reference under legacy/unassigned")
+    parser.add_argument("--archive-unreferenced", action="store_true", help="Archive old objects without an MLOpsLite database reference under legacy/unassigned")
     default = Path("secrets/backups") / ("storage-layout-" + datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"))
     parser.add_argument("--backup-dir", type=Path, default=default, help="Private backup directory; reuse it to resume an interrupted migration")
     args = parser.parse_args()

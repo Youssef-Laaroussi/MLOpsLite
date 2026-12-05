@@ -1,4 +1,4 @@
-"""Custom middleware stack for the MLite API."""
+"""Custom middleware stack for the MLOpsLite API."""
 
 import logging
 import time

@@ -1,4 +1,4 @@
-"""MLite Model Registry package."""
+"""MLOpsLite Model Registry package."""
 
 from packages.registry.service import ModelRegistryService
 

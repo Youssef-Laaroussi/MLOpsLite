@@ -1,4 +1,4 @@
-"""MLite Model Deployment package."""
+"""MLOpsLite Model Deployment package."""
 
 from packages.deployment.docker_manager import DockerManager
 from packages.deployment.ports import PortAllocationError, PortAllocator

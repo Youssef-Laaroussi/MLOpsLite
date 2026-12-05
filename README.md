@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="MLite Logo" width="140" />
+<img src="assets/logo.png" alt="MLOpsLite Logo" width="140" />
 
-# MLite
+# MLOpsLite
 
 ### *Lightweight Self-Hosted MLOps Platform*
 
@@ -44,13 +44,13 @@
 
 ---
 
-MLite is an open-source, self-hosted MLOps platform for small teams and
+MLOpsLite is an open-source, self-hosted MLOps platform for small teams and
 researchers. It provides a web dashboard, a REST API, and an optional CLI for
 working with datasets, experiments, model versions, and Docker inference services.
 
 ## Features
 
-| Area | What MLite provides |
+| Area | What MLOpsLite provides |
 | --- | --- |
 | Datasets | CSV, Parquet, and JSON uploads, schema inspection, and SHA-256 version fingerprints. Git/DVC snapshots can be pushed to MinIO and independently restored with SHA-256 verification from the dashboard. |
 | Experiments | Inspect MLflow runs and their metrics in the dashboard. Training runs in your own Python environment or pipeline. |
@@ -81,7 +81,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Open the [dashboard](http://localhost:3000). On a fresh installation, MLite opens
+Open the [dashboard](http://localhost:3000). On a fresh installation, MLOpsLite opens
 the setup screen. Read the single-use installation code with
 `docker compose logs mlite-api`, then create your personal account. It becomes
 administrator of this installation; the same account owns the projects you create.
@@ -109,7 +109,7 @@ For direct terminal access with `mlite`, see the
 ## Architecture
 
 <p align="center">
-  <img src="assets/architecture.png" alt="MLite System Architecture" width="800" />
+  <img src="assets/architecture.png" alt="MLOpsLite System Architecture" width="800" />
 </p>
 
 ---

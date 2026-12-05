@@ -31,7 +31,7 @@ def list_audit_logs(
     user_id: str | None = typer.Option(None, "--user", "-u", help="Filter by user ID"),
     limit: int = typer.Option(50, "--limit", "-n", help="Maximum entries to retrieve"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """📜 List immutable audit log entries."""
@@ -67,7 +67,7 @@ def list_audit_logs(
             return
 
         table = Table(
-            title="MLite Operational & Compliance Audit Logs",
+            title="MLOpsLite Operational & Compliance Audit Logs",
             header_style="bold magenta",
         )
         table.add_column("Timestamp", style="dim")

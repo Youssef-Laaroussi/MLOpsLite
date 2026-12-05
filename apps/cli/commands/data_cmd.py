@@ -108,7 +108,7 @@ def list_datasets(
             console.print("[yellow]No datasets registered yet.[/yellow]")
             return
 
-        table = Table(title="MLite Registered Datasets", header_style="bold magenta")
+        table = Table(title="MLOpsLite Registered Datasets", header_style="bold magenta")
         table.add_column("ID", style="dim")
         table.add_column("Name")
         table.add_column("Format", justify="center")

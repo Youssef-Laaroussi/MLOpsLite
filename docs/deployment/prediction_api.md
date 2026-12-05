@@ -1,12 +1,12 @@
 # Standardized Prediction REST API
 
-> Uniform REST contract for all deployed MLite models with automatic schema validation and latency tracking.
+> Uniform REST contract for all deployed MLOpsLite models with automatic schema validation and latency tracking.
 
 ---
 
 ## Endpoints Overview
 
-Use the authenticated MLite API, with a Bearer token or API key belonging to
+Use the authenticated MLOpsLite API, with a Bearer token or API key belonging to
 the deployment's owner. The prefix below is
 `/api/v1/deployments/{deployment_id}`. A different account receives `404`,
 including an administrator using their personal workspace.
@@ -23,7 +23,7 @@ header with `X-API-Key: <your-api-key>`.
 | `GET` | `/ready` | Model readiness probe |
 
 Container ports bind to localhost and require a private service credential for
-predictions, metadata and telemetry. MLite adds that credential internally;
+predictions, metadata and telemetry. MLOpsLite adds that credential internally;
 clients should use their own account token through the API. Anonymous requests
 to a container's prediction endpoint return `401`.
 

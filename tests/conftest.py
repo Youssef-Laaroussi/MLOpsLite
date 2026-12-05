@@ -1,4 +1,4 @@
-"""Global Pytest fixtures and mock dependencies for MLite test suite (Issue #28).
+"""Global Pytest fixtures and mock dependencies for MLOpsLite test suite (Issue #28).
 
 Provides isolated in-memory fixtures for:
 - Database sessions (mocked AsyncSession & async SQLite)

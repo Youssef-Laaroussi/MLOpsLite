@@ -7,7 +7,7 @@
 
 ## Quick Installation (All Platforms)
 
-Get MLite running locally in 3 commands:
+Get MLOpsLite running locally in 3 commands:
 
 ```bash
 # 1. Clone the repository
@@ -63,7 +63,7 @@ sudo usermod -aG docker $USER
 newgrp docker
 ```
 
-#### Use the MLite CLI with Docker
+#### Use the MLOpsLite CLI with Docker
 
 The dashboard and REST API work without a local CLI installation. With the Compose stack running, you can use the CLI packaged in the API image from the repository root:
 
@@ -95,7 +95,7 @@ brew install --cask docker
 brew install python@3.12
 ```
 
-Launch Docker Desktop and start MLite:
+Launch Docker Desktop and start MLOpsLite:
 ```bash
 git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git
 cd MLOpsLite

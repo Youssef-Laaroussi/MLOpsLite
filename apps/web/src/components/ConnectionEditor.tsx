@@ -71,7 +71,7 @@ export function ConnectionEditor({ kind, connection, onClose, onSaved }: {
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <header><h2>{names[kind]} Connection</h2><button type="button" aria-label="Close integration details" disabled={busy} onClick={onClose}><X size={19}/></button></header>
     <p>Credentials are encrypted on the server and are never returned after saving. Leave a saved credential blank to keep it.</p>
-    {kind === "kubernetes" && <p>Verifies cluster access for external workloads. MLite model serving currently uses Docker.</p>}
+    {kind === "kubernetes" && <p>Verifies cluster access for external workloads. MLOpsLite model serving currently uses Docker.</p>}
     {kind === "email" && <p>Notifications are sent to your account's email address. SMTP authentication is checked without sending a message.</p>}
     {(kind === "kubernetes" || kind === "webhook" || kind === "email") && <p>Custom destinations must be approved by the installation's administrator.</p>}
     <form onSubmit={event => void save(event)}><fieldset disabled={busy} className="settings-connection-fields">

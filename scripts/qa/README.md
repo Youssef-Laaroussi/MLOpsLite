@@ -6,7 +6,7 @@ préfixées `qa-solo-`. Ils ne remplacent pas les tests unitaires.
 
 ## Préparer
 
-La configuration initiale de MLite doit être terminée, l’inscription ouverte,
+La configuration initiale de MLOpsLite doit être terminée, l’inscription ouverte,
 les services Compose démarrés et l’image `mlite/serving:latest` construite.
 Utiliser l’environnement Python du projet avec les dépendances de développement
 et de données installées. Exécuter les commandes depuis la racine du dépôt.

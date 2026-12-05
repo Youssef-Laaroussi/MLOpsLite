@@ -1,4 +1,4 @@
-"""MLite CLI — main entry point.
+"""MLOpsLite CLI — main entry point.
 
 Command hierarchy:
   mlite init <project-name>
@@ -36,16 +36,16 @@ console = Console()
 
 app = typer.Typer(
     name="mlite",
-    help="🚀 MLite — Lightweight Self-Hosted MLOps Platform CLI",
+    help="🚀 MLOpsLite — Lightweight Self-Hosted MLOps Platform CLI",
     no_args_is_help=True,
     rich_markup_mode="rich",
 )
 
 # ── Register sub-commands ───────────────────────────────────
 app.command("init")(init_cmd.init)
-app.add_typer(instance_cmd.app, name="instance", help="Initialize or migrate this local MLite installation")
+app.add_typer(instance_cmd.app, name="instance", help="Initialize or migrate this local MLOpsLite installation")
 app.command("status")(status_cmd.status)
-app.command("login", help="Log in to MLite and store credentials locally")(auth_cmd.login)
+app.command("login", help="Log in to MLOpsLite and store credentials locally")(auth_cmd.login)
 app.command("logout", help="Log out and clear stored credentials")(auth_cmd.logout)
 app.command("whoami", help="Display authenticated user profile and permissions")(auth_cmd.whoami)
 app.command("deploy", help="Deploy a registered model version to Docker container")(

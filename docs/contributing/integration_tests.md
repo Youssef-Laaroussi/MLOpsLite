@@ -12,7 +12,7 @@ While unit tests exercise business logic with fast in-memory mocks, the **Integr
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                 MLite Integration Test Suite                │
+│                 MLOpsLite Integration Test Suite                │
 └──────────────┬──────────────┬──────────────┬────────────────┘
                │              │              │
                ▼              ▼              ▼

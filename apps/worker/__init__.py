@@ -1,1 +1,1 @@
-"""MLite Background Task Worker."""
+"""MLOpsLite Background Task Worker."""

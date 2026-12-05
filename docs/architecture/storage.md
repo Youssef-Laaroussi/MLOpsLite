@@ -1,6 +1,6 @@
 # Object Storage Architecture (MinIO / S3)
 
-MLite uses a self-hosted, S3-compatible **MinIO** instance for datasets, model artifacts and evaluation reports. Migration backups stay in a private local directory.
+MLOpsLite uses a self-hosted, S3-compatible **MinIO** instance for datasets, model artifacts and evaluation reports. Migration backups stay in a private local directory.
 
 ---
 
@@ -81,7 +81,7 @@ keys. It refuses to replace a destination with different bytes. Reuse the same
 the default is under Git-ignored `secrets/backups/`.
 
 Only add `--archive-unreferenced` when the old unreferenced objects have been
-reviewed: they may have external consumers not recorded in MLite. Such files are
+reviewed: they may have external consumers not recorded in MLOpsLite. Such files are
 preserved under `legacy/unassigned/`, without assigning them to a user or inventing
 version numbers. MLflow's bucket, registered legacy model artifacts and DVC's cache
 are protected. A source still needed by a registered model is retained.

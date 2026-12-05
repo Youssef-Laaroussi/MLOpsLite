@@ -1,4 +1,4 @@
-"""Real local MLite acceptance checks; credentials stay in a private work directory."""
+"""Real local MLOpsLite acceptance checks; credentials stay in a private work directory."""
 
 import argparse
 import hashlib

@@ -8,7 +8,7 @@
 
 ## Overview
 
-MLite maintains rigorous testing standards across all packages (`packages/`) and applications (`apps/`). The unit testing suite is engineered with three core principles:
+MLOpsLite maintains rigorous testing standards across all packages (`packages/`) and applications (`apps/`). The unit testing suite is engineered with three core principles:
 1. **Zero External Dependencies:** Unit tests execute against mock fixtures and in-memory databases without running Docker containers, external PostgreSQL, MinIO, or MLflow servers.
 2. **Speed & Determinism:** The full unit test suite executes in **under 10 seconds** locally.
 3. **80%+ Coverage Threshold:** Continuous integration enforces a minimum of 80% line coverage across all shared packages.

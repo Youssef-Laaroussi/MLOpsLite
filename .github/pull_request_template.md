@@ -14,7 +14,7 @@ Closes #(issue_number)
 
 ## Component Affected
 - [ ] `apps/api` (FastAPI backend)
-- [ ] `apps/cli` (MLite Typer CLI)
+- [ ] `apps/cli` (MLOpsLite Typer CLI)
 - [ ] `apps/web` (React Dashboard)
 - [ ] `apps/worker` (Background jobs)
 - [ ] `packages/core`

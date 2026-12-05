@@ -7,13 +7,13 @@ create a snapshot or verify restoration; it is not an instance Admin-only featur
 ## Dashboard workflow
 
 1. Select an uploaded dataset version.
-2. Choose **Track & push with DVC**. MLite checks the uploaded file's SHA-256,
+2. Choose **Track & push with DVC**. MLOpsLite checks the uploaded file's SHA-256,
    initializes an isolated Git/DVC repository, executes `dvc add` and `dvc push`,
    and commits the real `.dvc` pointer and public remote configuration to Git.
 3. The panel displays the actual Git commit, DVC content hash/algorithm, DVC version
    and push completion time. An ordinary SHA-256 upload fingerprint is not counted
    as DVC tracking. A failed command never records a successful snapshot.
-4. Choose **Verify restore from MinIO**. MLite clones the saved Git bundle into a
+4. Choose **Verify restore from MinIO**. MLOpsLite clones the saved Git bundle into a
    fresh temporary directory without a dataset or DVC cache, executes `dvc pull`,
    and checks the restored bytes against the original SHA-256. The verification
    time is recorded only after the comparison succeeds.

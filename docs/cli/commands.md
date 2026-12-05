@@ -1,4 +1,4 @@
-# ⌨️ MLite CLI Complete Command Reference
+# ⌨️ MLOpsLite CLI Complete Command Reference
 
 > **Command Prefix:** `mlite`  
 > **Milestone:** M8 — Documentation & Examples (Issue #34)  

@@ -31,7 +31,7 @@ export function StorageSettings(){
     {!isAdmin&&<p className="storage-notice" role="status">Workspace storage details and bucket creation are available to administrators.</p>}
     {inventory.isError&&<p className="storage-error" role="alert">{message(inventory.error,"Could not load storage inventory.")}<button type="button" onClick={()=>void inventory.refetch()}>Retry</button></p>}
     <div className="storage-columns">
-      <section className="profile-card storage-configuration"><CardTitle icon={<Database/>} title="Storage Configuration" description="Storage currently configured for your MLite workspace."/>
+      <section className="profile-card storage-configuration"><CardTitle icon={<Database/>} title="Storage Configuration" description="Storage currently configured for your MLOpsLite workspace."/>
         <div className="storage-config-fields"><label>Storage Type<span className="storage-config-type"><span className="storage-input"><Database size={15}/><select disabled aria-label="Storage Type"><option>{data?.storage_type??"MinIO / S3 Compatible"}</option></select></span><span className="storage-badge" data-connected={Boolean(data?.connected)&&!inventory.isError&&!testError}>{!isAdmin?"Admin only":inventory.isPending?"Checking…":(inventory.isError||Boolean(testError))?"Unverified":data?.connected?"Connected":"Unverified"}</span></span></label>
           <label>Endpoint<span className="storage-input"><LinkIcon size={15}/><input aria-label="Endpoint" value={data?.endpoint??"—"} readOnly/></span></label>
           <label>Default Bucket<span className="storage-input"><StorageBucketIcon size={16}/><select disabled aria-label="Default Bucket"><option>{data?.default_bucket??"—"}</option></select></span></label>

@@ -1,6 +1,6 @@
 """End-to-End (E2E) complete ML lifecycle automated test (Issue #30).
 
-Executes the complete 11-step MLite developer journey:
+Executes the complete 11-step MLOpsLite developer journey:
   1. Project Init: Workspace creation via CLI
   2. Data Registration: Register & inspect dataset
   3. Experimentation: Run Scikit-Learn training run with parameter & metric tracking

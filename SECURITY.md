@@ -13,9 +13,9 @@ We release patches for security vulnerabilities on the following active versions
 
 ## Reporting a Vulnerability
 
-The MLite team and community take security vulnerabilities seriously. We appreciate your efforts to responsibly disclose your findings.
+The MLOpsLite team and community take security vulnerabilities seriously. We appreciate your efforts to responsibly disclose your findings.
 
-If you believe you have discovered a security vulnerability in MLite:
+If you believe you have discovered a security vulnerability in MLOpsLite:
 
 1. **Do NOT open a public GitHub Issue.**
 2. Send an email directly to the maintainers at **security@mlite.dev** (or submit a private security advisory via GitHub Security Advisories tab).
@@ -35,7 +35,7 @@ If you believe you have discovered a security vulnerability in MLite:
 
 ## Security Best Practices for Self-Hosting
 
-When deploying MLite in production environments, ensure you follow these baseline guidelines:
+When deploying MLOpsLite in production environments, ensure you follow these baseline guidelines:
 - Never commit `.env` files or API secrets to version control.
 - Change default PostgreSQL, MinIO, and JWT secret keys before running `docker compose up`.
 - Bind management ports to localhost (`127.0.0.1`) and expose services through a secure TLS reverse proxy (e.g., Nginx or Traefik).

@@ -62,7 +62,7 @@ export const AuditLogsPage: React.FC<{ scope?: "personal" | "instance" }> = ({ s
         <div className="audit-banner-copy">
           <h2>{instance ? "Instance Audit Logs" : "Activity & Logs"}</h2>
           <p>
-            {instance ? "Administrative journal across this MLite installation" : "Your recorded account, project, model, deployment, and dataset activity"}
+            {instance ? "Administrative journal across this MLOpsLite installation" : "Your recorded account, project, model, deployment, and dataset activity"}
           </p>
         </div>
         <button

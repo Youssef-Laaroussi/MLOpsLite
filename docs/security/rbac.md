@@ -8,7 +8,7 @@
 
 ## Overview
 
-MLite implements a hierarchical **Role-Based Access Control (RBAC)** architecture to govern access across multi-user environments. Team members are assigned one of four standard roles depending on their responsibilities:
+MLOpsLite implements a hierarchical **Role-Based Access Control (RBAC)** architecture to govern access across multi-user environments. Team members are assigned one of four standard roles depending on their responsibilities:
 - **`ADMIN`**: Full platform governance, user management, system configuration, and data deletion.
 - **`MAINTAINER`**: Operational control: promoting models to production, launching containers, executing rollbacks, and managing alert thresholds.
 - **`DEVELOPER`**: Core data science workflows: creating projects, running training experiments, uploading datasets, and registering candidate model versions.
@@ -118,7 +118,7 @@ When an unauthorized user attempts an operation:
 
 ## Personal Installation Administrator
 
-MLite does not create a shared account or ship administrator credentials. The local
+MLOpsLite does not create a shared account or ship administrator credentials. The local
 installer creates a personal account through the one-time setup flow. Existing
 installations explicitly select their administrator through the Solo migration.
 See [Solo setup and migration](../getting-started/solo-setup.md).

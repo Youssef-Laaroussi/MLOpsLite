@@ -1,6 +1,6 @@
-# MLite Production Readiness Checklist
+# MLOpsLite Production Readiness Checklist
 
-This document provides a comprehensive **25-point operational readiness checklist** that engineering and MLOps teams must review before promoting an MLite deployment into mission-critical production environments.
+This document provides a comprehensive **25-point operational readiness checklist** that engineering and MLOps teams must review before promoting an MLOpsLite deployment into mission-critical production environments.
 
 ---
 
@@ -16,7 +16,7 @@ This document provides a comprehensive **25-point operational readiness checklis
 
 ## 2. Data & Model Registry Governance
 
-- [ ] **6. Dataset Immutability**: All production datasets registered with SHA-256 checksums in the MLite data registry.
+- [ ] **6. Dataset Immutability**: All production datasets registered with SHA-256 checksums in the MLOpsLite data registry.
 - [ ] **7. Model Artifact Signatures**: Registered models have explicit input/output feature schemas defined in metadata.
 - [ ] **8. Staging Validation**: Every model candidate successfully tested in `staging` lifecycle stage before being promoted to `production`.
 - [ ] **9. Artifact Backup**: MinIO bucket `mlite-models` backed up with cross-region replication or daily snapshot policies.

@@ -20,7 +20,7 @@ def deploy_model_action(
     version: int = typer.Option(..., "--version", "-v", help="Model version number"),
     port: int | None = typer.Option(None, "--port", "-p", help="Explicit host port (optional)"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Deploy a model version into an inference container."""
@@ -61,14 +61,14 @@ def deploy_model_action(
     except typer.Exit:
         raise
     except Exception as exc:
-        console.print(f"[red]Failed to connect to MLite API:[/red] {exc}")
+        console.print(f"[red]Failed to connect to MLOpsLite API:[/red] {exc}")
         raise typer.Exit(code=1)
 
 
 @app.command("list")
 def list_deployments(
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """List all active and historical deployments."""
@@ -83,7 +83,7 @@ def list_deployments(
             console.print("[yellow]No deployments found.[/yellow]")
             return
 
-        table = Table(title="MLite Model Deployments", header_style="bold cyan")
+        table = Table(title="MLOpsLite Model Deployments", header_style="bold cyan")
         table.add_column("ID", style="dim")
         table.add_column("Model")
         table.add_column("Version", justify="center")
@@ -120,7 +120,7 @@ def list_deployments(
 def stop_deployment(
     deployment_id: str = typer.Argument(..., help="Deployment ID to stop"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Stop and tear down a running deployment container."""
@@ -144,7 +144,7 @@ def stop_deployment(
 def deployment_status(
     deployment_id: str = typer.Argument(..., help="Deployment ID"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Display real-time health and resource metrics for a deployment container."""

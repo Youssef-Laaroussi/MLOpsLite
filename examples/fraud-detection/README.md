@@ -7,7 +7,7 @@
 
 ## Overview
 
-This tutorial demonstrates MLite's enterprise reliability capabilities in a real-world financial fraud detection scenario:
+This tutorial demonstrates MLOpsLite's enterprise reliability capabilities in a real-world financial fraud detection scenario:
 1. **Train Baseline (v1):** Stable model trained on historical domestic card transactions.
 2. **Deploy v1:** Expose real-time `/predict` inference API.
 3. **Train Candidate (v2):** Aggressive model trained on experimental parameters.

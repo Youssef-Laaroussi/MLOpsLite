@@ -142,7 +142,7 @@ async def queue_test_notification(
             "events": [
                 {
                     "category": "alerts",
-                    "title": "MLite test notification",
+                    "title": "MLOpsLite test notification",
                     "message": "Your account notification connection is working.",
                 }
             ],

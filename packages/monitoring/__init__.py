@@ -1,4 +1,4 @@
-"""MLite Monitoring and Observability package."""
+"""MLOpsLite Monitoring and Observability package."""
 
 from packages.monitoring.drift_detector import DataDriftDetector
 from packages.monitoring.evidently_engine import EvidentlyEngine

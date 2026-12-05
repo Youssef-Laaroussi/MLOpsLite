@@ -39,6 +39,7 @@ class DriftCheckRequest(BaseModel):
     current_dataset_id: str = Field(min_length=1)
     drift_threshold: float = Field(0.20, ge=0.01, le=1.0)
     sample_limit: int = Field(5000, ge=50, le=100000)
+    feature_columns: list[str] | None = Field(default=None, min_length=1, max_length=500)
 
     @model_validator(mode="before")
     @classmethod
@@ -123,6 +124,7 @@ class MonitoringSummaryResponse(BaseModel):
     models_available: list[str]
     latest_drift: DriftEvaluationResponse | None = None
     drift_history: list[DriftEvaluationResponse] = []
+    drift_history_truncated: bool = False
     telemetry: list[TelemetryMetricPoint] = []
     active_deployments: int = 0
     total_predictions: int = 0

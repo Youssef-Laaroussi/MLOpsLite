@@ -30,6 +30,7 @@ class BasePredictor:
         """Attempt to load the model artifact from disk or MLflow store."""
         self._loaded = False
         self._model = None
+        self._feature_names = []
         if not self.artifact_path:
             logger.error("No model artifact configured")
             return False
@@ -57,6 +58,7 @@ class BasePredictor:
                 import joblib
 
                 self._model = joblib.load(self.artifact_path)
+                self._feature_names = list(getattr(self._model, "feature_names_in_", []))
                 self._loaded = True
                 logger.info("Model loaded successfully via joblib from %s", self.artifact_path)
                 return True
@@ -67,6 +69,7 @@ class BasePredictor:
 
             with open(self.artifact_path, "rb") as f:
                 self._model = pickle.load(f)  # nosec B301
+            self._feature_names = list(getattr(self._model, "feature_names_in_", []))
             self._loaded = True
             logger.info("Model loaded successfully via pickle from %s", self.artifact_path)
             return True
@@ -125,12 +128,20 @@ class BasePredictor:
 
     def get_metadata(self) -> dict[str, Any]:
         """Return model metadata and input schema."""
+        from packages.deployment.input_contract import describe_manifest
+
+        manifest = getattr(self._model, "metadata", None)
+        contract = describe_manifest(manifest) if manifest is not None else {
+            "features": [{"name": name, "dtype": "unknown", "required": True}
+                         for name in getattr(self._model, "feature_names_in_", self._feature_names)],
+            "input_schema": [], "output_schema": [],
+            "task": None, "framework": self.framework,
+        }
+        estimator_type = getattr(self._model, "_estimator_type", None)
+        if contract["task"] is None:
+            contract["task"] = {"classifier": "classification", "regressor": "regression"}.get(estimator_type)
         return {
             "model": self.model_name,
             "version": str(self.model_version),
-            "framework": self.framework,
-            "features": [
-                {"name": name, "dtype": "float64", "required": True} for name in self._feature_names
-            ],
-            "task": "classification",
+            **contract,
         }

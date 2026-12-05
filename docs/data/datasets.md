@@ -87,3 +87,12 @@ mlite data list
 | `POST` | `/api/v1/datasets/{id}/versions` | Upload or register a new version |
 | `GET` | `/api/v1/datasets/{id}/versions` | List all historical versions |
 | `GET` | `/api/v1/datasets/inspect?file_path=...` | Inspect tabular file schema |
+
+## Add a version to an existing dataset
+
+Open the dataset details and choose **Upload new version** in the header. Select a
+file in the dataset's format. MLite uploads it to this same dataset, assigns the
+next version number on the server and opens **Version Lineage** after refreshing.
+Use **Data preview** to switch between the stored versions. To create a DVC
+snapshot for the new upload, open **DVC Version Control**, select that version and
+choose **Track & push with DVC**, then **Verify restore from MinIO**.

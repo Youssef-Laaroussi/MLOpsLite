@@ -102,7 +102,12 @@ class AlertEngine:
 
         # 3. Broadcast to external channels asynchronously
         try:
-            await self.notifier.broadcast_alert(alert)
+            from packages.core.models.account_settings import AccountSettings
+            account = await self.session.get(AccountSettings, owner_id) if owner_id else None
+            # Once personal delivery is configured, its durable worker owns
+            # channel switches, category filtering and digests. Avoid duplicates.
+            if not isinstance(account, AccountSettings) or not account.notifications:
+                await self.notifier.broadcast_alert(alert)
         except Exception as exc:
             logger.warning("Notification broadcast failed: %s", exc)
 

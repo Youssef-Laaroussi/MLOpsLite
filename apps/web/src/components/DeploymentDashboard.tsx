@@ -3,13 +3,15 @@ import { RolloutGuardrails } from "./RolloutGuardrails";
 import { deploymentActivity } from "../utils/deploymentActivity";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "./ResourceName";
+import { CopyButton } from "./CopyButton";
+import { PredictionTester } from "./PredictionTester";
 import { BiTooltip } from "./charts/ChartKit";
 import { useState, type ReactNode } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Activity, AlertTriangle, ArrowRight, ArrowUpRight, Box, CalendarDays, Check, ChevronRight, CircleCheck,
-  Circle, CircleX, Code2, Copy, FolderGit2, Info, Layers, Monitor, Plus, RefreshCw, Rocket, RotateCcw,
+  Circle, CircleX, Code2, FolderGit2, Info, Layers, Monitor, Plus, RefreshCw, Rocket, RotateCcw,
   Search, ShieldCheck, StopCircle, Timer, TrendingUp, X,
 } from "lucide-react";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
@@ -181,6 +183,7 @@ export function DeploymentDashboard({
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [detailId, setDetailId] = useState<string>();
+  const [predictionId, setPredictionId] = useState<string>();
   const [manualProbes, setProbes] = useState<Record<string, Probe>>({});
   const [artifacts, setArtifacts] = useState<Record<string, Artifact>>({});
   const [healthSyncError, setHealthSyncError] = useState("");
@@ -662,7 +665,7 @@ export function DeploymentDashboard({
         <div className="deployment-rollout-preview"><RolloutBar rollout={{ ...selectedRollout, mode: rolloutMode, canary_version: canaryCandidates.find(item => item.id === rolloutCanaryId)?.model_version ?? selectedRollout.canary_version, canary_percent: rolloutMode === "canary" ? rolloutPercent : 0, stable_percent: rolloutMode === "canary" ? 100 - rolloutPercent : rolloutMode === "staging" ? 0 : 100, available: true, state: "running" }} /></div>
         {selectedRollout.analysis && <RolloutGuardrails rollout={selectedRollout} />}
         <p className="deployment-rollout-note">Error and latency protection are both enabled for Canary. Defaults (5% and 500 ms) are project settings; adjust them to your service requirements.</p>
-        <label>Shared prediction endpoint<div className="deployment-detail-endpoint"><code>{selectedRollout.endpoint_path}</code><button className="secondary-action" type="button" title="Copy shared endpoint" aria-label="Copy shared endpoint" onClick={() => void navigator.clipboard.writeText(selectedRollout.endpoint_path)}><Copy size={14} /></button></div></label>
+        <label>Shared prediction endpoint<div className="deployment-detail-endpoint"><code>{selectedRollout.endpoint_path}</code><CopyButton text={selectedRollout.endpoint_path} label="Copy shared endpoint" /></div></label>
         <p className="deployment-rollout-note">Send requests to this shared endpoint to apply the split. Direct deployment endpoints remain available for tests. Canary percentages apply per request; small batches can vary.</p>
         {rolloutMode === "staging" && <p className="deployment-rollout-note">Staging only rejects production requests on the shared endpoint. Use the direct deployment endpoint for tests.</p>}
         {rolloutError && <p className="deployment-error" role="alert">{rolloutError}</p>}
@@ -675,7 +678,9 @@ export function DeploymentDashboard({
         onKeyDown={event => {
           if (event.key === "Escape" && !checking) setDetailId(undefined);
           if (event.key === "Tab") {
-            const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]');
+            const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+              'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])',
+            )).filter(control => !control.closest("fieldset:disabled") && control.getClientRects().length > 0);
             const first = controls[0], last = controls[controls.length - 1];
             if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
             if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -685,7 +690,7 @@ export function DeploymentDashboard({
         <div className="deployment-detail-body">
           <div className="deployment-detail-summary"><div><span>Status</span><Status value={statusOf(detail, probes[detail.id])} /></div><div><span>Created</span><strong><time dateTime={detail.created_at} title={new Date(detail.created_at).toLocaleString()}>{new Date(detail.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</time></strong></div><div><span>Port</span><strong>{detail.port || "Not assigned"}</strong></div></div>
           <div className="deployment-detail-grid">
-            <section className="deployment-detail-card"><h3><Code2 size={17} />Prediction endpoint</h3><p>Send prediction requests to this authenticated endpoint.</p><div className="deployment-detail-endpoint"><span>POST</span><code>{deploymentPredictionUrl(detail.id)}</code><button type="button" className="secondary-action" title="Copy prediction endpoint" aria-label="Copy prediction endpoint" onClick={() => void navigator.clipboard.writeText(deploymentPredictionUrl(detail.id))}><Copy size={14} /></button></div><div className="deployment-detail-auth"><ShieldCheck size={15} /><div><strong>Authentication required</strong><span>Bearer token or <code>X-API-Key</code> header</span></div></div></section>
+            <section className="deployment-detail-card"><h3><Code2 size={17} />Prediction endpoint</h3><p>Send a POST request with a JSON body and authentication. This URL is an API endpoint, not a web page.</p><div className="deployment-detail-endpoint"><span>POST</span><code>{deploymentPredictionUrl(detail.id)}</code><CopyButton text={deploymentPredictionUrl(detail.id)} label="Copy prediction endpoint" /></div><div className="deployment-detail-auth"><ShieldCheck size={15} /><div><strong>Authentication required</strong><span>Bearer token or <code>X-API-Key</code> header</span></div></div></section>
             <section className="deployment-detail-card"><h3><Monitor size={17} />Infrastructure</h3><dl className="deployment-detail-metadata"><div><dt>Container ID</dt><dd><code>{detail.container_id || "Not assigned"}</code></dd></div><div><dt>Deployment ID</dt><dd><code>{detail.id}</code></dd></div><div><dt>Model version</dt><dd>v{detail.model_version}</dd></div></dl></section>
             <section className="deployment-detail-card deployment-detail-health"><div className="deployment-detail-card-heading"><h3><ShieldCheck size={17} />Health &amp; model checks</h3><span>{probes[detail.id]?.checkedAt ? `Endpoint checked: ${new Date(probes[detail.id].checkedAt).toLocaleTimeString()}` : "Endpoint not checked yet"}</span></div><div className="deployment-detail-check-grid">
               <div><span className="deployment-detail-check-icon"><Timer size={18} /></span><span>Health probe round-trip</span><strong>{probes[detail.id]?.latency == null ? "Not checked" : ms(probes[detail.id].latency)}</strong><small>Time taken to contact the endpoint.</small></div>
@@ -693,13 +698,15 @@ export function DeploymentDashboard({
               <div><span className="deployment-detail-check-icon"><ShieldCheck size={18} /></span><span>Input / output signature</span><strong data-state={artifacts[deploymentVersion(detail)] ? (artifacts[deploymentVersion(detail)].checks?.signature_valid ?? Boolean(artifacts[deploymentVersion(detail)].signature)) ? "passed" : "failed" : "pending"}>{artifacts[deploymentVersion(detail)] ? (artifacts[deploymentVersion(detail)].checks?.signature_valid ?? Boolean(artifacts[deploymentVersion(detail)].signature)) ? "Verified" : "Needs attention" : "Not checked"}</strong><small>Trial prediction and output format.</small></div>
             </div></section>
           </div>
+          {predictionId === detail.id && <PredictionTester key={detail.id} deployment={detail} />}
           {(detail.error_message || validationError) && <p className="deployment-error deployment-detail-error" role="alert"><AlertTriangle size={16} />{validationError || detail.error_message}</p>}
         </div>
         <footer className="deployment-detail-footer"><div className="deployment-actions">
-          {detail.status === "RUNNING" && <button type="button" className="primary-action" disabled={syncing || checking} onClick={async () => {
+          {detail.status === "RUNNING" && <button type="button" className="primary-action" aria-expanded={predictionId === detail.id} onClick={() => setPredictionId(current => current === detail.id ? undefined : detail.id)}><Code2 size={14} />Test prediction</button>}
+          {detail.status === "RUNNING" && <button type="button" className="secondary-action" disabled={syncing || checking} onClick={async () => {
             setChecking(true);
             try { await probe(detail); } finally { setChecking(false); }
-          }}><Activity size={14} />Test Endpoint</button>}
+          }}><Activity size={14} />Check health</button>}
           {canValidate && <button type="button" className="secondary-action" disabled={checking} onClick={() => void checkArtifact(detail)}><ShieldCheck size={14} />{checking ? "Checking…" : "Check Artifact"}</button>}
         </div><div className="deployment-actions deployment-detail-management">
           {canRollback && detail.status === "RUNNING" && <button type="button" className="secondary-action" disabled={checking || !readiness.get(detail.id)?.fresh || !readiness.get(detail.id)?.report?.rollback.version} onClick={() => { setDetailId(undefined); onRollback(detail, readiness.get(detail.id)?.report?.rollback.version ?? undefined); }}><RotateCcw size={14} />Rollback</button>}

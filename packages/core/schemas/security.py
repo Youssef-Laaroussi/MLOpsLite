@@ -16,6 +16,7 @@ class LoginRequest(BaseModel):
 
     username: str = Field(..., min_length=1, max_length=100)
     password: str = Field(..., min_length=1, max_length=200)
+    otp_code: str | None = Field(None, min_length=6, max_length=40)
 
 
 class TokenResponse(BaseModel):
@@ -71,6 +72,8 @@ class SelfProfileUpdate(BaseModel):
     """Editable profile fields; account roles remain administrator-managed."""
 
     full_name: str = Field(min_length=1, max_length=200)
+    profile: dict[str, Any] | None = None
+    preferences: dict[str, Any] | None = None
     model_config = {"extra": "forbid", "str_strip_whitespace": True}
 
 
@@ -80,6 +83,7 @@ class PasswordChangeRequest(BaseModel):
     current_password: SecretStr = Field(min_length=1, max_length=200)
     new_password: SecretStr = Field(min_length=8, max_length=72)
     confirm_password: SecretStr = Field(min_length=8, max_length=72)
+    otp_code: str | None = Field(None, min_length=6, max_length=40)
     model_config = {"extra": "forbid"}
 
     @model_validator(mode="after")
@@ -123,6 +127,8 @@ class UserMeResponse(BaseModel):
     full_name: str | None
     role: UserRole
     permissions: list[str]
+    avatar_url: str | None = None
+    profile: dict[str, Any] = Field(default_factory=dict)
 
     is_active: bool = True
     created_at: datetime | None = None
@@ -140,6 +146,17 @@ class ApiKeyCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     expires_at: datetime | None = None
     scopes: dict[str, Any] | None = None
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+
+    @model_validator(mode="after")
+    def valid_scopes(self):
+        if self.scopes is not None:
+            if set(self.scopes) != {"permissions"} or not isinstance(self.scopes["permissions"], list) or not self.scopes["permissions"]:
+                raise ValueError("Scopes must contain a non-empty permissions list.")
+            if any(not isinstance(item, str) for item in self.scopes["permissions"]):
+                raise ValueError("Permission names must be strings.")
+            self.scopes = {"permissions": sorted(set(self.scopes["permissions"]))}
+        return self
 
 
 class ApiKeyResponse(BaseModel):

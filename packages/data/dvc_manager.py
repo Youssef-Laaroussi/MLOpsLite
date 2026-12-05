@@ -14,7 +14,7 @@ class DVCManager:
     """Automates DVC repo initialization and remote storage synchronization."""
 
     DEFAULT_REMOTE_NAME = "minio"
-    DEFAULT_BUCKET = "mlite-datasets"
+    DEFAULT_BUCKET = os.getenv("MINIO_DATASETS_BUCKET", "mlite-datasets")
     DEFAULT_PREFIX = "dvc-cache"
 
     def __init__(
@@ -23,8 +23,10 @@ class DVCManager:
         minio_endpoint: str | None = None,
         access_key: str | None = None,
         secret_key: str | None = None,
+        remote_url: str | None = None,
     ) -> None:
         self.project_dir = Path(project_dir).resolve()
+        self.remote_url = remote_url or f"s3://{self.DEFAULT_BUCKET}/{self.DEFAULT_PREFIX}"
         self.minio_endpoint = minio_endpoint or os.getenv("MINIO_ENDPOINT", "http://localhost:9000")
         self.access_key = access_key or os.getenv("AWS_ACCESS_KEY_ID", "mlite_minio_admin")
         self.secret_key = secret_key or os.getenv("AWS_SECRET_ACCESS_KEY", "mlite_minio_password")
@@ -42,13 +44,17 @@ class DVCManager:
             )
 
         cmd = ["dvc"] + args
-        logger.debug("Executing DVC command: %s", " ".join(cmd))
+        logger.debug("Executing DVC operation: %s", args[0])
+        environment = {**os.environ, "AWS_ACCESS_KEY_ID": self.access_key,
+                       "AWS_SECRET_ACCESS_KEY": self.secret_key, "DVC_NO_ANALYTICS": "true"}
         return subprocess.run(
             cmd,
             cwd=str(self.project_dir),
             capture_output=True,
             text=True,
             check=check,
+            env=environment,
+            timeout=120,
         )
 
     def init_project(self, no_scm: bool = False) -> dict[str, Any]:
@@ -60,50 +66,12 @@ class DVCManager:
             }
 
         try:
-            # 1. dvc init
-            args = ["init"]
-            if no_scm:
-                args.append("--no-scm")
-            self._run_cmd(args, check=False)
-
-            # 2. Configure default remote to MinIO S3 bucket
-            s3_url = f"s3://{self.DEFAULT_BUCKET}/{self.DEFAULT_PREFIX}"
-            self._run_cmd(
-                ["remote", "add", "-d", "-f", self.DEFAULT_REMOTE_NAME, s3_url], check=False
-            )
-
-            # 3. Configure endpoint URL & credentials
-            self._run_cmd(
-                [
-                    "remote",
-                    "modify",
-                    self.DEFAULT_REMOTE_NAME,
-                    "endpointurl",
-                    str(self.minio_endpoint or ""),
-                ],
-                check=False,
-            )
-            self._run_cmd(
-                [
-                    "remote",
-                    "modify",
-                    self.DEFAULT_REMOTE_NAME,
-                    "access_key_id",
-                    str(self.access_key or ""),
-                ],
-                check=False,
-            )
-            self._run_cmd(
-                [
-                    "remote",
-                    "modify",
-                    self.DEFAULT_REMOTE_NAME,
-                    "secret_access_key",
-                    str(self.secret_key or ""),
-                ],
-                check=False,
-            )
-
+            if not (self.project_dir / ".dvc").exists():
+                self._run_cmd(["init", *(["--no-scm"] if no_scm else [])])
+            s3_url = self.remote_url
+            self._run_cmd(["remote", "add", "-d", "-f", self.DEFAULT_REMOTE_NAME, s3_url])
+            self._run_cmd(["remote", "modify", self.DEFAULT_REMOTE_NAME, "endpointurl", str(self.minio_endpoint)])
+            # Credentials are provided through the subprocess environment, never Git config.
             return {
                 "success": True,
                 "remote_name": self.DEFAULT_REMOTE_NAME,
@@ -119,10 +87,14 @@ class DVCManager:
             return {"success": False, "error": "DVC not installed"}
 
         target_path = Path(target)
+        target_path = (self.project_dir / target_path).resolve() if not target_path.is_absolute() else target_path.resolve()
+        try:
+            relative = target_path.relative_to(self.project_dir)
+        except ValueError:
+            return {"success": False, "error": "Target must be inside the DVC project."}
         if not target_path.exists():
             return {"success": False, "error": f"Target does not exist: {target}"}
-
-        proc = self._run_cmd(["add", str(target_path)], check=False)
+        proc = self._run_cmd(["add", "--", str(relative)], check=False)
         dvc_file = Path(f"{target_path}.dvc")
         return {
             "success": proc.returncode == 0,

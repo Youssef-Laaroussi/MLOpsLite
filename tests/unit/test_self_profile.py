@@ -1,10 +1,11 @@
-"""Self-service profile edits are limited to the authenticated user's display name."""
+"""Self-service profile edits cannot change another account or its privileges."""
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from pydantic import ValidationError
+from starlette.requests import Request
 
 from apps.api.routers.auth import update_my_profile
 from packages.core.models.user import UserRole
@@ -33,7 +34,7 @@ async def test_standard_user_can_update_own_name_and_audits_change(monkeypatch):
     )
     db = AsyncMock()
     result = await update_my_profile(
-        SelfProfileUpdate(full_name="  New name  "), SimpleNamespace(client=None), db, user,
+        SelfProfileUpdate(full_name="  New name  "), Request({"type":"http","headers":[]}), db, user,
     )
     assert result["full_name"] == "New name"
     assert result["role"] == UserRole.USER

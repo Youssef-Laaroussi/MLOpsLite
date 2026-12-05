@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { apiGetMe, apiLogin } from "../api/client";
 
-vi.mock("../api/client", () => ({ apiGetMe: vi.fn(), apiLogin: vi.fn(), apiRegister: vi.fn(), apiSetup: vi.fn() }));
+vi.mock("../api/client", () => ({ api: {post: vi.fn().mockResolvedValue({data:{tokens:null}})}, apiGetMe: vi.fn(), apiLogin: vi.fn(), apiRegister: vi.fn(), apiSetup: vi.fn() }));
 afterEach(() => { cleanup(); localStorage.clear(); vi.clearAllMocks(); });
 
 function AccountControls() {

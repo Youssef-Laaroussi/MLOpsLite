@@ -111,6 +111,26 @@ async def get_deployment(
     return deployment
 
 
+@router.get("/{deployment_id}/logs", dependencies=[Depends(require_permission(Permission.DEPLOYMENT_VIEW))])
+async def deployment_logs(deployment_id: str, tail: int = Query(200, ge=1, le=1000),
+                          timestamps: bool = True, service: DeploymentService = Depends(_get_service)):
+    deployment = await service.get_deployment(deployment_id)
+    if deployment is None:
+        raise NotFoundError("Deployment", deployment_id)
+    if not deployment.container_id:
+        raise HTTPException(409, "This deployment has no inference container.")
+    def read_logs():
+        client = service.docker_manager.client
+        if client is None:
+            raise RuntimeError("Docker is unavailable")
+        return client.containers.get(deployment.container_id).logs(tail=tail, timestamps=timestamps).decode("utf-8", errors="replace")
+    try:
+        content = await asyncio.to_thread(read_logs)
+    except Exception as exc:
+        raise HTTPException(503, "Container logs could not be read. Check that the container and Docker are available.") from exc
+    return {"deployment_id": deployment.id, "logs": content}
+
+
 @router.post(
     "/{deployment_id}/stop",
     response_model=DeploymentResponse,
@@ -311,7 +331,11 @@ async def _proxy_inference(deployment_id, service, path, payload=None):
                 json=payload, headers=serving_headers(deployment.config),
             )
         from fastapi.responses import JSONResponse
-        return JSONResponse(response.json(), status_code=response.status_code)
+        result = response.json()
+        if path == "predict" and response.status_code == 200:
+            from packages.monitoring.capture import capture_predictions
+            result = await capture_predictions(service.session, deployment, payload, result)
+        return JSONResponse(result, status_code=response.status_code)
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(502, "The inference container could not be reached.") from exc
 
@@ -424,7 +448,7 @@ async def configure_rollout(deployment_id: str, payload: RolloutUpdate, request:
     return rollout_view(stable, canary)
 
 
-@router.post("/{deployment_id}/rollout/predict")
+@router.post("/{deployment_id}/rollout/predict", dependencies=[Depends(require_permission(Permission.DEPLOYMENT_PREDICT))])
 async def predict_rollout(deployment_id: str, payload: PredictionRequest, service: DeploymentService = Depends(_get_service)):
     from packages.deployment.guardrails import abort_canary, ready
     from packages.deployment.rollouts import choose_target, rollout_config, rollout_view
@@ -470,7 +494,7 @@ async def predict_rollout(deployment_id: str, payload: PredictionRequest, servic
     return response
 
 
-@router.post("/{deployment_id}/predict")
+@router.post("/{deployment_id}/predict", dependencies=[Depends(require_permission(Permission.DEPLOYMENT_PREDICT))])
 async def predict_owned_deployment(deployment_id: str, payload: PredictionRequest,
                                    service: DeploymentService = Depends(_get_service)):
     return await _proxy_inference(deployment_id, service, "predict", payload.model_dump(exclude_none=True))
@@ -479,6 +503,28 @@ async def predict_owned_deployment(deployment_id: str, payload: PredictionReques
 @router.get("/{deployment_id}/metadata")
 async def owned_deployment_metadata(deployment_id: str, service: DeploymentService = Depends(_get_service)):
     return await _proxy_inference(deployment_id, service, "metadata")
+
+
+@router.get("/{deployment_id}/test-input")
+async def deployment_test_input(deployment_id: str, service: DeploymentService = Depends(_get_service)):
+    """Inspect the owned registered version's schema and logged example; no inference."""
+    from packages.deployment.input_contract import load_input_contract
+    from packages.registry.service import ModelRegistryService
+
+    deployment = await service.get_deployment(deployment_id)
+    if deployment is None:
+        raise NotFoundError("Deployment", deployment_id)
+    version = await ModelRegistryService(service.session).get_version(deployment.model_name, deployment.model_version)
+    if version is None:
+        raise NotFoundError("Model version", str(deployment.model_version))
+    uri = version.mlflow_model_uri or version.artifact_path
+    if not uri:
+        raise HTTPException(409, "This model version has no registered artifact. Enter your own test data.")
+    try:
+        contract = await asyncio.wait_for(asyncio.to_thread(load_input_contract, uri), timeout=20)
+    except Exception as exc:
+        raise HTTPException(502, "The model schema could not be read. Retry or enter your own JSON data.") from exc
+    return {"model": deployment.model_name, "version": str(deployment.model_version), **contract}
 
 
 @router.get("/{deployment_id}/ready")
@@ -523,7 +569,9 @@ async def ingest_prediction_feedback(
         PredictionFeedback.dataset_version_id == payload.dataset_version_id,
     ).order_by(PredictionFeedback.created_at.desc()).limit(1000))).scalars().all()
     pairs = list({item.prediction_id: item for item in reversed(history) if item.ground_truth is not None and item.predicted_value is not None}.values())
-    if len(pairs) >= 5:
+    from packages.core.models.online_monitoring import OnlineMonitor
+    online = await db.scalar(select(OnlineMonitor).where(OnlineMonitor.deployment_id == deployment_id))
+    if len(pairs) >= 5 and online is None:
         registered = await ModelRegistryService(db).get_version(deployment.model_name, deployment.model_version)
         baseline = dict(registered.metrics or {}) if registered else {}
         if "f1_score" in baseline and "f1" not in baseline:

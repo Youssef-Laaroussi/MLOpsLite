@@ -210,11 +210,12 @@ class TestHealthEndpoints:
         assert resp.status_code == 200
         services = resp.json()
         assert isinstance(services, list)
-        assert len(services) == 4
+        assert len(services) == 5
+        assert any(service["name"] == "Inference Gateway" for service in services)
         for svc in services:
             assert "name" in svc
-            assert svc["status"] in ("online", "offline")
-            assert svc["uptime"] in ("Operational", "Offline")
+            assert svc["status"] in ("online", "offline", "unavailable", "unknown", "degraded")
+            assert svc["uptime"] == ("Operational" if svc["status"] == "online" else svc["status"].title())
 
 
 # ── Scaffold routers ──────────────────────────────────────
@@ -404,7 +405,12 @@ class TestErrorHandling:
         {"prediction_id": "p", "ground_truth": [1], "predicted_value": 1},
         {"prediction_id": "p", "ground_truth": 1, "latency_ms": -1},
     ])
-    def test_invalid_feedback_is_rejected_before_storage(self, authed_app, payload):
+    def test_invalid_feedback_is_rejected_before_storage(self, authed_app, payload, sample_admin):
+        from packages.core.security.dependencies import get_current_user
+
+        # Exercise body validation with a role allowed to submit feedback.
+        # Permission denial for roles without monitoring:configure remains 403.
+        authed_app.dependency_overrides[get_current_user] = lambda: sample_admin
         response = _run(_post(authed_app, "/api/v1/deployments/missing/feedback", json=payload))
         assert response.status_code == 422
 

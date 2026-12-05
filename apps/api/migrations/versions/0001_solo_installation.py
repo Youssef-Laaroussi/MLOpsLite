@@ -1,4 +1,4 @@
-"""Add installation state and project ownership to an existing MLite schema.
+"""Add installation state and project ownership to an existing MLOpsLite schema.
 
 Revision ID: 0001_solo_installation
 Revises: None (baseline for installations previously using create_all)

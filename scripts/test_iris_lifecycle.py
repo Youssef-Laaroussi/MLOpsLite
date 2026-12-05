@@ -60,7 +60,7 @@ def main() -> None:
         if status["setup_required"]:
             setup_code = os.environ.get("MLITE_SETUP_TOKEN")
             if not setup_code:
-                raise RuntimeError("Configure MLite in /setup first, or supply MLITE_SETUP_TOKEN for this disposable acceptance installation.")
+                raise RuntimeError("Configure MLOpsLite in /setup first, or supply MLITE_SETUP_TOKEN for this disposable acceptance installation.")
             checked(client.post("/setup/", json={
                 "setup_code": setup_code, "username": credentials["username"],
                 "email": f"{credentials['username']}@iris-ci.test", "password": credentials["password"],

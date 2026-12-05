@@ -1,4 +1,4 @@
-"""Unit tests for MLite CLI commands (Issue #8)."""
+"""Unit tests for MLOpsLite CLI commands (Issue #8)."""
 
 import json
 

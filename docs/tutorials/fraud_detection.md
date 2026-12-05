@@ -1,10 +1,10 @@
 # Fraud Detection & Auto-Rollback Tutorial
 
-This tutorial walks through building, registering, deploying, monitoring, and rolling back a real-world **Credit Card Fraud Detection** service using MLite.
+This tutorial walks through building, registering, deploying, monitoring, and rolling back a real-world **Credit Card Fraud Detection** service using MLOpsLite.
 
 ```mermaid
 flowchart TD
-    A[Synthetic Data Generator] -->|Baseline & Shifted Data| B[MLite Data Registry]
+    A[Synthetic Data Generator] -->|Baseline & Shifted Data| B[MLOpsLite Data Registry]
     B --> C[Train Random Forest Classifier]
     C -->|ROC-AUC & Model Artifacts| D[MLflow & MinIO Registry]
     D --> E[Deploy Inference Container]
@@ -25,7 +25,7 @@ High-throughput transactional models suffer from sudden behavioral shifts, such 
 2. Train a baseline **Random Forest** fraud classifier logged to MLflow and MinIO.
 3. Deploy the model to an isolated container with health checks.
 4. Simulate live production traffic and inject synthetic feature drift.
-5. Observe how MLite detects drift and triggers a safe, zero-downtime **rollback**.
+5. Observe how MLOpsLite detects drift and triggers a safe, zero-downtime **rollback**.
 
 ---
 
@@ -67,7 +67,7 @@ Generate two synthetic distributions:
 python src/generate_data.py
 ```
 
-Register both datasets in the MLite data registry:
+Register both datasets in the MLOpsLite data registry:
 
 ```bash
 mlite data add data/baseline_transactions.csv --name fraud-baseline --description "Q1 Baseline Transactions"
@@ -88,7 +88,7 @@ The script performs:
 - Calculates **ROC-AUC**, **PR-AUC**, and **F1-Score**.
 - Logs metrics and artifacts directly to MLflow and MinIO under run name `fraud-detector-v1`.
 
-Register the resulting model in MLite:
+Register the resulting model in MLOpsLite:
 
 ```bash
 mlite model register fraud-detector --run-id <MLFLOW_RUN_ID>
@@ -190,5 +190,5 @@ mlite audit list --action ROLLBACK --limit 1
 ## 4. Key Takeaways
 
 - **Drift Monitoring**: Continuous KS-testing against registered baselines protects inference pipelines from silent degradation.
-- **Rollback Guard**: MLite ensures instant, automated or CLI-driven rollbacks with zero traffic loss.
+- **Rollback Guard**: MLOpsLite ensures instant, automated or CLI-driven rollbacks with zero traffic loss.
 - **Auditing**: Every rollback is immutably logged with timestamp, user identity, and rationale.

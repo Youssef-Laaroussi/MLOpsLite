@@ -1,4 +1,4 @@
-# MLite React Dashboard
+# MLOpsLite React Dashboard
 
 > Sleek, modern single-pane-of-glass web dashboard built with React 18, Vite, TypeScript, and Tailwind CSS.
 
@@ -6,7 +6,7 @@
 
 ## Overview
 
-The MLite Web Dashboard (`apps/web`) provides an intuitive visual interface to oversee your entire self-hosted machine learning ecosystem:
+The MLOpsLite Web Dashboard (`apps/web`) provides an intuitive visual interface to oversee your entire self-hosted machine learning ecosystem:
 - **System Overview**: Live counters of active projects, registered models, running deployment endpoints, and infrastructure health.
 - **Projects**: Workspace management and Git repository links.
 - **Model Registry**: Model versioning with 1-click stage promotion and single-active production auto-demotion warnings.
@@ -179,7 +179,7 @@ the reference screenshot's values are not copied.
 
 The single freshness curve is the **maximum age of the latest available dataset version**
 in the selected project at each local-day boundary (today uses the current instant). This
-measures time since data arrived in MLite, not event-time freshness inside the data. Existing
+measures time since data arrived in MLOpsLite, not event-time freshness inside the data. Existing
 versions before the selected period seed the calculation. Days before versions exist remain
 unknown; an existing dataset without a version makes that day's project freshness unknown.
 Static datasets naturally grow older until a new version arrives.

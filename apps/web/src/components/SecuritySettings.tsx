@@ -99,8 +99,8 @@ export function SecuritySettings() {
     catch (failure) { setError(failureMessage(failure)); } finally { setSaving(false); }
   }
   function downloadRecoveryCodes() {
-    const url = URL.createObjectURL(new Blob(["MLite recovery codes for " + auth.user?.email + "\n\n" + recoveryCodes.join("\n")], { type: "text/plain" }));
-    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "mlite-recovery-codes.txt"; anchor.click(); URL.revokeObjectURL(url);
+    const url = URL.createObjectURL(new Blob(["MLOpsLite recovery codes for " + auth.user?.email + "\n\n" + recoveryCodes.join("\n")], { type: "text/plain" }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "mlopslite-recovery-codes.txt"; anchor.click(); URL.revokeObjectURL(url);
   }
   return <div className="settings-security">
     <p className="security-intro">Secure your account and control its active sessions.</p>
@@ -118,7 +118,7 @@ export function SecuritySettings() {
         </fieldset><p className="security-password-hint">Use at least 8 characters. Other sessions will be revoked.</p>
         <footer><button type="submit" disabled={saving || !passwords.current || !passwords.next || !passwords.confirm}><KeyRound size={16}/>{saving ? "Updating…" : "Update Password"}</button></footer></form>
       </section>
-      <section className="profile-card security-sessions"><CardTitle icon={<Monitor/>} title="Active Sessions" description="Devices currently signed in to your MLite account."/>
+      <section className="profile-card security-sessions"><CardTitle icon={<Monitor/>} title="Active Sessions" description="Devices currently signed in to your MLOpsLite account."/>
         {security.isPending && <p>Loading sessions…</p>}
         {security.data?.sessions.map(session => <div className="security-session-current" key={session.id}><Monitor size={22}/><div><strong title={session.user_agent}>{session.user_agent || "Unknown client"}</strong>
           {session.current && <span className="security-badge">Current Session</span>}<p>{session.ip_address || "IP unavailable"} · {format.dateTime(session.last_seen_at)}</p></div>

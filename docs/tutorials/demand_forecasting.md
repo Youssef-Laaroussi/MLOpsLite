@@ -1,15 +1,15 @@
 # Retail Demand Forecasting Tutorial
 
-This tutorial demonstrates building, training, deploying, and continuously evaluating a **Store Demand Forecasting** model with MLite, including handling delayed ground-truth feedback.
+This tutorial demonstrates building, training, deploying, and continuously evaluating a **Store Demand Forecasting** model with MLOpsLite, including handling delayed ground-truth feedback.
 
 ```mermaid
 flowchart LR
-    A[Daily Sales Generator] -->|Train & Test Sets| B[MLite Data Registry]
+    A[Daily Sales Generator] -->|Train & Test Sets| B[MLOpsLite Data Registry]
     B --> C[RandomForest Time-Series Model]
     C -->|RMSE, MAE & Artifacts| D[MLflow Run & Model Registry]
     D --> E[Inference Container :8200]
     E -->|Predictions| F[Client Application]
-    F -.->|Actual Sales Next Day| G[MLite Feedback API]
+    F -.->|Actual Sales Next Day| G[MLOpsLite Feedback API]
     G --> H[Live RMSE & Drift Evaluation]
 ```
 
@@ -65,7 +65,7 @@ Output:
   • Test set:  data/daily_sales_test.csv (480 records)
 ```
 
-Register the training split with MLite:
+Register the training split with MLOpsLite:
 
 ```bash
 mlite data add data/daily_sales_train.csv \
@@ -153,4 +153,4 @@ Output:
 
 ## 4. Summary
 
-With MLite's delayed feedback ingestion, you can bridge the gap between inference time and evaluation time, maintaining continuous visibility over model degradation in batch or asynchronous production environments.
+With MLOpsLite's delayed feedback ingestion, you can bridge the gap between inference time and evaluation time, maintaining continuous visibility over model degradation in batch or asynchronous production environments.

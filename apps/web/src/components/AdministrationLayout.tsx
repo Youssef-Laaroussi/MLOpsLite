@@ -13,7 +13,7 @@ export function AdministrationLayout() {
       <div className="settings-dashboard administration-dashboard">
         <aside className="settings-navigation">
           <h1>Administration</h1>
-          <p>Manage this MLite installation.</p>
+          <p>Manage this MLOpsLite installation.</p>
           <nav aria-label="Administration sections">
             {([
               ["accounts", "Accounts", Users],

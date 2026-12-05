@@ -1,1 +1,1 @@
-"""MLite automated test suite."""
+"""MLOpsLite automated test suite."""

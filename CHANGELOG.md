@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the **MLite (MLOpsLite)** platform will be documented in this file.
+All notable changes to the **MLOpsLite** platform will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### General Availability & Enterprise Production Release
 
-This milestone marks the **v1.0.0 General Availability (GA)** release of MLite. Starting with this release, the core public APIs, CLI commands, and database schemas are frozen and covered by semantic versioning backwards-compatibility guarantees.
+This milestone marks the **v1.0.0 General Availability (GA)** release of MLOpsLite. Starting with this release, the core public APIs, CLI commands, and database schemas are frozen and covered by semantic versioning backwards-compatibility guarantees.
 
 ### Added
 - **Tutorial & Example Ecosystem (M8)**:
@@ -38,7 +38,7 @@ This milestone marks the **v1.0.0 General Availability (GA)** release of MLite. 
 
 ### MVP Community Preview Release
 
-Initial MVP release of the MLite lightweight self-hosted MLOps platform.
+Initial MVP release of the MLOpsLite lightweight self-hosted MLOps platform.
 
 ### Added
 - **Core Architecture & Storage (M0 & M1)**:

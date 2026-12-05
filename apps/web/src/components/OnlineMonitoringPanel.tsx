@@ -1,3 +1,4 @@
+import "../pages/ExperimentsPage.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Check, Clock, ClipboardList, Info, Save, Settings } from "lucide-react";
@@ -41,13 +42,13 @@ export function OnlineMonitoringPanel({ deployments, datasets, canWrite, onRepor
   const [view, setView] = useState<MonitoringView>("overview");
   const selectedView = views.find(item => item.id === view)!;
   const identifier = deployments.find(item => item.id === chosen)?.id ?? deployments[0]?.id ?? "";
-  return <section className="online-monitoring" id="monitoring-automatic">
-    <nav className="overview-card online-tabs" aria-label="Automatic monitoring views">
-      {views.map(({ id, label, Icon }) => <button key={id} id={`online-tab-${id}`} type="button" aria-pressed={view === id} aria-controls={`online-view-${identifier}`} onClick={() => setView(id)}><Icon size={18}/>{label}</button>)}
+  return <section className="online-monitoring experiments-dashboard experiments-run-area" id="monitoring-automatic">
+    <nav className="overview-card experiments-tabs" aria-label="Automatic monitoring views">
+      {views.map(({ id, label, Icon }) => <button key={id} id={`online-tab-${id}`} type="button" aria-pressed={view === id} aria-controls={`online-view-${identifier}`} onClick={() => setView(id)}><Icon size={16} aria-hidden="true"/>{label}</button>)}
     </nav>
-    <section className="overview-card monitoring-panel online-card" id={`online-view-${identifier}`} aria-labelledby={`online-tab-${view}`}>
-      <header className="online-card-header"><h2><selectedView.Icon size={22}/>{selectedView.title}<Info size={13} className="online-heading-info" aria-label="Automatic drift checks and quality measured with real outcomes"/></h2></header>
-      <label className="online-selector">Deployment<select value={identifier} onChange={event => setChosen(event.target.value)}>
+    <section className="overview-card experiments-panel experiments-detail-panel online-content-card" id={`online-view-${identifier}`} aria-labelledby={`online-tab-${view}`}>
+      <h2><selectedView.Icon className="experiments-section-icon" size={18}/>{selectedView.title}<Info size={14} aria-hidden="true"/></h2>
+      <label className="online-selector online-deployment-selector">Deployment<select value={identifier} onChange={event => setChosen(event.target.value)}>
         {!identifier && <option value="">No deployment available</option>}
         {deployments.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.model_name)} · v{item.model_version} · {item.port}</option>)}
       </select></label>
@@ -110,12 +111,13 @@ function MonitorEditor({ identifier, datasets, canWrite, onReport, view, onView 
   return <>
     <section hidden={view !== "overview"}>
     <p className="monitoring-caption">Drift checks run in the background for the selected deployment.</p>
-    <div className="online-summary">
-      <span><Activity size={16} /><strong>{data.configuration?.enabled ? "Enabled" : data.configuration ? "Paused" : "Not configured"}</strong></span>
-      <span><Check size={16} />{data.captured_predictions} captured predictions</span>
-      <span><Clock size={16} />Worker: {data.last_checked_at ? date(data.last_checked_at) : "Waiting for first check"}</span>
-    </div>
-
+    <div className="experiments-scroll"><table className="overview-table online-overview-table">
+      <thead><tr><th>Status</th><th>Captured predictions</th><th>Last check</th><th>Windows with data / errors</th></tr></thead>
+      <tbody><tr><td><span className="experiments-status" data-status={data.configuration?.enabled ? "FINISHED" : "PAUSED"}><Activity size={12}/>{data.configuration?.enabled ? "Enabled" : data.configuration ? "Paused" : "Not configured"}</span></td>
+        <td>{data.captured_predictions.toLocaleString()}</td>
+        <td>{data.last_checked_at ? <time dateTime={data.last_checked_at}>{date(data.last_checked_at)}</time> : "Waiting for first check"}</td>
+        <td>{data.windows.length}</td></tr></tbody>
+    </table></div>
     <div className="online-overview-actions"><button className="secondary-action" type="button" onClick={() => onView("configuration")}>Configure monitoring</button><button className="secondary-action" type="button" onClick={() => onView("history")}>Window history ({data.windows.length})</button></div>
     </section>
     <section hidden={view !== "configuration"} className="online-view-content">

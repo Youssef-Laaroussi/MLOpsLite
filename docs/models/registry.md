@@ -1,4 +1,4 @@
-# MLite Model Registry
+# MLOpsLite Model Registry
 
 > Centralized model governance, versioning, staging, and automated promotion rules.
 
@@ -6,7 +6,7 @@
 
 ## Overview
 
-The MLite Model Registry provides formal governance for trained machine learning artifacts. It bridges MLflow experiment runs with production serving environments, ensuring that model versions progress through structured validation gates.
+The MLOpsLite Model Registry provides formal governance for trained machine learning artifacts. It bridges MLflow experiment runs with production serving environments, ensuring that model versions progress through structured validation gates.
 
 ### Model Lifecycle Stages
 

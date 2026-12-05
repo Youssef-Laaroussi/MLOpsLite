@@ -13,7 +13,7 @@ In regulated enterprise environments (e.g. SOC2, HIPAA, ISO 27001, finance, and 
 - *Who triggered an emergency rollback at 03:00 AM?*
 - *What configuration diff was applied to alert thresholds?*
 
-MLite includes an **append-only, immutable audit logging subsystem** that records every state-altering action across the platform, capturing the acting user, source IP address, timestamp, target resource, and before/after metadata diff.
+MLOpsLite includes an **append-only, immutable audit logging subsystem** that records every state-altering action across the platform, capturing the acting user, source IP address, timestamp, target resource, and before/after metadata diff.
 
 ---
 
@@ -116,7 +116,7 @@ mlite audit list --user b2c174f8-4e89-4d62-a521-8f56fa68bdfa --limit 20
 
 Sample output:
 ```
-                       MLite Operational & Compliance Audit Logs                        
+                       MLOpsLite Operational & Compliance Audit Logs
 ┏━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Timestamp           ┃ Action              ┃ Resource   ┃ Target Name       ┃ Actor            ┃ IP Address    ┃ Details                           ┃
 ┡━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩

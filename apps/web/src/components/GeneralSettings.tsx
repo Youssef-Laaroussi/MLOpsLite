@@ -30,7 +30,7 @@ export function GeneralSettings() {
   }
   const timezones = Array.from(new Set([Intl.DateTimeFormat().resolvedOptions().timeZone, "UTC", "Africa/Casablanca", "Europe/Paris", "America/New_York", "Asia/Dubai", draft.timezone]));
   return <form className="settings-general" onSubmit={event => void save(event)}>
-    <p className="general-intro">Basic configuration for your MLite workspace.</p>
+    <p className="general-intro">Basic configuration for your MLOpsLite workspace.</p>
     <section className="general-banner">
       <div className="general-workspace-logo"><img src="/logo.png" alt="" /></div>
       <div className="general-banner-copy"><h2>Workspace Configuration</h2><p>Manage your workspace identity, defaults, and general behavior.</p></div>
@@ -41,7 +41,7 @@ export function GeneralSettings() {
     <div className="general-columns">
       <div className="general-column">
         <section className="profile-card general-details">
-          <SectionTitle icon={<Layers/>} title="Workspace Details" description="Core information about your MLite workspace." />
+          <SectionTitle icon={<Layers/>} title="Workspace Details" description="Core information about your MLOpsLite workspace." />
           <div className="general-details-fields">
             <label className="general-wide">Workspace Name <em>*</em><span className="general-input"><Building2/><input required maxLength={100} value={draft.workspaceName} onChange={event => change("workspaceName",event.target.value)}/></span></label>
             <label>Default Project Visibility <Info className="general-help" aria-label="Managed by the workspace server"/><span className="general-input"><Lock/><select disabled aria-label="Default Project Visibility"><option>Private (invited members only)</option></select></span></label>
@@ -55,7 +55,7 @@ export function GeneralSettings() {
             <button type="button" role="switch" aria-label="Save experiment form drafts" aria-checked={draft.saveDrafts} className="general-switch" onClick={() => change("saveDrafts", !draft.saveDrafts)}><span/></button></div>
           <div className="general-behavior-row"><FileText size={22}/><div><strong>Enable activity logs</strong><p>Activity logging follows the server configuration. <Link to="/app/settings?tab=activity">View logs</Link></p></div>
             <button type="button" role="switch" aria-label="Enable activity logs" aria-checked="true" disabled title="Activity logs are required by the server" className="general-switch"><span/></button></div>
-          <div className="general-behavior-row"><RefreshCw size={22}/><div><strong>Check for updates</strong><p>Check published MLite releases when opening the workspace.</p></div>
+          <div className="general-behavior-row"><RefreshCw size={22}/><div><strong>Check for updates</strong><p>Check published MLOpsLite releases when opening the workspace.</p></div>
             <button type="button" role="switch" aria-label="Check for updates" aria-checked={draft.checkUpdates} className="general-switch" onClick={() => change("checkUpdates", !draft.checkUpdates)}><span/></button></div>
         </section>
       </div>

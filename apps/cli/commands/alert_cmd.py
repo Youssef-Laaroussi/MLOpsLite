@@ -22,7 +22,7 @@ def list_alerts(
         None, "--severity", help="Filter by severity: INFO, WARNING, HIGH, CRITICAL"
     ),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """List recent alerts and incident history."""
@@ -45,7 +45,7 @@ def list_alerts(
             console.print("[green]✓ No active alerts found.[/green]")
             return
 
-        table = Table(title="MLite Alerts", header_style="bold red")
+        table = Table(title="MLOpsLite Alerts", header_style="bold red")
         table.add_column("ID", style="dim")
         table.add_column("Severity", justify="center")
         table.add_column("Title")
@@ -82,7 +82,7 @@ def list_alerts(
 def acknowledge_alert(
     alert_id: str = typer.Argument(..., help="Alert ID to acknowledge"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Acknowledge an open alert."""
@@ -106,7 +106,7 @@ def acknowledge_alert(
 def resolve_alert(
     alert_id: str = typer.Argument(..., help="Alert ID to resolve"),
     api_url: str = typer.Option(
-        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLite API URL"
+        DEFAULT_API_URL, "--api-url", envvar="MLITE_API_URL", help="MLOpsLite API URL"
     ),
 ) -> None:
     """Mark an alert as resolved."""

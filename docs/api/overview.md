@@ -1,4 +1,4 @@
-# MLite REST API — Overview
+# MLOpsLite REST API — Overview
 
 > **Base URL:** `http://localhost:8000`
 > **OpenAPI Schema:** [`/openapi.json`](http://localhost:8000/openapi.json)

@@ -1,12 +1,12 @@
 # Docker Model Serving & Deployment
 
-> Orchestrating standardized, lightweight inference containers for MLite models.
+> Orchestrating standardized, lightweight inference containers for MLOpsLite models.
 
 ---
 
 ## Overview
 
-MLite packages and deploys registered machine learning models into dedicated Docker containers using a standardized runtime environment (`mlite/serving:latest`). This ensures:
+MLOpsLite packages and deploys registered machine learning models into dedicated Docker containers using a standardized runtime environment (`mlite/serving:latest`). This ensures:
 - **Zero Kubernetes Overhead**: Instant single-host deployment on developer machines or single VM instances.
 - **Port Isolation**: Dynamic port allocation avoids collisions (default range `8100–8200`).
 - **Resource Constraints**: CPU and memory limits per container prevent out-of-memory cascading failures.
@@ -34,7 +34,7 @@ Each deployed model runs inside an isolated container with the following stack:
           ▲
           │ Port Mapping (e.g. Host 8101 -> Container 8000)
 ┌────────────────────────────────────────────────────────┐
-│ MLite Host Daemon                                      │
+│ MLOpsLite Host Daemon                                      │
 │   ├── PortAllocator: Tracks 8100-8200 host ports       │
 │   ├── DeploymentService: PostgreSQL DB tracking        │
 │   └── DeploymentSupervisor: Periodic health & stats    │

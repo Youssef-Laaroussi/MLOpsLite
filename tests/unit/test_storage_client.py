@@ -11,7 +11,7 @@ from packages.core.storage.client import StorageClient
 def test_compute_sha256(tmp_path: Path) -> None:
     """Verify SHA-256 calculation matches expected hash."""
     test_file = tmp_path / "sample.txt"
-    test_file.write_text("Hello MLite Object Storage", encoding="utf-8")
+    test_file.write_text("Hello MLOpsLite Object Storage", encoding="utf-8")
 
     expected_hash = "a58497b90dbfc187c2cd727e06cd6379530c44036daefba4f6430588d48b46ee"
     computed_hash = StorageClient.compute_sha256(test_file)

@@ -1,4 +1,4 @@
-# Multi-stage production build for MLite Dashboard
+# Multi-stage production build for MLOpsLite Dashboard
 # Stage 1: Build static bundle with Node.js
 FROM node:20-alpine AS builder
 

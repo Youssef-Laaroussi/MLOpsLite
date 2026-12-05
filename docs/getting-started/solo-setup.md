@@ -2,7 +2,7 @@
 
 ## Normal sign-in and sign-up
 
-Start MLite with Docker Compose and open `http://localhost:3000`.
+Start MLOpsLite with Docker Compose and open `http://localhost:3000`.
 The existing **Sign in** (`/signin`) and **Sign up** (`/signup`) pages are used,
 including on a fresh or emptied database. No installation code is required for
 normal registration. The old frontend `/setup` address redirects to `/signup`.

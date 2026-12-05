@@ -31,7 +31,7 @@ All tunables are loaded via **pydantic-settings** from environment variables
 
 | Setting            | Env Variable              | Default                      |
 | ------------------ | ------------------------- | ---------------------------- |
-| `app_name`         | `MLITE_APP_NAME`          | `MLite API`                  |
+| `app_name`         | `MLITE_APP_NAME`          | `MLOpsLite API`                  |
 | `debug`            | `MLITE_DEBUG`             | `false`                      |
 | `database_url`     | `MLITE_DATABASE_URL`      | `postgresql+asyncpg://…`     |
 | `minio_endpoint`   | `MLITE_MINIO_ENDPOINT`    | `http://localhost:9000`      |

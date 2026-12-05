@@ -129,7 +129,7 @@ async def test_settings_persist_validate_and_isolate(settings_api):
         ).status_code == 422
     client.headers["Authorization"] = "Bearer " + bob["access_token"]
     result = (await client.get("/api/v1/settings/account")).json()
-    assert result["general"]["workspaceName"] == "MLite Workspace" and result["user_id"] == "bob"
+    assert result["general"]["workspaceName"] == "MLOpsLite Workspace" and result["user_id"] == "bob"
     async with factory() as db:
         assert (await db.get(AccountSettings, "alice")).general["workspaceName"] == "Research"
 

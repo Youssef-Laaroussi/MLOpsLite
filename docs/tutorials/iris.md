@@ -8,7 +8,7 @@
 
 ## 1. Overview
 
-This starter tutorial walks through the full end-to-end MLite workflow using the classic Iris dataset:
+This starter tutorial walks through the full end-to-end MLOpsLite workflow using the classic Iris dataset:
 1. Initialize the project workspace
 2. Train a Scikit-Learn Logistic Regression model
 3. Log metrics, parameters, and model artifacts to MLflow
@@ -20,7 +20,7 @@ This starter tutorial walks through the full end-to-end MLite workflow using the
 
 ## 2. Prerequisites
 
-Ensure MLite services are running:
+Ensure MLOpsLite services are running:
 ```bash
 docker compose up -d
 ```

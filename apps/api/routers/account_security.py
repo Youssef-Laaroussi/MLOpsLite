@@ -155,7 +155,7 @@ async def enroll_totp(
         seal({"secret": secret}),
         utc_now() + timedelta(minutes=10),
     )
-    uri = pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="MLite")
+    uri = pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="MLOpsLite")
     image = qrcode.make(uri, image_factory=SvgPathFillImage)
     svg = image.to_string()
     return {

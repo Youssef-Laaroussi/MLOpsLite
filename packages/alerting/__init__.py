@@ -1,4 +1,4 @@
-"""MLite Alerting package."""
+"""MLOpsLite Alerting package."""
 
 from packages.alerting.dispatchers import (
     BaseDispatcher,

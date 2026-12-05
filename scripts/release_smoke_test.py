@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""MLite Release Smoke Test Script (Issue #39).
+"""MLOpsLite Release Smoke Test Script (Issue #39).
 
 Verifies core subsystem imports, CLI command registration, configuration loading,
 and optional live service reachability prior to releasing or tagging a version.
@@ -132,7 +132,7 @@ def test_database_init() -> bool:
 def run_smoke_tests(offline_only: bool = False) -> int:
     console.print(
         Panel(
-            "[bold white on blue] MLite Release Candidate Pre-Flight Smoke Test [/bold white on blue]\n"
+            "[bold white on blue] MLOpsLite Release Candidate Pre-Flight Smoke Test [/bold white on blue]\n"
             "Verifying architecture readiness for release tagging.",
             border_style="blue",
         )
@@ -167,7 +167,7 @@ def run_smoke_tests(offline_only: bool = False) -> int:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="MLite Release Smoke Test")
+    parser = argparse.ArgumentParser(description="MLOpsLite Release Smoke Test")
     parser.add_argument(
         "--offline", action="store_true", help="Skip tests requiring external service access"
     )

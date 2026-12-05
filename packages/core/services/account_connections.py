@@ -228,7 +228,7 @@ async def deliver(connection, user, payload, delivery_id):
         def send():
             message = EmailMessage()
             message["Subject"], message["From"], message["To"] = (
-                "MLite notification",
+                "MLOpsLite notification",
                 str(config["from_email"]),
                 user.email,
             )

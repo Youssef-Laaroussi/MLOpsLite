@@ -1,4 +1,4 @@
-"""mlite status — ping all MLite services and display health table."""
+"""mlite status — ping all MLOpsLite services and display health table."""
 
 import httpx
 import typer
@@ -26,18 +26,18 @@ def _check_service(name: str, url: str, path: str = "/") -> tuple[str, str, str]
 
 
 def status(
-    api_url: str = typer.Option(DEFAULT_API_URL, "--api-url", help="MLite API base URL"),
+    api_url: str = typer.Option(DEFAULT_API_URL, "--api-url", help="MLOpsLite API base URL"),
     mlflow_url: str = typer.Option(DEFAULT_MLFLOW_URL, "--mlflow-url", help="MLflow tracking URL"),
     minio_url: str = typer.Option(DEFAULT_MINIO_URL, "--minio-url", help="MinIO endpoint URL"),
 ) -> None:
-    """🏥 Check the status of all MLite platform services."""
-    table = Table(title="🏥 MLite Platform Status", show_lines=True)
+    """🏥 Check the status of all MLOpsLite platform services."""
+    table = Table(title="🏥 MLOpsLite Platform Status", show_lines=True)
     table.add_column("Service", style="cyan", no_wrap=True)
     table.add_column("URL", style="dim")
     table.add_column("Status", justify="center")
 
     checks = [
-        _check_service("MLite API", api_url, "/health"),
+        _check_service("MLOpsLite API", api_url, "/health"),
         _check_service("MLflow Tracking", mlflow_url, "/api/2.0/mlflow/experiments/search"),
         _check_service("MinIO Storage", minio_url, "/minio/health/live"),
     ]

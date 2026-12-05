@@ -27,7 +27,7 @@ export function SetupPage() {
       await queryClient.invalidateQueries({ queryKey: ["installation-status"] });
     } catch (failure: unknown) {
       const detail = (failure as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-      setError(typeof detail === "string" ? detail : "Could not configure MLite. Check your code and account details, then try again.");
+      setError(typeof detail === "string" ? detail : "Could not configure MLOpsLite. Check your code and account details, then try again.");
       // Another installer may have completed setup; the gate will close this page.
       void queryClient.invalidateQueries({ queryKey: ["installation-status"] });
     } finally {
@@ -39,8 +39,8 @@ export function SetupPage() {
 
   return <main className="min-h-screen bg-[#fcfdfc] px-4 py-10 text-slate-900">
     <section className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-      <div className="mb-5 flex items-center gap-3"><img src="/logo.png" width={38} height={38} alt="MLite" /><strong className="text-xl">MLite</strong></div>
-      <h1 className="text-2xl font-bold">Set up your MLite installation</h1>
+      <div className="mb-5 flex items-center gap-3"><img src="/logo.png" width={38} height={38} alt="MLOpsLite" /><strong className="text-xl">MLOpsLite</strong></div>
+      <h1 className="text-2xl font-bold">Set up your MLOpsLite installation</h1>
       <p className="mt-2 text-sm text-slate-600">Create your personal account. It will administer this installation and own the projects you create.</p>
       <p className="mt-3 flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"><ShieldCheck size={20} className="shrink-0" />One account to work on your models and manage this installation from Settings. No second account is needed.</p>
       <form className="mt-5 grid gap-4 text-sm" onSubmit={submit}>
@@ -54,7 +54,7 @@ export function SetupPage() {
           <label>Confirm password<input className={inputClass} type="password" value={confirmation} onChange={event => setConfirmation(event.target.value)} required autoComplete="new-password" /></label>
         </fieldset>
         {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-700">{error}</p>}
-        <button type="submit" disabled={pending} className="rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{pending ? "Configuring…" : "Create my account and open MLite"}</button>
+        <button type="submit" disabled={pending} className="rounded-lg bg-emerald-700 px-4 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">{pending ? "Configuring…" : "Create my account and open MLOpsLite"}</button>
       </form>
       <p className="mt-4 text-xs text-slate-500">After setup: Settings → Storage or Activity &amp; Logs.</p>
     </section>

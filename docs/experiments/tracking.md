@@ -46,7 +46,7 @@ with start_run(experiment_name="iris-classifier", project_slug="iris") as run:
 Every run automatically captures:
 - **Git commit SHA** and dirty tree status
 - **Python version** and OS platform
-- **Hostname** and MLite version
+- **Hostname** and MLOpsLite version
 - **Start time** and **duration**
 
 ---
@@ -70,7 +70,7 @@ mlite experiment list --limit 50
 
 ```python
 #!/usr/bin/env python3
-"""Sample Scikit-learn training script with MLite tracking."""
+"""Sample Scikit-learn training script with MLOpsLite tracking."""
 
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier

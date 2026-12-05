@@ -1,6 +1,6 @@
 # Measured model quality and delayed feedback
 
-MLite evaluates tabular scalar classification/regression predictions against real
+MLOpsLite evaluates tabular scalar classification/regression predictions against real
 observed outcomes. Data drift can be an early warning; a quality drop is not proof
 of a specific cause such as concept drift.
 

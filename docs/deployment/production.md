@@ -1,6 +1,6 @@
 # Enterprise Self-Hosting Production Deployment Guide
 
-This guide details the recommended architecture, configuration, and operational procedures for deploying **MLite** into a secure, highly available, production-grade enterprise environment.
+This guide details the recommended architecture, configuration, and operational procedures for deploying **MLOpsLite** into a secure, highly available, production-grade enterprise environment.
 
 ```mermaid
 flowchart TD
@@ -9,7 +9,7 @@ flowchart TD
     end
 
     subgraph "Application Tier"
-        B -->|HTTP 8000| C[MLite FastAPI Backend]
+        B -->|HTTP 8000| C[MLOpsLite FastAPI Backend]
         B -->|HTTP 5000| D[MLflow Tracking Server]
         B -->|HTTP 9000| E[MinIO Storage API]
     end
@@ -77,7 +77,7 @@ MLITE_SERVING_PORT_END=8999
 
 ## 3. Reverse Proxy & TLS Termination (Nginx)
 
-Place an Nginx reverse proxy in front of MLite services to terminate TLS 1.3, enforce rate limiting, and set security headers.
+Place an Nginx reverse proxy in front of MLOpsLite services to terminate TLS 1.3, enforce rate limiting, and set security headers.
 
 Example `/etc/nginx/sites-available/mlite.conf`:
 
@@ -102,7 +102,7 @@ server {
 
     client_max_body_size 500M; # Accommodates large model artifacts
 
-    # MLite REST API
+    # MLOpsLite REST API
     location / {
         limit_req zone=api_limit burst=20 nodelay;
         proxy_pass http://127.0.0.1:8000;

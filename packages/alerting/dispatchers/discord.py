@@ -43,7 +43,7 @@ class DiscordDispatcher(BaseDispatcher):
                             "inline": True,
                         },
                     ],
-                    "footer": {"text": "MLite MLOps Platform"},
+                    "footer": {"text": "MLOpsLite MLOps Platform"},
                     "timestamp": alert.created_at.isoformat() if alert.created_at else None,
                 }
             ]

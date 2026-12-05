@@ -1,6 +1,7 @@
 import { ChartTooltip as Tooltip } from "./charts/ChartTooltip";
 import { DatasetFreshness } from "./DatasetFreshness";
 import { resourceLabel } from "../utils/resourceNames";
+import { datasetUpdatedAt } from "../utils/datasetActivity";
 import { ResourceName } from "./ResourceName";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ type Props = {
 };
 
 const dayMs = 86400000;
-const timestamp = (dataset: Dataset) => dataset.updated_at || dataset.created_at;
+const timestamp = datasetUpdatedAt;
 const quality = (dataset: Dataset) => dataset.quality_score ?? null;
 const version = (dataset: Dataset) => dataset.version_num || dataset.latest_version?.version_num;
 const hashFor = (dataset: Dataset) => dataset.hash_sha256 || dataset.latest_version?.hash_sha256;
@@ -115,7 +116,7 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
     const latest = item.latest_version;
     const itemValidation = item.quality_report ?? (validation?.dataset_id === item.id ? validation : null);
     const events = [{
-      item, date: timestamp(item), id: `${item.id}-metadata`, icon: Database,
+      item, date: item.updated_at || item.created_at, id: `${item.id}-metadata`, icon: Database,
       label: item.updated_at && item.updated_at !== item.created_at ? "Dataset updated" : "Dataset created",
     }];
     if (latest?.created_at) {

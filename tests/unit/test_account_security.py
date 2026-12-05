@@ -33,16 +33,23 @@ def audit(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_password_change_verifies_old_password_and_never_audits_secrets(account, audit):
+async def test_password_change_verifies_old_password_and_never_audits_secrets(account, audit, monkeypatch):
     db = AsyncMock()
-    result = await change_my_password(payload(), SimpleNamespace(client=None), db, account)
+    from starlette.requests import Request
+
+    from packages.core.models.user import UserRole
+    account.role = UserRole.USER
+    db.get.return_value = None
+    db.add = MagicMock()
+    monkeypatch.setattr("apps.api.routers.auth.revoke_other_sessions", AsyncMock())
+    result = await change_my_password(payload(), Request({"type":"http","headers":[]}), db, account)
     assert verify_password(NEW_PASSWORD, account.hashed_password)
     assert not verify_password(OLD_PASSWORD, account.hashed_password)
-    assert result["other_sessions_revoked"] is False
+    assert result["other_sessions_revoked"] is True
     assert audit.log.call_args.kwargs["changes"] == {"password_changed": True}
     assert OLD_PASSWORD not in repr(audit.log.call_args)
     assert NEW_PASSWORD not in repr(audit.log.call_args)
-    db.flush.assert_awaited_once()
+    assert db.flush.await_count == 2
 
 
 @pytest.mark.asyncio

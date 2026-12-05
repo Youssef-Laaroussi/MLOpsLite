@@ -1,14 +1,15 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { User, UserRole, AuthTokens } from "../api/types";
-import { apiLogin, apiRegister, apiGetMe, apiSetup } from "../api/client";
+import { api, apiLogin, apiRegister, apiGetMe, apiSetup } from "../api/client";
 
 interface AuthContextType {
   user: User | null;
   tokens: AuthTokens | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, otpCode?: string) => Promise<void>;
+  acceptTokens: (tokens: AuthTokens) => void;
   setup: (data: { setup_code: string; username: string; email: string; password: string; full_name?: string }) => Promise<void>;
   register: (data: {
     email: string;
@@ -64,6 +65,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           // Fetch authoritative profile with a short timeout so UI is never stuck
           const currentUser = await apiGetMe();
+          try {
+            const upgraded = await api.post<{ tokens: AuthTokens | null }>("/auth/security/session");
+            if (upgraded.data.tokens) acceptTokens(upgraded.data.tokens);
+          } catch { /* A temporary upgrade failure must not discard an otherwise valid session. */ }
           setUser(currentUser);
           localStorage.setItem("mlite_user", JSON.stringify(currentUser));
         } catch (err: any) {
@@ -103,10 +108,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await establishSession(await apiSetup(data));
   };
 
-  const login = async (username: string, password: string): Promise<void> => {
+  const login = async (username: string, password: string, otpCode?: string): Promise<void> => {
     setIsLoading(true);
     try {
-      await establishSession(await apiLogin(username, password));
+      await establishSession(await apiLogin(username, password, otpCode));
     } finally {
       setIsLoading(false);
     }
@@ -127,6 +132,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    const token = localStorage.getItem("mlite_token");
+    if (token) void api.post("/auth/logout", {}, { headers: { Authorization: "Bearer " + token } }).catch(() => { /* Local logout remains possible offline. */ });
     void queryClient.cancelQueries();
     queryClient.clear();
     setUser(null);
@@ -134,6 +141,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem("mlite_token");
     localStorage.removeItem("mlite_refresh_token");
     localStorage.removeItem("mlite_user");
+  };
+
+  const acceptTokens = (authData: AuthTokens) => {
+    localStorage.setItem("mlite_token", authData.access_token);
+    localStorage.setItem("mlite_refresh_token", authData.refresh_token);
+    setTokens(authData);
   };
 
   useEffect(() => {
@@ -176,6 +189,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user && !!tokens,
         isLoading,
         login,
+        acceptTokens,
         setup,
         register,
         logout,

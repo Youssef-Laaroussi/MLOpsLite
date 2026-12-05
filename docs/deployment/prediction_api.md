@@ -86,11 +86,17 @@ Status: `200 OK`
   "predictions": [1, 0],
   "model": "fraud-detector",
   "version": "2",
-  "latency_ms": 2.418
+  "latency_ms": 2.418,
+  "deployment_id": "actual-serving-deployment-id",
+  "prediction_ids": ["captured-row-id-1", "captured-row-id-2"]
 }
 ```
 
 `latency_ms` measures model computation, excluding the API/network round trip.
+The API returns one captured ID per output row, in the same order. Use those IDs
+to submit real delayed outcomes; Canary responses identify the deployment that
+actually served the request. Configure closed-window drift and labelled quality
+in [Automatic Monitoring](../monitoring/online_monitoring.md).
 
 ---
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { DriftEvaluationItem } from "../api/types";
 
 export type DriftFeature = { drift_detected?: boolean; p_value?: number; drift_score?: number;
@@ -21,6 +22,8 @@ export function FeatureDriftHeatmap({ reports, period, onReport, loading, error,
   onReport: (report: DriftEvaluationItem) => void; loading?: boolean; error?: boolean;
   truncated?: boolean;
 }) {
+  const [showAllDays, setShowAllDays] = useState(false);
+  const visiblePeriod = showAllDays ? period : period.slice(-7);
   const byDay = new Map<string, { report: DriftEvaluationItem; features: Record<string, DriftFeature> }>();
   for (const report of [...reports].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))) {
     const day = new Date(report.created_at).toDateString();
@@ -29,16 +32,17 @@ export function FeatureDriftHeatmap({ reports, period, onReport, loading, error,
   const columns = [...new Set([...byDay.values()].flatMap(item => Object.keys(item.features)))];
   const latest = [...byDay.values()][0]?.report;
   return <div className="drift-heatmap-content">
-    <p className="monitoring-caption">Drift compares reference data with current data using Evidently. Run Evaluation to choose both datasets. Predictions alone do not run this comparison.</p>
-    <div className="drift-legend" aria-label="Heatmap legend"><span><i className="monitoring-cell-stable" />Stable</span><span><i className="monitoring-cell-drift" />Drift detected</span><span><i className="monitoring-cell-unknown" />— No evaluation</span></div>
-    <p className="monitoring-caption">Cells show the measured statistical score, not a percentage. Each test has its own threshold; open a cell for details. Newest dates appear first. Gray means no measurement in the loaded history, not zero drift.</p>
-    {truncated && <p role="status">Only the latest 1,000 evaluations are loaded. Shorten the time range; older gray cells may have evaluations outside this loaded history.</p>}
-    {error ? <p role="alert">Drift history could not be loaded. Refresh to retry.</p> : latest ? <p className="drift-latest">
-      Latest in this period: <time dateTime={latest.created_at}>{new Date(latest.created_at).toLocaleString()}</time> · {(latest.drift_share * 100).toFixed(1)}% of evaluated features drifting · Engine: {latest.metrics?.mlite_engine ?? "Not recorded"}{latest.metrics?.mlite_engine_version ? ` ${latest.metrics.mlite_engine_version}` : ""}
-    </p> : <p className="monitoring-empty">{loading ? "Loading drift evaluations…" : "No drift evaluation in this period. Run Evaluation or choose a longer time range."}</p>}
-    {columns.length > 0 && !error && <div className="monitoring-scroll"><table className="overview-table monitoring-table monitoring-heatmap">
-      <thead><tr><th scope="col">Feature / score</th>{[...period].reverse().map(day => <th key={day.key} scope="col">{day.date}</th>)}</tr></thead>
-      <tbody>{columns.map(name => <tr key={name}><th scope="row">{name}</th>{[...period].reverse().map(day => {
+    <div className="drift-compact-summary">
+      <div className="drift-legend" aria-label="Heatmap legend"><span><i className="monitoring-cell-stable" />Stable</span><span><i className="monitoring-cell-drift" />Drift detected</span><span><i className="monitoring-cell-unknown" />No evaluation</span></div>
+      {latest && !error && <span className={`monitoring-badge monitoring-badge-${latest.drift_share > 0 ? "warning" : "good"}`} title={`Latest evaluation: ${new Date(latest.created_at).toLocaleString()}`}>
+        {(latest.drift_share * 100).toFixed(1)}% features drifting
+      </span>}
+    </div>
+    {error ? <p role="alert">Drift history could not be loaded. Refresh to retry.</p> : !latest && <p className="monitoring-empty">{loading ? "Loading drift evaluations…" : "No drift evaluation in this period. Run Evaluation or choose a longer time range."}</p>}
+    {truncated && <p role="status" className="monitoring-caption">Latest 1,000 evaluations shown. Choose a shorter period to see its full history.</p>}
+    {columns.length > 0 && !error && <div className="monitoring-scroll"><table className="overview-table monitoring-table monitoring-heatmap" style={showAllDays ? { minWidth: 112 + period.length * 58 } : undefined}>
+      <thead><tr><th scope="col">Feature</th>{[...visiblePeriod].reverse().map(day => <th key={day.key} scope="col">{day.date}</th>)}</tr></thead>
+      <tbody>{columns.map(name => <tr key={name}><th scope="row">{name}</th>{[...visiblePeriod].reverse().map(day => {
         const entry = byDay.get(day.key);
         const feature = entry?.features[name];
         const state = feature?.drift_detected === true ? "drift" : feature?.drift_detected === false ? "stable" : "unknown";
@@ -47,5 +51,13 @@ export function FeatureDriftHeatmap({ reports, period, onReport, loading, error,
           : <span className="monitoring-cell monitoring-cell-unknown" title={label} aria-label={label}>—</span>}</td>;
       })}</tr>)}</tbody>
     </table></div>}
+    <div className="drift-compact-footer">
+      <details className="drift-help"><summary>How to read this heatmap</summary>
+        <p className="monitoring-caption">Each cell shows a statistical score, not a percentage. Click a measured cell to open its report and test threshold. Gray means no measurement in the loaded history.</p>
+        <p className="monitoring-caption">Evidently compares reference and current data. Use Run Evaluation for datasets, or Automatic Monitoring for captured predictions.</p>
+        {latest && <p className="monitoring-caption">Last evaluation: {new Date(latest.created_at).toLocaleString()} · {latest.metrics?.mlite_engine ?? "Engine not recorded"} {latest.metrics?.mlite_engine_version ?? ""}</p>}
+      </details>
+      {period.length > 7 && <button type="button" className="monitoring-text-action" onClick={() => setShowAllDays(value => !value)}>{showAllDays ? "Show latest 7 days" : `Show all ${period.length} days`}</button>}
+    </div>
   </div>;
 }

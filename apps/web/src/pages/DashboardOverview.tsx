@@ -1,3 +1,4 @@
+import { useRefreshInterval } from "../context/AccountSettings";
 import { ChartTooltip as RechartsTooltip } from "../components/charts/ChartTooltip";
 import { dateBuckets } from "../utils/dateRanges";
 import { ProjectScoreComparison } from "../components/charts/ProjectScoreComparison";
@@ -36,6 +37,7 @@ import { formatMetric, metricLabel, displayMetrics } from "../utils/metrics";
 import { BiTooltip, PALETTE } from "../components/charts/ChartKit";
 
 export const DashboardOverview: React.FC = () => {
+  const refreshInterval = useRefreshInterval();
   const [stats, setStats] = useState<SystemStats>({
     projects_count: 0,
     models_count: 0,
@@ -144,16 +146,14 @@ export const DashboardOverview: React.FC = () => {
   useEffect(() => {
     setHasStats(false);
     void loadData(timeRange);
-    const savedInterval = Number(localStorage.getItem("mlite_pref_refresh"));
-    const interval = [5, 15, 30, 60].includes(savedInterval) ? savedInterval : 15;
     const timer = window.setInterval(() => {
       if (!document.hidden && !inFlight.current) void loadData(timeRange);
-    }, interval * 1000);
+    }, refreshInterval);
     return () => {
       window.clearInterval(timer);
       latestRequest.current++;
     };
-  }, [timeRange]);
+  }, [timeRange, refreshInterval]);
 
   const handleTestPing = async (dep: Deployment) => {
     setPingingId(dep.id);

@@ -55,6 +55,7 @@ class Permission:
 
     # Deployments
     DEPLOYMENT_VIEW = "deployment:view"
+    DEPLOYMENT_PREDICT = "deployment:predict"
     DEPLOYMENT_CREATE = "deployment:create"
     DEPLOYMENT_STOP = "deployment:stop"
     DEPLOYMENT_ROLLBACK = "deployment:rollback"
@@ -94,6 +95,7 @@ class Permission:
 
 ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
     UserRole.VIEWER: {
+        Permission.DEPLOYMENT_PREDICT,
         Permission.PROJECT_VIEW,
         Permission.MODEL_VIEW,
         Permission.DEPLOYMENT_VIEW,

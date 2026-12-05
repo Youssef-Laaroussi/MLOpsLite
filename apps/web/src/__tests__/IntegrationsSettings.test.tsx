@@ -1,47 +1,17 @@
+import "@testing-library/jest-dom/vitest";
 import React from "react";
-import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
-import {cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react";
-import {MemoryRouter} from "react-router-dom";
-import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { api, createApiKey, revokeApiKey } from "../api/client";
+import { mount, resetSettings, state, inventory, user } from "./settingsHarness";
+vi.mock("../api/client",()=>({api:{get:vi.fn(),post:vi.fn(),patch:vi.fn(),put:vi.fn(),delete:vi.fn()},fetchProjects:vi.fn(),fetchDeployments:vi.fn(),fetchSystemServices:vi.fn(),fetchApiKeys:vi.fn(),createApiKey:vi.fn(),revokeApiKey:vi.fn(),fetchAuditLogs:vi.fn()}));
+const {updateProfile,acceptTokens,confirmAction}=vi.hoisted(()=>({updateProfile:vi.fn(),acceptTokens:vi.fn(),confirmAction:vi.fn()}));
+vi.mock("../context/AuthContext",()=>({useAuth:()=>({user:{id:"account-1",full_name:"Engineer",username:"engineer",email:"engineer@example.test",role:"USER",created_at:"2026-01-01T00:00:00Z"},updateProfile,acceptTokens})}));
+vi.mock("../components/ActionFeedback",()=>({useActionFeedback:()=>({confirmAction})}));
+beforeEach(()=>{vi.clearAllMocks();resetSettings();confirmAction.mockResolvedValue(true);});
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
 import {IntegrationsSettings} from "../components/IntegrationsSettings";
-import {fetchSystemServices} from "../api/client";
-vi.mock("../api/client",()=>({fetchSystemServices:vi.fn()}));
-function mount(){return render(<MemoryRouter><QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}><IntegrationsSettings/></QueryClientProvider></MemoryRouter>);}
-beforeEach(()=>{
-  vi.clearAllMocks();
-  HTMLDialogElement.prototype.showModal=function(){this.open=true;};
-  HTMLDialogElement.prototype.close=function(){this.open=false;};
-  vi.mocked(fetchSystemServices).mockResolvedValue([
-    {name:"MLflow Tracking Server",status:"online",latency:"10ms",uptime:"Operational"},
-    {name:"MinIO S3 Artifact Store",status:"online",latency:"8ms",uptime:"Operational"},
-    {name:"Model Serving (Docker Engine)",status:"online",latency:"2ms",uptime:"Operational"},
-    {name:"Database (PostgreSQL/SQLite)",status:"online",latency:"1ms",uptime:"Operational"},
-  ]);
-});
-afterEach(cleanup);
-describe("Settings integrations",()=>{
-  it("uses real probe results and keeps unverified tools available with their logos",async()=>{
-    mount();await screen.findByRole("heading",{name:"Active Integrations (3)"});
-    expect(screen.getAllByText("Connected")).toHaveLength(3);
-    expect(screen.getByRole("button",{name:"Connect PostgreSQL"})).toBeTruthy();
-    expect(screen.getByRole("button",{name:"Connect DVC"})).toBeTruthy();
-    for(const tool of ["MLflow","DVC","GitHub","PostgreSQL","MinIO (S3)","Evidently","Docker","Kubernetes","Slack"]){expect(screen.getByRole("img",{name:`${tool} logo`})).toBeTruthy();}
-  });
-  it("opens setup details without claiming a GitHub connection",async()=>{
-    mount();await screen.findByRole("heading",{name:"Active Integrations (3)"});
-    fireEvent.click(screen.getByRole("button",{name:"Connect GitHub"}));
-    const dialog=await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Not verified")).toBeTruthy();
-    expect(within(dialog).getByRole("link",{name:/Setup documentation/}).getAttribute("href")).toBe("https://docs.github.com/en/actions");
-    fireEvent.click(within(dialog).getByRole("button",{name:"Close integration details"}));
-    await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getAllByText("Connected")).toHaveLength(3);
-  });
-  it("does not invent active connections when verification fails",async()=>{
-    vi.mocked(fetchSystemServices).mockRejectedValue(new Error("Unavailable"));
-    mount();await screen.findByRole("alert");
-    expect(screen.queryByText("Connected")).toBeNull();
-    expect(screen.getByRole("heading",{name:"Active Integrations (0)"})).toBeTruthy();
-    expect(screen.getByRole("button",{name:"Retry"})).toBeTruthy();
-  });
+describe("IntegrationsSettings account journeys",()=>{
+it("shows installed libraries and opens a real GitHub connection form",async()=>{mount(<IntegrationsSettings/>);await screen.findByText("Active Integrations (4)");fireEvent.click(screen.getByRole("button",{name:"Connect GitHub"}));await screen.findByRole("dialog",{name:"GitHub connection"});fireEvent.change(screen.getByLabelText("Repository (owner/repository)"),{target:{value:"owner/repo"}});fireEvent.click(screen.getByRole("button",{name:"Save connection"}));await screen.findByText("Connection saved.");expect(api.put).toHaveBeenCalledWith("/settings/connections/github",{config:{repository:"owner/repo"},credentials:{}});});
+it("reports verification failures without claiming a connection",async()=>{vi.mocked(api.put).mockRejectedValueOnce(new Error("Denied"));mount(<IntegrationsSettings/>);await screen.findByRole("button",{name:"Connect GitHub"});fireEvent.click(screen.getByRole("button",{name:"Connect GitHub"}));fireEvent.change(screen.getByLabelText("Repository (owner/repository)"),{target:{value:"owner/private"}});fireEvent.click(screen.getByRole("button",{name:"Save connection"}));await screen.findByRole("alert");expect(screen.queryByText("Connection saved.")).toBeNull();});
 });

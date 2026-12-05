@@ -11,7 +11,7 @@ No p-values or healthy states are manufactured.
 
 ## Select and interpret inputs
 
-Both datasets use their latest uploaded version at evaluation time. Each report
+For manual dataset comparisons, both datasets use their latest uploaded version at evaluation time. Each report
 records dataset/version IDs, SHA-256 checksums, selected columns, actual row counts
 and the sampling limit. Sampling takes the first rows, up to `sample_limit`
 (default 5,000); it is not a random or continuously rolling sample.
@@ -51,11 +51,18 @@ older statistical-engine reports are not relabelled as Evidently results.
 
 ## Scope and API
 
-This workflow performs **on-demand dataset comparisons**. Individual prediction
-requests do not automatically start drift evaluations, and this screen does not
-provide a scheduled inference-window collector. Alert evaluation and rollback
-policies are separate mechanisms; displaying a drift report does not itself prove
-notifications or automatic rollback are configured.
+The **Run Evaluation** workflow performs on-demand dataset comparisons.
+**Automatic Monitoring** is the separate production workflow: successful API
+predictions are captured, and a background worker evaluates closed time windows
+against a pinned reference version. See [online monitoring](online_monitoring.md).
+The heatmap includes both sources and the report records its source and window.
+**Monitored Models → Drifted Features** shows the actual share of drifting
+features; there is no invented model-level PSI aggregate. Per-feature statistical
+tests remain selected by Evidently and appear in each report.
+
+Automatic windows create internal drift/quality alerts, with a one-hour cooldown
+per deployment/event. Notification delivery and rollback policies remain separate
+configuration; a drift result never automatically proves accuracy degradation.
 
 ```text
 POST /api/v1/monitoring/drift/check

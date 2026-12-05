@@ -1,8 +1,10 @@
+import { useAccountSettings, usePreferredProject } from "../context/AccountSettings";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "../components/ResourceName";
 import { DatasetDashboard } from "../components/DatasetDashboard";
 import { DatasetPreview } from "../components/DatasetPreview";
 import { DatasetDvcPanel } from "../components/DatasetDvcPanel";
+import { DatasetVersionUpload } from "../components/DatasetVersionUpload";
 import "./DatasetsPage.css";
 import { useActionFeedback } from "../components/ActionFeedback";
 import React, { useEffect, useRef, useState } from "react";
@@ -81,11 +83,13 @@ export const DatasetsPage: React.FC = () => {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [newDatasetName, setNewDatasetName] = useState("");
-  const [newDatasetFormat, setNewDatasetFormat] = useState("CSV");
+  const accountSettings = useAccountSettings();
+  const [newDatasetFormat, setNewDatasetFormat] = useState(accountSettings.value.general.dataFormat.toUpperCase());
+  useEffect(() => { if (!showCreateModal) setNewDatasetFormat(accountSettings.value.general.dataFormat.toUpperCase()); }, [accountSettings.data?.general.dataFormat, showCreateModal]);
   const [newDatasetDescription, setNewDatasetDescription] = useState("");
   const [uploadMode, setUploadMode] = useState(false);
   const [createdForUpload, setCreatedForUpload] = useState<Dataset | null>(null);
-  const [newProject, setNewProject] = useState("");
+  const [newProject, setNewProject] = usePreferredProject();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // File selection helper
@@ -138,9 +142,9 @@ export const DatasetsPage: React.FC = () => {
     setCreatedForUpload(null);
     setCreateError(null);
     setNewDatasetName("");
-    setNewDatasetFormat("CSV");
+    setNewDatasetFormat(accountSettings.value.general.dataFormat.toUpperCase());
     setNewDatasetDescription("");
-    setNewProject("");
+    setNewProject(projects.some(project => project.id === accountSettings.value.preferences.project) ? accountSettings.value.preferences.project : "");
     setSelectedFile(null);
     setShowCreateModal(true);
   }
@@ -210,6 +214,18 @@ export const DatasetsPage: React.FC = () => {
     }
   };
 
+  async function versionUploaded(version: DatasetVersion, generation: number) {
+    const refreshed = await fetchDatasets();
+    setDatasets(refreshed);
+    const versions = await fetchDatasetVersions(version.dataset_id);
+    if (generation !== inspectorRequest.current) return;
+    setInspectingDataset(current => current?.id === version.dataset_id
+      ? refreshed.find(item => item.id === version.dataset_id) ?? current : current);
+    setDatasetVersions(versions);
+    setActiveInspectorTab("versions");
+    setToastMessage(`Version v${version.version_num} added. You can now track it in DVC Version Control.`);
+  }
+
   const formatBytes = (bytes?: number) => {
     if (!bytes || bytes === 0) return "0 MB";
     const mb = bytes / (1024 * 1024);
@@ -226,6 +242,7 @@ export const DatasetsPage: React.FC = () => {
   };
 
   // Filter & Sort
+  const inspectorGeneration = inspectorRequest.current;
   return (
     <div className="lifecycle-dashboard projects-dashboard datasets-dashboard">
       {/* Toast Notification */}
@@ -272,11 +289,11 @@ export const DatasetsPage: React.FC = () => {
                     <h3 id="dataset-inspector-title" className="text-sm font-semibold text-slate-900">
                       <ResourceName name={inspectingDataset.name} />
                     </h3>
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-mono text-slate-600 border border-slate-200">
+                    <span className="dataset-format-badge px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-mono text-slate-600 border border-slate-200">
                       {inspectingDataset.format}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-mono border border-emerald-200">
-                      {datasetVersions.length} versions
+                    <span className="dataset-version-count px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-mono border border-emerald-200">
+                      {datasetVersions.length} {datasetVersions.length === 1 ? "version" : "versions"}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -286,6 +303,8 @@ export const DatasetsPage: React.FC = () => {
               </div>
 
               <div className="dataset-inspector-actions">
+                {hasPermission("dataset:create") && <DatasetVersionUpload datasetId={inspectingDataset.id} format={inspectingDataset.format}
+                  onUploaded={version => versionUploaded(version, inspectorGeneration)} />}
                 <button className="secondary-action" onClick={() => setLineageDataset(inspectingDataset)}>Lineage</button>
                 {isAdmin && <button className="secondary-action" onClick={async () => {
                   await handleDeleteDataset(inspectingDataset.id, inspectingDataset.name);
@@ -352,30 +371,30 @@ export const DatasetsPage: React.FC = () => {
                       No versions registered yet for this dataset. Upload a file to create v1.
                     </div>
                   ) : (
-                    <div className="dataset-inspector-table">
-                      <table className="w-full text-left text-xs text-slate-800 border-collapse">
-                        <thead className="bg-[#F9FAFB] border-b border-slate-200 font-semibold text-[11px] text-slate-500 uppercase">
+                    <div className="dataset-scroll dataset-inspector-table">
+                      <table className="overview-table dataset-table dataset-lineage-table">
+                        <thead>
                           <tr>
-                            <th className="px-3 py-2">Version</th>
-                            <th className="px-3 py-2">SHA-256 Hash</th>
-                            <th className="px-3 py-2">Rows</th>
-                            <th className="px-3 py-2">Size</th>
-                            <th className="px-3 py-2">Storage Key</th>
-                            <th className="px-3 py-2">Created</th>
+                            <th scope="col">Version</th>
+                            <th scope="col">SHA-256 Hash</th>
+                            <th scope="col">Rows</th>
+                            <th scope="col">Size</th>
+                            <th scope="col">Storage Key</th>
+                            <th scope="col">Created</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 font-mono text-[11px]">
+                        <tbody>
                           {datasetVersions.map((v) => (
-                            <tr key={v.id} className="hover:bg-slate-50/80 transition">
-                              <td className="px-3 py-2 font-semibold text-emerald-700">v{v.version_num}</td>
-                              <td className="px-3 py-2 text-slate-600 truncate max-w-[180px]">
-                                {v.hash_sha256}
+                            <tr key={v.id}>
+                              <td><span className="health-pill">v{v.version_num}</span></td>
+                              <td className="dataset-lineage-hash">
+                                <code title={v.hash_sha256}>{v.hash_sha256}</code>
                               </td>
-                              <td className="px-3 py-2 text-slate-800">{v.row_count?.toLocaleString()}</td>
-                              <td className="px-3 py-2 text-slate-600">{formatBytes(v.size_bytes)}</td>
-                              <td className="px-3 py-2 text-slate-500 truncate max-w-[200px]">{v.s3_key || "—"}</td>
-                              <td className="px-3 py-2 text-slate-400">
-                                {new Date(v.created_at).toLocaleDateString()}
+                              <td>{v.row_count?.toLocaleString()}</td>
+                              <td>{formatBytes(v.size_bytes)}</td>
+                              <td className="dataset-lineage-storage"><code title={v.s3_key}>{v.s3_key || "—"}</code></td>
+                              <td>
+                                <time dateTime={v.created_at}>{new Date(v.created_at).toLocaleDateString()}</time>
                               </td>
                             </tr>
                           ))}
@@ -596,7 +615,7 @@ export const DatasetsPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Storage Format
                 </label>
-                <select
+                <select aria-label="Storage format"
                   value={newDatasetFormat}
                   disabled={!!createdForUpload}
                   onChange={(e) => setNewDatasetFormat(e.target.value)}

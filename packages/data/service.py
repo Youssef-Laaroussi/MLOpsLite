@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.errors import NotFoundError
+from packages.core.db.base import utc_now
 from packages.core.models.dataset import (
     Dataset,
     DatasetFormat,
@@ -180,6 +181,8 @@ class DatasetService:
             s3_key=final_s3_key,
             description=description,
         )
+        # Inserting a child version does not trigger the dataset's SQL onupdate.
+        dataset.updated_at = utc_now()
         self.session.add(version)
         await self.session.flush()
         await self.session.refresh(version)

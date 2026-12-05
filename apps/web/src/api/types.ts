@@ -435,6 +435,8 @@ export type DeploymentInputContract = {
 };
 
 export type PredictionResult = {
+  prediction_ids?: string[];
+  deployment_id?: string;
   predictions: unknown[];
   model: string;
   version: string;

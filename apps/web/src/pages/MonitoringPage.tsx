@@ -1,4 +1,6 @@
+import { useRefreshInterval } from "../context/AccountSettings";
 import { FeatureDriftHeatmap, driftFeatures as features, driftValue } from "../components/FeatureDriftHeatmap";
+import { OnlineMonitoringPanel } from "../components/OnlineMonitoringPanel";
 import { predictionError } from "../utils/prediction";
 import { boundedScore, performanceMetrics, performanceTime, trendDayValue, trendPoints } from "../utils/performanceTrend";
 import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
@@ -258,6 +260,7 @@ export function MonitoringFilters({ filters, options, onChange, onRefresh, refre
 
 export function MonitoringPage() {
   const { user } = useAuth();
+  const refreshInterval = useRefreshInterval();
   const [project, setProject] = useState("");
   const [env, setEnv] = useState("");
   const [model, setModel] = useState("");
@@ -279,14 +282,15 @@ export function MonitoringPage() {
 
   const projects = useQuery({ queryKey: ["monitoring-projects"], queryFn: fetchProjects });
   const registry = useQuery({ queryKey: ["monitoring-models", project], queryFn: () => fetchModels(project || undefined) });
-  const deployments = useQuery({ queryKey: ["monitoring-deployments"], queryFn: fetchDeployments, refetchInterval: 30_000 });
+  const deployments = useQuery({ queryKey: ["monitoring-deployments"], queryFn: fetchDeployments, refetchInterval: refreshInterval });
   const datasets = useQuery({ queryKey: ["monitoring-datasets"], queryFn: fetchDatasets });
-  const services = useQuery({ queryKey: ["monitoring-services"], queryFn: fetchSystemServices, staleTime: 30_000, refetchInterval: 30_000 });
+  const services = useQuery({ queryKey: ["monitoring-services"], queryFn: fetchSystemServices, staleTime: 30_000, refetchInterval: refreshInterval });
   const stats = useQuery({ queryKey: ["monitoring-system"], queryFn: () => fetchSystemStats() });
   const alerts = useQuery({ queryKey: ["monitoring-alerts"], queryFn: () => fetchAlerts({ limit: 100 }) });
   const rules = useQuery({ queryKey: ["monitoring-alert-rules"], queryFn: fetchAlertRules });
   const driftIndex = useQuery({
     queryKey: ["monitoring-drift-index"],
+    refetchInterval: refreshInterval,
     queryFn: async () => (await api.get<{ reports: DriftEvaluationItem[] }>("/monitoring/")).data.reports,
   });
   const selectedProject = projects.data?.find(item => item.id === project);
@@ -300,7 +304,7 @@ export function MonitoringPage() {
   const endpointHealth = useQuery({
     queryKey: ["monitoring-endpoint-health-snapshot"],
     queryFn: async () => (await api.get<{ endpoints: { deployment_id: string; state: string; checked_at: string | null; reason: string }[] }>("/monitoring/endpoints/health")).data,
-    staleTime: 10_000, refetchInterval: 10_000, retry: false,
+    staleTime: 10_000, refetchInterval: refreshInterval, retry: false,
   });
   const probes = Object.fromEntries((endpointHealth.isError ? [] : endpointHealth.data?.endpoints ?? [])
     .map(item => [item.deployment_id, titleCase(item.state)]));
@@ -310,23 +314,29 @@ export function MonitoringPage() {
     queryFn: async () => (await api.get<DataHealth>("/monitoring/data-health", { params: {
       days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(project ? { project_id: project } : {}),
     } })).data,
-    staleTime: 30_000, refetchInterval: 30_000, retry: false,
+    staleTime: 30_000, refetchInterval: refreshInterval, retry: false,
   });
   const visibleNames = new Set(modelNames.filter(name => !model || name === model));
   const scopeIds = new Set(scope.map(deployment => deployment.id));
   const performanceSources = useQueries({ queries: [...visibleNames].map(name => ({
     queryKey: ["monitoring-performance", name, days, Intl.DateTimeFormat().resolvedOptions().timeZone],
     queryFn: async () => (await api.get<PerformanceSample[]>(`/monitoring/performance/${encodeURIComponent(name)}`, { params: { days, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })).data,
-    staleTime: 30000, refetchInterval: 30000, retry: false,
+    staleTime: 30000, refetchInterval: refreshInterval, retry: false,
   })) });
   const versions = (registry.data ?? []).filter(item => visibleNames.has(item.name));
   const latest = modelNames.filter(name => visibleNames.has(name)).flatMap(name =>
     versions.filter(item => item.name === name).sort((a, b) => b.version - a.version).slice(0, 1));
+  const latestModelDrifts = useQueries({ queries: latest.slice(0, 5).map(item => ({
+    queryKey: ["monitoring-latest-drift", item.name],
+    queryFn: async () => (await api.get<DriftEvaluationItem[]>(`/monitoring/drift/${encodeURIComponent(item.name)}`, { params: { limit: 1 } })).data[0] ?? null,
+    staleTime: 15000, refetchInterval: refreshInterval, retry: false,
+  })) });
   const indexedReports = (driftIndex.data ?? []).filter(item => visibleNames.has(item.model_name));
   const reportModel = model || indexedReports[0]?.model_name || modelNames[0];
   const summary = useQuery({
     queryKey: ["monitoring-detail", reportModel ?? "", days],
     queryFn: () => fetchMonitoringSummary(reportModel, days),
+    refetchInterval: refreshInterval,
   });
   const telemetryTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const trafficHistory = useQuery({
@@ -336,7 +346,7 @@ export function MonitoringPage() {
       const params = new URLSearchParams({ days: String(days), timezone: telemetryTimezone });
       scope.forEach(item => params.append("deployment_ids", item.id));
       return (await api.get<TrafficHistory>("/monitoring/traffic/history", { params, timeout: 60000 })).data;
-    }, staleTime: 30000, refetchInterval: 30000, retry: false,
+    }, staleTime: 30000, refetchInterval: refreshInterval, retry: false,
   });
 
   const now = Date.now();
@@ -421,6 +431,7 @@ export function MonitoringPage() {
         alerts.refetch(), rules.refetch(), driftIndex.refetch(), summary.refetch(),
         dataHealth.refetch(),
         ...(scope.length ? [trafficHistory.refetch()] : []), ...performanceSources.map(query => query.refetch()),
+        ...latestModelDrifts.map(query => query.refetch()),
       ]);
     } finally {
       setRefreshing(false);
@@ -519,19 +530,19 @@ export function MonitoringPage() {
         {summary.data?.latest_drift && <button className="monitoring-text-action" onClick={() => setReport(summary.data!.latest_drift!)}>View latest drift report <ChevronRight size={12} /></button>}
       </Panel>
 
-      <Panel id="monitoring-resources" title="Resource Utilization">
-        <div className="monitoring-resources">{([["CPU", "cpu", Cpu], ["Memory", "memory", MemoryStick], ["Storage", "storage", Database], ["GPU", null, CircuitBoard]] as const).map(([label, key, Icon]) => {
-          const reading = key ? stats.data?.infrastructure?.[key] : null;
-          const percent = typeof reading === "number" && Number.isFinite(reading) ? Math.min(100, Math.max(0, reading)) : null;
-          return <div key={label}>
-            <Icon size={20} aria-hidden="true" />
-            <span>{label}<strong>{percent === null ? <span aria-label={key && stats.isPending ? "Loading" : "Unavailable"}>—</span> : `${Math.round(percent)}%`}</strong></span>
-            {percent === null ? <span className="monitoring-resource-track" aria-hidden="true" /> :
-              <span className="monitoring-resource-track" role="meter" aria-label={`${label} utilization`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                <i style={{ width: `${percent}%` }} />
-              </span>}
-          </div>;
-        })}</div>
+      <Panel id="monitoring-rules" title="Monitoring Rules Status">
+        {rulesInScope.length ? <Table headings={["Rule", "Type", "Threshold", "Status"]}>
+          {rulesInScope.slice(0, 5).map(rule => {
+            const metric = ruleMetrics[rule.metric];
+            const Icon = metric?.Icon ?? AlertTriangle;
+            return <tr key={rule.id}>
+              <td><span className="monitoring-inline"><Icon size={15} aria-hidden="true" /><ResourceName name={rule.name} /></span></td>
+              <td>{metric?.label ?? titleCase(rule.metric)}</td>
+              <td>{rule.operator} {metric?.format(rule.threshold) ?? numeric(rule.threshold)}</td>
+              <td><Badge label={rule.enabled ? "Active" : "Disabled"} tone={rule.enabled ? "good" : "neutral"} /></td>
+            </tr>;
+          })}
+        </Table> : noData(rules.isPending ? "Loading rules…" : rules.isError ? "Monitoring rules unavailable." : "No monitoring rules configured.")}
       </Panel>
 
       <Panel id="monitoring-incidents" title="Recent Alerts & Incidents">
@@ -549,25 +560,27 @@ export function MonitoringPage() {
         </Table> : noData(alerts.isPending ? "Loading incidents…" : alerts.isError ? "Alert history unavailable." : "No recorded incidents in this period.")}
       </Panel>
 
-      <Panel id="monitoring-rules" title="Monitoring Rules Status">
-        {rulesInScope.length ? <Table headings={["Rule", "Type", "Threshold", "Status"]}>
-          {rulesInScope.slice(0, 5).map(rule => {
-            const metric = ruleMetrics[rule.metric];
-            const Icon = metric?.Icon ?? AlertTriangle;
-            return <tr key={rule.id}>
-              <td><span className="monitoring-inline"><Icon size={15} aria-hidden="true" /><ResourceName name={rule.name} /></span></td>
-              <td>{metric?.label ?? titleCase(rule.metric)}</td>
-              <td>{rule.operator} {metric?.format(rule.threshold) ?? numeric(rule.threshold)}</td>
-              <td><Badge label={rule.enabled ? "Active" : "Disabled"} tone={rule.enabled ? "good" : "neutral"} /></td>
-            </tr>;
-          })}
-        </Table> : noData(rules.isPending ? "Loading rules…" : rules.isError ? "Monitoring rules unavailable." : "No monitoring rules configured.")}
+      <Panel id="monitoring-resources" title="Resource Utilization">
+        <div className="monitoring-resources">{([["CPU", "cpu", Cpu], ["Memory", "memory", MemoryStick], ["Storage", "storage", Database], ["GPU", null, CircuitBoard]] as const).map(([label, key, Icon]) => {
+          const reading = key ? stats.data?.infrastructure?.[key] : null;
+          const percent = typeof reading === "number" && Number.isFinite(reading) ? Math.min(100, Math.max(0, reading)) : null;
+          return <div key={label}>
+            <Icon size={20} aria-hidden="true" />
+            <span>{label}<strong>{percent === null ? <span aria-label={key && stats.isPending ? "Loading" : "Unavailable"}>—</span> : `${Math.round(percent)}%`}</strong></span>
+            {percent === null ? <span className="monitoring-resource-track" aria-hidden="true" /> :
+              <span className="monitoring-resource-track" role="meter" aria-label={`${label} utilization`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                <i style={{ width: `${percent}%` }} />
+              </span>}
+          </div>;
+        })}</div>
       </Panel>
 
       <Panel id="monitoring-models" title="Monitored Models">
-        {latest.length ? <Table headings={["Model", "Stage", "Current Metric", "Drift Score (PSI)", "Status", "Last Evaluated"]}>
-          {latest.slice(0, 5).map(item => {
-            const points = indexedReports.find(entry => entry.model_name === item.name && dayKeys.has(dayKey(entry.created_at)));
+        {latest.length ? <Table headings={["Model", "Stage", "Registry Metric", "Drifted Features", "Endpoint Status", "Last Evaluated"]}>
+          {latest.slice(0, 5).map((item, index) => {
+            const driftSource = latestModelDrifts[index];
+            const latestPoint = driftSource.data;
+            const points = latestPoint && dayKeys.has(dayKey(latestPoint.created_at)) ? latestPoint : null;
             const availableMetrics = Object.entries(displayMetrics(item.metrics)).filter(([, value]) => Number.isFinite(value));
             const preferredMetric = Object.keys(metricLabels).find(key => Number.isFinite(displayMetrics(item.metrics)[key]));
             const currentMetric = availableMetrics.find(([key]) => key === preferredMetric) ?? availableMetrics[0];
@@ -579,7 +592,7 @@ export function MonitoringPage() {
             return <tr key={item.name}><td><span className="monitoring-inline"><Box size={17} aria-hidden="true" /><ResourceName name={item.name} /></span></td>
               <td><Badge label={titleCase(item.stage)} tone={item.stage === "PRODUCTION" ? "good" : "neutral"} /></td>
               <td>{currentMetric ? `${metricLabel(currentMetric[0])}: ${numeric(currentMetric[1])}` : "—"}</td>
-              <td><span title="Model-level PSI is unavailable" aria-label="PSI unavailable">—</span></td>
+              <td>{points ? <span title="Share of evaluated features drifting; this is not a PSI score or accuracy loss">{(points.drift_share * 100).toFixed(1)}%</span> : <span title={driftSource.isError ? "Drift history unavailable" : driftSource.isPending ? "Loading drift history" : "No evaluation in this period"}>—</span>}</td>
               <td><Badge label={status} tone={status === "Healthy" ? "good" : status === "Degraded" ? "warning" : status === "Unhealthy" ? "danger" : "neutral"}
                 icon={status === "Degraded" ? AlertTriangle : status === "Unhealthy" ? AlertCircle : undefined} /></td>
               <td>{points ? <time dateTime={points.created_at}>{relativeTime(points.created_at)}</time> : "—"}</td></tr>;
@@ -597,6 +610,8 @@ export function MonitoringPage() {
           <time dateTime={item.date} title={new Date(item.date).toLocaleString()}>{relativeTime(item.date)}</time>
         </li>)}</ul> : noData("No monitoring activity in this period.")}
       </Panel>
+
+      <OnlineMonitoringPanel deployments={scope} datasets={dataScope} canWrite={canEvaluate} onReport={setReport} />
     </div>
 
     {showEvaluation && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog" role="dialog" aria-modal="true" aria-label="Run Drift Evaluation">

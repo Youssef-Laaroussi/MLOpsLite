@@ -1,65 +1,50 @@
-# Model Performance & Concept Drift Monitoring
+# Measured model quality and delayed feedback
 
-> Real-world accuracy tracking, delayed ground-truth feedback ingestion, and concept drift detection.
+MLite evaluates tabular scalar classification/regression predictions against real
+observed outcomes. Data drift can be an early warning; a quality drop is not proof
+of a specific cause such as concept drift.
 
----
+For production time windows, open **Monitoring → Automatic Monitoring** and follow
+[the online monitoring guide](online_monitoring.md). The background worker uses
+Evidently ClassificationQualityMetric/RegressionQualityMetric, reports label
+coverage and sample sizes, and records model-version and window provenance.
+No ground truth means no measured production quality.
 
-## Overview
+## Single-feedback API
 
-Even when input feature distributions remain stationary, real-world relationships can evolve (concept drift). MLite provides an asynchronous delayed feedback loop to measure production accuracy, precision, recall, and F1 over time.
-
----
-
-## Delayed Feedback Architecture
-
-```
-User App / Client                               MLite Platform
-────────────────                                ──────────────
-Inference Request ───────[POST /predict]───────> Prediction ID Returned
-                                                       │
-                                                 (Wait for Real Outcome)
-                                                       │
-Ground Truth Observed ───[POST /feedback]──────> Ground Truth Matched to ID
-                                                       │
-                                                 Metric Engine Evaluates
-                                                 (Accuracy, Precision, F1)
-                                                       │
-                                                 Degradation Detected? ──> Trigger Alert
-```
-
----
-
-## Ingesting Ground-Truth Feedback
-
-Submit actual observed outcomes via REST API:
+Use your own captured prediction ID and the actual serving deployment ID returned
+by the authenticated prediction API. An account token or API key is required.
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/deployments/d1a2b3c4/feedback \
+curl -X POST "http://localhost:8000/api/v1/deployments/${DEPLOYMENT_ID}/feedback" \
+  -H "Authorization: Bearer ${MLITE_TOKEN}" \
   -H "Content-Type: application/json" \
-  -d '{
-    "prediction_id": "pred-908124",
-    "ground_truth": 1,
-    "predicted_value": 1,
-    "latency_ms": 3.4
-  }'
+  -d '{"prediction_id":"returned-row-id","ground_truth":1}'
 ```
 
----
+The server matches the ID to the stored model output. An unknown or foreign ID
+returns 404, an incorrect supplied predicted_value returns 422, and a conflicting
+replacement label returns 409. Repeating the same label is idempotent.
 
-## Performance Degradation Rules
+Configured online monitors update their closed-window quality in the background.
+For deployments without an online configuration, the legacy single-feedback route
+can still record a latest-1,000 labelled-feedback snapshot after five matched
+labels, using the existing scikit-learn/NumPy metric implementation. That legacy
+snapshot is not an automatic time-window evaluation and is identified by its
+labelled_feedback provenance.
 
-MLite continuously compares live sliding-window metrics against the baseline metrics logged when the model version was registered in the Model Registry:
+## Interpreting degradation
 
-$$\Delta = \frac{\text{Baseline} - \text{Current}}{\text{Baseline}} \times 100\%$$
+The online workflow compares shared quality metrics with the exact registered
+model version and the saved tolerance (10% relative deterioration by default).
+Accuracy decreases and error increases have opposite deterioration directions.
+Without a comparable baseline, metrics are measured but degradation cannot be
+established. Internal PERFORMANCE_DROP alerts are recorded on measured online
+quality degradation; external delivery and rollback require separate setup.
 
-If $\Delta \ge 10.0\%$ (configurable via `mlite.yaml`), the system flags the deployment as **DEGRADED** and triggers a `PERFORMANCE_DROP` alert.
+Current labelled quality and registered baseline points appear as distinct series
+in **Monitoring → Model Performance Trends**. The **Automatic Monitoring** table
+shows per-window support, coverage, metrics and comparison status. This does not
+claim that a small or selectively labelled sample represents all production data.
 
----
-
-## CLI Reference
-
-Inspect production accuracy vs baseline:
-
-```bash
-mlite monitor performance fraud-detector
-```
+Feedback capture expires after 30 days; submit labels within that period.

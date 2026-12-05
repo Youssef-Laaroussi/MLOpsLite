@@ -7,11 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.0.0] - 2026-09-18
+## [Unreleased]
 
-### General Availability & Enterprise Production Release
+### Preparation for a future stable release
 
-This milestone marks the **v1.0.0 General Availability (GA)** release of MLOpsLite. Starting with this release, the core public APIs, CLI commands, and database schemas are frozen and covered by semantic versioning backwards-compatibility guarantees.
+The current version is **v0.1.0 — Community Preview**. A future stable release and its compatibility guarantees have not been announced.
 
 ### Added
 - **Tutorial & Example Ecosystem (M8)**:
@@ -30,7 +30,7 @@ This milestone marks the **v1.0.0 General Availability (GA)** release of MLOpsLi
 ### Changed
 - Production security hardening: serving container base images updated to non-root `USER mlite` with drop-capabilities.
 - Standardized error handling format across all FastAPI routes.
-- Strict API freeze: all `/api/v1/` endpoints guaranteed backwards compatible across 1.x releases.
+- Public API compatibility guarantees remain a goal for the future stable release.
 
 ---
 

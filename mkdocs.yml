@@ -60,8 +60,8 @@ nav:
       - Fraud Detection & Rollback: tutorials/fraud_detection.md
       - Demand Forecasting: tutorials/demand_forecasting.md
   - Releases & Production:
-      - v1.0.0 GA Release: releases/v1.0.0.md
-      - v0.1.0 MVP Release: releases/v0.1.0.md
+      - Future Stable Release Plan: releases/v1.0.0.md
+      - v0.1.0 Community Preview: releases/v0.1.0.md
       - Readiness Checklist: releases/readiness_checklist.md
       - Production Deployment: deployment/production.md
       - Docker Images: deployment/docker_images.md

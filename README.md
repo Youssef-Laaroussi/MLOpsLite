@@ -6,6 +6,8 @@
 
 ### *Lightweight Self-Hosted MLOps Platform*
 
+**Current version: v0.1.0 — Community Preview.**
+
 <!-- Badges Section -->
 <p align="center">
   <a href="LICENSE">

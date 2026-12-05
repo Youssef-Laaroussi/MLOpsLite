@@ -388,7 +388,7 @@ export const SignUpPage: React.FC = () => {
 
       {/* ── Footer Discret ── */}
       <footer className="relative z-10 py-3 px-6 sm:px-10 max-w-7xl w-full mx-auto border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 shrink-0">
-        <span>MLOpsLite v1.0.0</span>
+        <span>MLOpsLite v{__MLITE_BUILD__.version}</span>
         <div className="flex items-center gap-3">
           <span>Apache 2.0</span>
           <span>•</span>

@@ -161,7 +161,7 @@ services:
           memory: 8G
 
   api:
-    image: ghcr.io/youssef-laaroussi/mlite-api:1.0.0
+    image: ghcr.io/youssef-laaroussi/mlite-api:0.1.0
     restart: always
     env_file: .env.production
     ports:

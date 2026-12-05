@@ -1,4 +1,5 @@
 import React from "react";
+import { useAccountSettings } from "../context/AccountSettings";
 import { Link, useLocation } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,6 +17,7 @@ import {
 
 export const Sidebar: React.FC = () => {
   const location = useLocation();
+  const workspaceName = useAccountSettings().value.general.workspaceName;
 
   const navigation = [
     { name: "Overview", href: "/app", icon: LayoutDashboard },
@@ -33,7 +35,7 @@ export const Sidebar: React.FC = () => {
   return (
     <aside className="w-full min-w-0 shrink-0 self-start lg:sticky lg:top-[80px] lg:w-[200px]">
       <div className="rounded-2xl border border-[#dce5dd] bg-white shadow-sm">
-        <p className="hidden px-4 pt-3 text-[10px] font-bold tracking-wide text-slate-400 lg:block">MLITE WORKSPACE</p>
+        <p className="hidden px-4 pt-3 text-[10px] font-bold tracking-wide text-slate-400 lg:block">{workspaceName.toUpperCase()}</p>
         <nav className="flex items-center gap-1 overflow-x-auto p-2.5 lg:block lg:space-y-0.5 lg:overflow-visible">
           {navigation.map((item) => {
             const isActive = location.pathname === item.href || (item.href === "/app" && ["/", "/app/overview", "/dashboard"].includes(location.pathname));

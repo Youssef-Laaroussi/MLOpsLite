@@ -1,3 +1,5 @@
+import { useFormatters, useRefreshInterval } from "../context/AccountSettings";
+import { DeploymentLogs } from "../components/DeploymentLogs";
 import { countBy, MetricDistribution } from "../components/charts/MetricDistribution";
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -16,10 +18,13 @@ import "./AuditLogsPage.css";
 
 export const AuditLogsPage: React.FC<{ scope?: "personal" | "instance" }> = ({ scope = "personal" }) => {
   const instance = scope === "instance";
+  const format = useFormatters();
+  const refreshInterval = useRefreshInterval();
   const { user } = useAuth();
   const { data: logs = [], isError: loadError, isFetching: loading, refetch: loadLogs } = useQuery({
     queryKey: [instance ? "instance-audit" : "personal-audit", user?.id],
     queryFn: () => fetchAuditLogs(100, scope),
+    refetchInterval: refreshInterval,
     enabled: Boolean(user?.id),
   });
   const [searchTerm, setSearchTerm] = useState("");
@@ -140,7 +145,7 @@ export const AuditLogsPage: React.FC<{ scope?: "personal" | "instance" }> = ({ s
                     <td className="audit-timestamp">
                       <span className="audit-cell-icon">
                         <Clock aria-hidden="true" />
-                        {new Date(log.timestamp).toLocaleString()}
+                        {format.dateTime(log.timestamp)}
                       </span>
                     </td>
                     <td>
@@ -166,6 +171,7 @@ export const AuditLogsPage: React.FC<{ scope?: "personal" | "instance" }> = ({ s
           </table>
         </div>
       </section>
+      {!instance && <DeploymentLogs />}
     </div>
   );
 };

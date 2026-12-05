@@ -24,6 +24,8 @@ from apps.api.config import get_settings
 from apps.api.errors import register_exception_handlers
 from apps.api.middleware import register_middleware
 from apps.api.routers import (
+    account_security,
+    account_settings,
     admin_workspaces,
     alerts,
     audit,
@@ -36,8 +38,10 @@ from apps.api.routers import (
     health,
     models,
     monitoring,
+    online_monitoring,
     projects,
     rollback,
+    settings_connections,
     settings_storage,
     setup,
 )
@@ -82,11 +86,14 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
     await secure_running_deployments(async_session_factory)
 
+    from packages.core.services.account_notifications import notification_worker
     from packages.deployment.guardrails import monitor_canaries
     from packages.monitoring.endpoint_health import monitor_endpoints
+    from packages.monitoring.online import monitor_inference_windows
 
     tasks = [asyncio.create_task(collect_inference_telemetry()), asyncio.create_task(monitor_canaries()),
-             asyncio.create_task(monitor_endpoints())]
+             asyncio.create_task(monitor_endpoints()), asyncio.create_task(monitor_inference_windows()),
+             asyncio.create_task(notification_worker())]
     if settings.evaluation_interval_seconds > 0:
         from apps.worker.evaluation import evaluate_periodically
         tasks.append(asyncio.create_task(evaluate_periodically(settings.evaluation_interval_seconds)))
@@ -146,6 +153,7 @@ def create_app() -> FastAPI:
     # Setup is locally authorized. Operational routers require an authenticated account.
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(account_security.router)
     app.include_router(setup.router)
     app.include_router(settings_storage.router)
     app.include_router(contact.router)
@@ -153,7 +161,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_workspaces.router)
     app.include_router(rollback.router, dependencies=[Depends(get_workspace_db)])
     protected = [Depends(get_workspace_db)]
-    for r in (projects, datasets, dvc, experiments, models, deployments, monitoring, alerts):
+    for r in (projects, datasets, dvc, experiments, models, deployments, monitoring, online_monitoring, account_settings, settings_connections, alerts):
         app.include_router(r.router, dependencies=protected)
 
     # ── Admin-only Documentation in Production ────────────────

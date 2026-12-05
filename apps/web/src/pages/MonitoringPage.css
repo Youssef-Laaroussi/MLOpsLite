@@ -182,3 +182,73 @@ button.monitoring-cell:hover,button.monitoring-cell:focus-visible { outline:2px 
 .monitoring-cell-stable { background:#c5edce; }
 .monitoring-cell-unknown { color:#64748b; }
 .drift-context { max-height:220px; overflow:auto; font:11px/1.7 monospace; white-space:pre-wrap; overflow-wrap:anywhere; padding:10px; }
+.online-monitoring { grid-column:1 / -1; }
+.online-monitoring h3 { margin:20px 0 8px; font-family:inherit; font-size:14px; font-weight:700; }
+.online-selector,.online-form label { display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:600; }
+.online-selector { max-width:600px; margin:12px 0; }
+.online-monitoring select,.online-monitoring input,.online-monitoring textarea { color:var(--ui-text); background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:7px; padding:9px; font:inherit; }
+.online-monitoring textarea { min-width:100%; box-sizing:border-box; font-family:monospace; }
+.online-monitoring summary { cursor:pointer; color:var(--success,#00843d); padding:12px 0; font-size:13px; font-weight:650; }
+.online-form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; border:0; margin:0; padding:10px 0; }
+.online-wide { grid-column:1 / -1; }
+.online-form .online-toggle { flex-direction:row; align-items:center; grid-column:1 / -1; }
+.online-summary { display:flex; flex-wrap:wrap; gap:16px; padding:12px; border-radius:8px; background:var(--ui-raised); }
+.online-summary span { display:flex; align-items:center; gap:6px; font-size:12px; }
+.online-summary svg { color:var(--success,#00843d); }
+.online-monitoring td small { display:block; margin-top:5px; }
+.online-error { color:var(--danger,#b42318); }
+.online-predictions { max-height:240px; overflow:auto; color:var(--ui-text); background:var(--ui-raised); padding:12px; font-size:11px; border-radius:8px; }
+@media(max-width:800px) { .online-form { grid-template-columns:1fr; } }
+
+/* Compact drift evidence, using the existing dashboard cards and palette. */
+#monitoring-drift { align-self:start; }
+.drift-compact-summary,.drift-compact-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.drift-compact-summary { margin:5px 0 10px; }
+.drift-compact-summary .drift-legend { margin:0; gap:10px; }
+.drift-legend i.monitoring-cell-stable { background-color:#c5edce; }
+.drift-legend i.monitoring-cell-drift { background-color:#ffe3a3; }
+.drift-legend i.monitoring-cell-unknown { background-color:#edf0f3; }
+#monitoring-drift .monitoring-heatmap { table-layout:fixed; }
+#monitoring-drift .monitoring-heatmap thead th { min-width:0; }
+#monitoring-drift .monitoring-heatmap :is(th,td):first-child { width:112px; overflow-wrap:anywhere; white-space:normal; }
+#monitoring-drift .monitoring-heatmap .monitoring-cell { width:100%; min-width:0; height:27px; line-height:27px; }
+.drift-compact-footer { margin:8px 0 5px; font-size:10px; }
+.drift-help summary { cursor:pointer; color:#52617a; }
+.drift-help[open] { flex-basis:100%; }
+.drift-help p { margin:7px 0; }
+/* Separate full-width card: its height never stretches the heatmap. */
+.monitoring-panels > #monitoring-automatic { grid-column:1 / -1; min-height:0; }
+.monitoring-panels > #monitoring-activity { grid-column:1 / -1; }
+#monitoring-automatic .online-selector { max-width:480px; margin:10px 0; }
+#monitoring-automatic .online-summary { gap:8px 22px; padding:9px 10px; }
+#monitoring-automatic > .monitoring-caption { margin-bottom:6px; }
+#monitoring-automatic .online-section { border-top:1px solid var(--ui-border); }
+#monitoring-automatic .online-section summary { display:flex; align-items:center; gap:8px; padding:10px 0; font-size:12px; }
+#monitoring-automatic .online-section summary::before { content:"▸"; font-size:11px; }
+#monitoring-automatic .online-section[open] > summary::before { content:"▾"; }
+.online-section-count { color:var(--ui-muted); font-size:11px; font-weight:400; }
+#monitoring-automatic .online-window-table { width:100%; table-layout:fixed; }
+#monitoring-automatic .online-window-table :is(th,td) { white-space:normal; overflow-wrap:anywhere; vertical-align:top; padding:7px 8px; }
+#monitoring-automatic .online-window-table :is(th,td):first-child { width:22%; }
+#monitoring-automatic .online-window-table :is(th,td):last-child { width:27%; }
+#monitoring-automatic .online-window-table .monitoring-text-action { white-space:normal; text-align:left; }
+#monitoring-automatic .online-window-table small { line-height:1.5; }
+@media(max-width:600px) { #monitoring-drift .monitoring-heatmap { min-width:480px; } #monitoring-automatic .online-window-table { min-width:600px; } }
+
+/* Automatic monitoring uses the existing Experiments-style tab navigation. */
+#monitoring-automatic { display:grid; gap:12px; min-width:0; }
+#monitoring-automatic .online-tabs { display:flex; flex-wrap:wrap; gap:4px; padding:0; background:#fafbfc; }
+#monitoring-automatic .online-tabs button { display:flex; align-items:center; justify-content:center; gap:9px; min-height:34px; padding:5px clamp(10px,1.6cqw,25px); border:1px solid transparent; border-radius:10px; font-size:12px; white-space:nowrap; }
+#monitoring-automatic .online-tabs button:hover { background:#f0f4f7; }
+#monitoring-automatic .online-tabs button[aria-pressed="true"] { background:linear-gradient(#f0fcf2,#e2f6e7); border-color:#49b45a; font-weight:750; }
+#monitoring-automatic .online-tabs button[aria-pressed="true"] svg { color:#098529; }
+#monitoring-automatic .online-card { padding:14px; min-height:0; }
+#monitoring-automatic .online-card-header h2 { font-size:17px; gap:10px; }
+#monitoring-automatic .online-card-header h2 > svg:first-child { color:#098529; }
+#monitoring-automatic .online-card-header .online-heading-info { color:#56647d; }
+#monitoring-automatic .online-overview-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+#monitoring-automatic .online-view-content > .monitoring-caption { margin:8px 0 12px; }
+#monitoring-automatic .online-view-content[hidden] { display:none; }
+#monitoring-automatic .online-tabs button:focus-visible { outline:2px solid #087b32; outline-offset:2px; }
+html[data-theme="dark"] #monitoring-automatic .online-tabs { background:var(--ui-surface); }
+html[data-theme="dark"] #monitoring-automatic .online-tabs button[aria-pressed="true"] { background:#163825; border-color:#49b45a; color:var(--ui-text); }

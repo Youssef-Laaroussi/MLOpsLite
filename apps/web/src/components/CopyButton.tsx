@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Copy } from "lucide-react";
 
-export function CopyButton({ text, label, className = "secondary-action" }: {
+export function CopyButton({ text, label, className = "secondary-action", iconSize = 14, idleText = "" }: {
   text: string;
   label: string;
   className?: string;
+  iconSize?: number;
+  idleText?: string;
 }) {
   const [status, setStatus] = useState<"idle" | "copying" | "copied" | "error">("idle");
   const request = useRef(0);
@@ -37,9 +39,9 @@ export function CopyButton({ text, label, className = "secondary-action" }: {
 
   return <button type="button" className={className} title={message || label}
     aria-label={label} disabled={status === "copying"} onClick={() => void copy()}>
-    {status === "copied" ? <Check size={14} aria-hidden="true" />
-      : status === "error" ? <AlertTriangle size={14} aria-hidden="true" />
-      : <Copy size={14} aria-hidden="true" />}
-    <span role={status === "error" ? "alert" : "status"}>{message}</span>
+    {status === "copied" ? <Check size={iconSize} aria-hidden="true" />
+      : status === "error" ? <AlertTriangle size={iconSize} aria-hidden="true" />
+      : <Copy size={iconSize} aria-hidden="true" />}
+    <span role={status === "error" ? "alert" : "status"}>{message || idleText}</span>
   </button>;
 }

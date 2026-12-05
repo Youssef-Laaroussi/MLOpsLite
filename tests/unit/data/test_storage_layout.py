@@ -1,6 +1,7 @@
 """Real SQL and in-memory objects: immutable uploads and lossless migration."""
 
 import hashlib
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,21 @@ async def test_versions_have_frozen_paths_and_original_names(storage_database, t
         assert second.s3_key == f"s3://mlite-datasets/{prefix}/versions/v000002/data.csv"
     assert len(storage.objects) == 2
     assert all(not key.endswith("manifest.json") for bucket, key in storage.objects)
+
+
+@pytest.mark.asyncio
+async def test_each_upload_updates_dataset_timestamp(storage_database, tmp_path, monkeypatch):
+    source = tmp_path / "data.csv"
+    source.write_text("feature,target\n1,0\n2,1\n")
+    storage = MemoryStorage()
+    for upload_time in (datetime(2026, 12, 4, 12, tzinfo=UTC), datetime(2026, 12, 4, 13, tzinfo=UTC)):
+        monkeypatch.setattr("packages.data.service.utc_now", lambda upload_time=upload_time: upload_time)
+        async with storage_database.begin() as db:
+            await DatasetService(db, storage).register_version("d", file_path=source)
+        async with storage_database() as db:
+            dataset = await db.get(Dataset, "d")
+            # SQLite returns naive datetimes even for DateTime(timezone=True).
+            assert dataset.updated_at.replace(tzinfo=UTC) == upload_time
 
 
 @pytest.mark.asyncio

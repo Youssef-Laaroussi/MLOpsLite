@@ -1,0 +1,21 @@
+import "@testing-library/jest-dom/vitest";
+import React from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { fetchDatasets } from "../api/client";
+import { mount, resetSettings, state } from "./settingsHarness";
+import { DatasetsPage } from "../pages/DatasetsPage";
+vi.mock("../context/AuthContext",()=>({useAuth:()=>({user:{id:"account-1",role:"USER"},hasPermission:()=>true})}));
+vi.mock("../components/ActionFeedback",()=>({useActionFeedback:()=>({confirmAction:vi.fn()})}));
+vi.mock("../components/DatasetDashboard",()=>({DatasetDashboard:({onCreate}:any)=><button onClick={()=>onCreate(true)}>Upload dataset</button>}));
+vi.mock("../api/client",()=>({api:{get:vi.fn(),post:vi.fn(),patch:vi.fn(),put:vi.fn(),delete:vi.fn()},fetchProjects:vi.fn(),fetchDeployments:vi.fn(),fetchSystemServices:vi.fn(),fetchApiKeys:vi.fn(),fetchDatasets:vi.fn()}));
+beforeEach(()=>{vi.clearAllMocks();resetSettings();vi.mocked(fetchDatasets).mockResolvedValue([]);});
+afterEach(cleanup);
+it("uses saved creation defaults and preserves the actual uploaded file format",async()=>{
+ state.general.dataFormat="parquet";state.preferences.project="project";
+ mount(<DatasetsPage/>);await waitFor(()=>expect(localStorage.getItem("mlite_preferences_account-1")).toContain('"project":"project"'));
+ fireEvent.click(screen.getByRole("button",{name:"Upload dataset"}));await screen.findByRole("option",{name:"Research"});
+ expect(screen.getByLabelText("Project")).toHaveValue("project");expect(screen.getByLabelText("Storage format")).toHaveValue("PARQUET");
+ fireEvent.change(screen.getByLabelText(/Choose File/),{target:{files:[new File(["x\n1"],"input.csv",{type:"text/csv"})]}});
+ expect(screen.getByLabelText("Storage format")).toHaveValue("CSV");
+});

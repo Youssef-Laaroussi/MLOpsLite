@@ -9,6 +9,14 @@ from sqlalchemy import and_, event, inspect, or_, select
 from sqlalchemy.orm import Session, with_loader_criteria
 
 from apps.api.errors import NotFoundError
+from packages.core.models.account_settings import (
+    AccountConnection,
+    AccountSecurity,
+    AccountSession,
+    AccountSettings,
+    NotificationDelivery,
+    NotificationEvent,
+)
 from packages.core.models.alert import Alert, AlertRule, NotificationChannel
 from packages.core.models.dataset import Dataset, DatasetDvcSnapshot, DatasetVersion
 from packages.core.models.deployment import Deployment, DeploymentMetric
@@ -21,11 +29,17 @@ from packages.core.models.monitoring import (
     PredictionFeedback,
     ServiceHealthSample,
 )
+from packages.core.models.online_monitoring import (
+    InferenceObservation,
+    MonitoringWindow,
+    OnlineMonitor,
+)
 from packages.core.models.project import Project, ProjectMembership, ProjectRole
 from packages.core.models.rollback import RollbackPolicy, RollbackRecord
 from packages.core.models.workspace import ResourceOwnerMixin, WorkspaceExperiment
 
 SCOPE_KEY = "workspace_user_id"
+ACCOUNT_MODELS = (AccountConnection, AccountSecurity, AccountSession, AccountSettings, NotificationDelivery, NotificationEvent)
 
 
 @event.listens_for(Session, "do_orm_execute")
@@ -53,6 +67,9 @@ def restrict_workspace_queries(state):
         (DataQualityReport, DataQualityReport.dataset_id.in_(datasets)),
         (PredictionFeedback, PredictionFeedback.deployment_id.in_(deployments)),
         (EndpointHealthState, EndpointHealthState.deployment_id.in_(deployments)),
+        (InferenceObservation, InferenceObservation.deployment_id.in_(deployments)),
+        (OnlineMonitor, OnlineMonitor.deployment_id.in_(deployments)),
+        (MonitoringWindow, MonitoringWindow.deployment_id.in_(deployments)),
     ]
     for model in (Dataset, RegisteredModel, Deployment, Alert, AlertRule, NotificationChannel, WorkspaceExperiment, ServiceHealthSample):
         criteria.append((model, model.owner_id == user_id))
@@ -63,6 +80,8 @@ def restrict_workspace_queries(state):
         )))
     for model, condition in criteria:
         state.statement = state.statement.options(with_loader_criteria(model, condition, include_aliases=True))
+    for model in ACCOUNT_MODELS:
+        state.statement = state.statement.options(with_loader_criteria(model, model.user_id == user_id, include_aliases=True))
 
 
 def _require_reference(session, model, field, identifier):
@@ -79,6 +98,11 @@ def protect_workspace_writes(session, _context, _instances):
         return
     records = list(session.new) + list(session.dirty)
     for record in records:
+        if isinstance(record, ACCOUNT_MODELS):
+            if record.user_id != user_id or (record not in session.new and inspect(record).attrs.user_id.history.has_changes()):
+                raise NotFoundError(type(record).__name__, str(getattr(record, "id", "")))
+        if isinstance(record, (InferenceObservation, OnlineMonitor, MonitoringWindow)):
+            _require_reference(session, Deployment, Deployment.id, record.deployment_id)
         if isinstance(record, ResourceOwnerMixin):
             if record in session.new and record.owner_id is None:
                 record.owner_id = user_id

@@ -81,3 +81,10 @@ html[data-theme="dark"] .preferences-card-title > span { background:#19392b; }
 html[data-theme="dark"] :is(.preferences-input > svg,.profile-input > svg) { color:var(--ui-muted); }
 html[data-theme="dark"] .preferences-toggle:not([aria-checked="true"]) { background:#35455a; border-color:#526277; }
 html[data-theme="dark"] :is(.preferences-feedback,.profile-card small,.settings-breadcrumb > span:first-child) { color:var(--ui-muted); }
+
+/* Optional editor selections only; default dashboard and editor colors are unchanged. */
+:root[data-editor-theme="vscode-dark"] :is(.prediction-tester pre,.prediction-json textarea,.settings-log-view pre,.settings-recovery-codes pre,.dataset-dvc-panel pre) { background:#1e1e1e; color:#d4d4d4; }
+:root[data-editor-theme="github"] :is(.prediction-tester pre,.prediction-json textarea,.settings-log-view pre,.settings-recovery-codes pre,.dataset-dvc-panel pre) { background:#f6f8fa; color:#1f2328; }
+:root[data-editor-font-custom="true"] :is(.prediction-tester pre,.prediction-json textarea,.settings-log-view pre,.settings-recovery-codes pre,.dataset-dvc-panel pre) { font-size:var(--editor-font-size); }
+html[data-theme="dark"] :is(.settings-connection-fields,.settings-reauth,.settings-log-controls) :is(input,select,textarea) { background:var(--ui-surface); color:var(--ui-text); border-color:var(--ui-border); }
+html[data-theme="dark"] .settings-connection-editor { background:var(--ui-surface); color:var(--ui-text); border-color:var(--ui-border); }

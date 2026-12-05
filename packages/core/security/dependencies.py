@@ -46,6 +46,8 @@ async def get_current_user(
     secret_key = getattr(settings, "jwt_secret_key", "mlite-dev-secret-key-change-in-production")
 
     user: User | None = None
+    jwt_payload = None
+    authenticated_key = None
 
     # 1. Try Bearer JWT
     if credentials and credentials.credentials:
@@ -55,6 +57,7 @@ async def get_current_user(
             if user_id:
                 result = await db.execute(select(User).where(User.id == user_id))
                 user = result.scalar_one_or_none()
+                jwt_payload = payload if user is not None else None
 
     # 2. Try X-API-Key
     if user is None and x_api_key:
@@ -84,6 +87,7 @@ async def get_current_user(
             # Load user
             user_result = await db.execute(select(User).where(User.id == api_key.user_id))
             user = user_result.scalar_one_or_none()
+            authenticated_key = api_key if user is not None else None
 
     if user is None:
         raise HTTPException(
@@ -97,6 +101,27 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User account is deactivated",
         )
+
+    if jwt_payload is not None:
+        from packages.core.security.account_sessions import check_session
+        session = await check_session(db, jwt_payload, user.id)
+        request.state.session_id = session.id if session else None
+    if authenticated_key is not None:
+        from packages.core.models.account_settings import ApiKeyUsage
+        from packages.core.security.api_scopes import enforce_key_scope
+        request.state.api_key_id = authenticated_key.id
+        request.state.api_key_permissions = authenticated_key.scopes.get("permissions") if authenticated_key.scopes is not None else None
+        dialect = db.get_bind().dialect.name
+        if dialect in ("postgresql", "sqlite"):
+            if dialect == "postgresql":
+                from sqlalchemy.dialects.postgresql import insert
+            else:
+                from sqlalchemy.dialects.sqlite import insert
+            statement = insert(ApiKeyUsage).values(key_id=authenticated_key.id, requests=1)
+            await db.execute(statement.on_conflict_do_update(index_elements=[ApiKeyUsage.key_id],
+                set_={"requests": ApiKeyUsage.requests + 1, "updated_at": datetime.now(UTC)}))
+        await db.commit()  # Meter valid-key requests, including denied operations.
+        enforce_key_scope(request, authenticated_key.scopes)
 
     # Attach user to request state for audit logging
     request.state.current_user = user
@@ -134,9 +159,11 @@ def require_permission(permission: str):
     """
 
     async def _check_permission(
+        request: Request,
         current_user: User = Depends(get_current_user),
     ) -> User:
-        if not has_permission(current_user.role, permission):
+        allowed = getattr(request.state, "api_key_permissions", None)
+        if not has_permission(current_user.role, permission) or (allowed is not None and permission not in allowed):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=(

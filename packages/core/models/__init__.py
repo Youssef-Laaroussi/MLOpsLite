@@ -1,5 +1,14 @@
 """Core domain models package."""
 
+from packages.core.models.account_settings import (
+    AccountConnection,
+    AccountSecurity,
+    AccountSession,
+    AccountSettings,
+    ApiKeyUsage,
+    NotificationDelivery,
+    NotificationEvent,
+)
 from packages.core.models.alert import (
     Alert,
     AlertRule,
@@ -22,6 +31,11 @@ from packages.core.models.monitoring import (
     PredictionFeedback,
     ServiceHealthSample,
 )
+from packages.core.models.online_monitoring import (
+    InferenceObservation,
+    MonitoringWindow,
+    OnlineMonitor,
+)
 from packages.core.models.project import Project, ProjectMembership, ProjectRole, ProjectStatus
 from packages.core.models.rollback import (
     RollbackPolicy,
@@ -33,6 +47,8 @@ from packages.core.models.user import ApiKey, User, UserRole
 from packages.core.models.workspace import WorkspaceExperiment
 
 __all__ = [
+    "AccountConnection", "AccountSecurity", "AccountSession", "AccountSettings", "ApiKeyUsage", "NotificationDelivery", "NotificationEvent",
+    "InferenceObservation", "MonitoringWindow", "OnlineMonitor",
     "WorkspaceExperiment",
     "Project",
     "ProjectStatus",

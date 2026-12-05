@@ -37,10 +37,14 @@ from packages.core.schemas.security import (
     UserResponse,
     UserUpdate,
 )
+from packages.core.security.account_sessions import (
+    check_session,
+    digest,
+    issue_session,
+    revoke_other_sessions,
+    verify_second_factor,
+)
 from packages.core.security.auth import (
-    DEFAULT_ACCESS_TOKEN_EXPIRE_MINUTES,
-    create_access_token,
-    create_refresh_token,
     decode_token,
     hash_password,
     verify_password,
@@ -84,10 +88,8 @@ async def login(
             detail="User account is deactivated",
         )
 
-    settings = get_settings()
-    token_data = {"sub": user.id, "email": user.email, "role": user.role.value}
-    access_token = create_access_token(token_data, secret_key=settings.jwt_secret_key)
-    refresh_token = create_refresh_token(token_data, secret_key=settings.jwt_secret_key)
+    await verify_second_factor(db, user.id, payload.otp_code)
+    auth_data = await issue_session(db, user, request)
 
     # Audit log
     audit = AuditService(session=db)
@@ -101,12 +103,7 @@ async def login(
         ip_address=request.client.host if request.client else None,
     )
 
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
-        "expires_in": settings.jwt_access_token_expire_minutes * 60,
-    }
+    return auth_data
 
 
 @router.post("/auth/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -157,10 +154,7 @@ async def register(
     await db.flush()
     await db.refresh(user)
 
-    settings = get_settings()
-    token_data = {"sub": user.id, "email": user.email, "role": user.role.value}
-    access_token = create_access_token(token_data, secret_key=settings.jwt_secret_key)
-    refresh_token = create_refresh_token(token_data, secret_key=settings.jwt_secret_key)
+    auth_data = await issue_session(db, user, request)
 
     # Audit log
     audit = AuditService(session=db)
@@ -175,17 +169,13 @@ async def register(
         details={"self_registered": True, "role": user.role.value},
     )
 
-    return {
-        "access_token": access_token,
-        "refresh_token": refresh_token,
-        "token_type": "bearer",
-        "expires_in": DEFAULT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-    }
+    return auth_data
 
 
 @router.post("/auth/refresh", response_model=TokenResponse)
 async def refresh_token(
     payload: RefreshRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Exchange a valid refresh token for a new access token pair."""
@@ -207,21 +197,45 @@ async def refresh_token(
             detail="User not found or deactivated",
         )
 
-    token_data = {"sub": user.id, "email": user.email, "role": user.role.value}
-    return {
-        "access_token": create_access_token(token_data, secret_key=settings.jwt_secret_key),
-        "refresh_token": create_refresh_token(token_data, secret_key=settings.jwt_secret_key),
-        "token_type": "bearer",
-        "expires_in": DEFAULT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-    }
+    session = await check_session(db, decoded, user.id)
+    if session is not None:
+        import secrets
+
+        from packages.core.models.account_settings import AccountSession
+        session = await db.scalar(select(AccountSession).where(AccountSession.id == session.id).with_for_update().execution_options(populate_existing=True))
+        if session.revoked_at or not session.refresh_hash or not secrets.compare_digest(session.refresh_hash, digest(payload.refresh_token)):
+            raise HTTPException(401, "Refresh token has already been rotated or revoked.")
+    return await issue_session(db, user, request, session)
+
+
+@router.post("/auth/logout")
+async def logout(request: Request, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
+    from packages.core.models.account_settings import AccountSession
+    from packages.core.security.account_sessions import security_record
+    sid = getattr(request.state, "session_id", None)
+    if sid:
+        session = await db.scalar(select(AccountSession).where(AccountSession.id == sid, AccountSession.user_id == current_user.id))
+        session.revoked_at = datetime.now(UTC)
+    else:
+        record = await security_record(db, current_user.id, create=True, lock=True)
+        record.tokens_valid_after = datetime.now(UTC)
+    return {"signed_out": True}
 
 
 @router.get("/auth/me", response_model=UserMeResponse)
 async def get_me(
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    request: Request = None,
 ) -> Any:
     """Get the current authenticated user's profile and permissions."""
     perms = get_permissions(current_user.role)
+    allowed = getattr(request.state, "api_key_permissions", None) if request else None
+    if allowed is not None:
+        perms = perms.intersection(allowed)
+    from packages.core.models.account_settings import AccountSettings
+    account = await db.get(AccountSettings, current_user.id)
+    profile = account.profile if isinstance(account, AccountSettings) else {}
     return {
         "id": current_user.id,
         "email": current_user.email,
@@ -229,6 +243,7 @@ async def get_me(
         "full_name": current_user.full_name,
         "role": current_user.role,
         "permissions": sorted(perms),
+        "profile": profile, "avatar_url": profile.get("avatar") or None,
         "is_active": current_user.is_active,
         "created_at": current_user.created_at,
         "updated_at": current_user.updated_at,
@@ -246,18 +261,24 @@ async def update_my_profile(
     from packages.core.security.audit import AuditService
 
     previous_name = current_user.full_name
+    from packages.core.services.account_settings import save_category
+    if payload.profile is not None:
+        await save_category(db, current_user, "profile", payload.profile)
+    if payload.preferences is not None:
+        await save_category(db, current_user, "preferences", payload.preferences)
     current_user.full_name = payload.full_name
     await db.flush()
     await db.refresh(current_user)
-    if previous_name != payload.full_name:
+    if previous_name != payload.full_name or payload.profile is not None or payload.preferences is not None:
         await AuditService(session=db).log(
             action=AuditAction.USER_UPDATE, resource_type="user", resource_id=current_user.id,
             resource_name=current_user.username, user_id=current_user.id,
             user_email=current_user.email,
             ip_address=request.client.host if request.client else None,
-            changes={"full_name": {"from": previous_name, "to": payload.full_name}},
+            changes={"full_name": {"from": previous_name, "to": payload.full_name},
+                     "profile_fields": sorted(payload.profile or {}), "preference_fields": sorted(payload.preferences or {})},
         )
-    return await get_me(current_user)
+    return await get_me(current_user, db, request)
 
 
 @router.post("/auth/password")
@@ -272,10 +293,16 @@ async def change_my_password(
 
     if not verify_password(payload.current_password.get_secret_value(), current_user.hashed_password):
         raise HTTPException(status_code=400, detail="Current password is incorrect.")
+    await verify_second_factor(db, current_user.id, payload.otp_code)
     replacement = payload.new_password.get_secret_value()
     if verify_password(replacement, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="Choose a password different from your current password.")
     current_user.hashed_password = hash_password(replacement)
+    from packages.core.models.account_settings import AccountSession
+    current_session = await db.get(AccountSession, getattr(request.state, "session_id", ""))
+    tokens = await issue_session(db, current_user, request, current_session)
+    sid = decode_token(tokens["access_token"], secret_key=get_settings().jwt_secret_key)["sid"]
+    await revoke_other_sessions(db, current_user.id, sid)
     await db.flush()
     await AuditService(session=db).log(
         action=AuditAction.USER_UPDATE, resource_type="user", resource_id=current_user.id,
@@ -283,7 +310,7 @@ async def change_my_password(
         ip_address=request.client.host if request.client else None,
         changes={"password_changed": True},
     )
-    return {"message": "Password updated.", "other_sessions_revoked": False}
+    return {"message": "Password updated.", "other_sessions_revoked": True, "tokens": tokens}
 
 
 @router.get("/auth/security/activity")
@@ -339,6 +366,14 @@ async def create_api_key(
     from packages.core.security.audit import AuditService
 
     full_key, key_prefix, key_hash = ApiKey.generate_key()
+    if payload.scopes is not None and not set(payload.scopes["permissions"]).issubset(get_permissions(current_user.role)):
+        raise HTTPException(403, "An API key cannot grant permissions your account does not have.")
+    if payload.scopes is not None and "api_key:manage" in payload.scopes["permissions"]:
+        raise HTTPException(422, "API keys cannot manage other API keys. Use your browser session.")
+    if payload.expires_at is not None:
+        from packages.core.services.account_settings import utc
+        if utc(payload.expires_at) <= datetime.now(UTC):
+            raise HTTPException(422, "Expiration must be in the future.")
 
     api_key = ApiKey(
         user_id=current_user.id,

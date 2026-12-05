@@ -26,8 +26,8 @@ from packages.core.models.monitoring import (
     DataQualityReport,
     DriftEvaluation,
     ModelPerformanceHistory,
-    PredictionFeedback,
 )
+from packages.core.models.online_monitoring import InferenceObservation
 from packages.core.schemas.monitoring import (
     DataQualityReportResponse,
     DriftCheckRequest,
@@ -101,7 +101,7 @@ async def _load_dataframe_from_dataset(dataset_id: str, db: AsyncSession, limit:
             return pd.read_parquet(content).head(limit)
         if key.lower().endswith((".json", ".jsonl")):
             return pd.read_json(content, lines=key.lower().endswith(".jsonl")).head(limit)
-        return pd.read_csv(content, nrows=limit)
+        return pd.read_csv(content, nrows=limit, float_precision="round_trip")
 
     try:
         frame = await asyncio.to_thread(read_dataset)
@@ -211,10 +211,10 @@ async def get_monitoring_summary(
         for m in reversed(raw_telemetry)
     ]
 
-    # 5. Prediction feedback count
+    # 5. Captured successful predictions within the capture retention period.
     pred_count_q = (
-        select(func.count(PredictionFeedback.id))
-        .join(Deployment, PredictionFeedback.deployment_id == Deployment.id)
+        select(func.count(InferenceObservation.id))
+        .join(Deployment, InferenceObservation.deployment_id == Deployment.id)
         .where(Deployment.model_name == active_model)
     )
     pred_count_res = await db.execute(pred_count_q)

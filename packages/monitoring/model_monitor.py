@@ -1,9 +1,12 @@
 """Model performance monitor matching delayed ground-truth feedback with predictions."""
 
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
+from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from packages.core.models.monitoring import (
@@ -44,13 +47,32 @@ class ModelPerformanceMonitor:
         latency_ms: float | None = None,
         dataset_version_id: str | None = None,
     ) -> PredictionFeedback:
-        """Store ground-truth observation linked to a prediction ID."""
+        """Match labels to captured server predictions; retries never double-count."""
+        from packages.core.models.online_monitoring import InferenceObservation
+
+        observation = await self.session.scalar(select(InferenceObservation).where(
+            InferenceObservation.id == prediction_id, InferenceObservation.deployment_id == deployment_id,
+        ).with_for_update())
+        if observation is None:
+            raise HTTPException(404, "Prediction not found for this deployment, or capture retention expired.")
+        if predicted_value is not None and predicted_value != observation.prediction:
+            raise HTTPException(422, "predicted_value does not match the captured prediction. Omit it when sending labels.")
+        if observation.labelled_at is not None:
+            if observation.ground_truth != ground_truth:
+                raise HTTPException(409, "This prediction already has a different ground-truth label.")
+            existing = await self.session.scalar(select(PredictionFeedback).where(
+                PredictionFeedback.deployment_id == deployment_id, PredictionFeedback.prediction_id == prediction_id,
+            ))
+            if existing is not None:
+                return existing
+        observation.ground_truth = ground_truth
+        observation.labelled_at = datetime.now(UTC)
         feedback = PredictionFeedback(
             deployment_id=deployment_id,
             dataset_version_id=dataset_version_id,
             prediction_id=prediction_id,
             ground_truth=ground_truth,
-            predicted_value=predicted_value,
+            predicted_value=observation.prediction,
             latency_ms=latency_ms,
         )
         self.session.add(feedback)

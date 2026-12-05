@@ -247,9 +247,6 @@ export const LandingPage: React.FC = () => {
               </div>
               <span className="font-black text-slate-900 text-2xl tracking-tight">MLOpsLite</span>
             </Link>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-md font-mono font-medium bg-slate-100 text-slate-600 border border-slate-200">
-              v1.0.0 GA
-            </span>
           </div>
 
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
@@ -1045,9 +1042,6 @@ export const LandingPage: React.FC = () => {
                   <img src="/logo.png" alt="MLOpsLite Logo" className="w-full h-full object-contain" />
                 </div>
                 <span className="font-display font-black text-white text-2xl tracking-tight">MLOpsLite</span>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-[#3BB48C] border border-emerald-800">
-                  v1.0.0
-                </span>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed pr-6">
                 Lightweight, open-source MLOps platform engineered for teams who demand complete data sovereignty,
@@ -1112,9 +1106,10 @@ export const LandingPage: React.FC = () => {
           {/* Sub-Footer Bar */}
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 border-t border-slate-800">
             <div className="flex items-center gap-2">
-              <span>© 2026 MLOpsLite Project. Created by Youssef Laaroussi.</span>
+              <span>© 2026 MLOpsLite Project.</span>
               <span>•</span>
               <span className="text-slate-300">Apache 2.0 Open Source License</span>
+              <span>· v{__MLITE_BUILD__.version}</span>
             </div>
             <div className="flex items-center gap-6">
               <a href="https://github.com/Youssef-Laaroussi/MLOpsLite/blob/dev/SECURITY.md" target="_blank" rel="noreferrer" className="hover:text-white transition">

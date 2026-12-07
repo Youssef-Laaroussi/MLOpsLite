@@ -13,9 +13,10 @@ from packages.rollback.policies import AutoRollbackEvaluator
 logger = logging.getLogger(__name__)
 
 
-async def evaluate_periodically(interval_seconds: int) -> None:
+async def evaluate_periodically(interval_seconds: int, *, automatic_only=False) -> None:
     while True:
-        for name, lock_id in (("alerts", 716001), ("rollback", 716002)):
+        jobs = (("alerts", 716001),) if automatic_only else (("alerts", 716001), ("rollback", 716002))
+        for name, lock_id in jobs:
             try:
                 async with async_session_factory.begin() as session:
                     if session.get_bind().dialect.name == "postgresql":
@@ -27,7 +28,7 @@ async def evaluate_periodically(interval_seconds: int) -> None:
                         if not acquired:
                             continue
                     if name == "alerts":
-                        await evaluate_rules(session, await _get_engine(session))
+                        await evaluate_rules(session, await _get_engine(session), automatic_only=automatic_only)
                     else:
                         await AutoRollbackEvaluator(session).evaluate_all_policies()
             except Exception:

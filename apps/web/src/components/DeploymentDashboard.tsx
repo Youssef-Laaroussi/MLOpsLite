@@ -1,3 +1,5 @@
+import { chartAxisStyle, chartDateAxisStyle, chartGridStyle } from "./charts/axisStyle";
+import { uiText, useUiLanguage } from "../i18n";
 import { ChartTooltip as Tooltip } from "./charts/ChartTooltip";
 import { RolloutGuardrails } from "./RolloutGuardrails";
 import { deploymentActivity } from "../utils/deploymentActivity";
@@ -77,8 +79,9 @@ function age(value: string) {
 }
 
 function Panel({ title, children, id, action, help }: { title: string; children: ReactNode; id?: string; action?: ReactNode; help?: string }) {
+  useUiLanguage();
   return <section id={id} className="overview-card deployment-panel">
-    <h2>{title}<Info size={14} aria-hidden="true">{help && <title>{help}</title>}</Info>{action}</h2>{children}
+    <h2>{uiText(title)}<Info size={14} aria-hidden="true">{help && <title>{help}</title>}</Info>{action}</h2>{children}
   </section>;
 }
 
@@ -92,13 +95,15 @@ function chartAxis(values: (number | null)[]) {
 }
 
 function Table({ headings, children }: { headings: ReactNode[]; children: ReactNode }) {
+  useUiLanguage();
   return <div className="deployment-table-scroll"><table className="overview-table deployment-table">
-    <thead><tr>{headings.map((label, index) => <th key={index} scope="col">{label}</th>)}</tr></thead>
+    <thead><tr>{headings.map((label, index) => <th key={index} scope="col">{uiText(label)}</th>)}</tr></thead>
     <tbody>{children}</tbody>
   </table></div>;
 }
 
 function Status({ value }: { value: string }) {
+  useUiLanguage();
   return <span className={`deployment-status deployment-status-${value.toLowerCase().replace(/\s+/g, "-")}`}>
     {value === "Ready" ? <Check size={12} aria-hidden="true" />
       : value === "Degraded" || value === "Warning" ? <AlertTriangle size={11} aria-hidden="true" />
@@ -107,22 +112,25 @@ function Status({ value }: { value: string }) {
 }
 
 function RolloutBar({ rollout }: { rollout: DeploymentRollout }) {
-  if (rollout.mode !== "staging" && rollout.available === false) return <span className="deployment-rollout-unavailable" title={rollout.unavailable_reason ?? undefined}><AlertTriangle size={13} /> Routing unavailable</span>;
-  if (rollout.mode === "staging") return <span className="deployment-rollout-track" title="Staging only: the production rollout endpoint is disabled. Use the direct endpoint for tests."><span className="deployment-rollout-light">Staging only</span></span>;
-  if (rollout.mode === "canary") return <span className="deployment-rollout-track" role="img" aria-label={`Canary ${rollout.canary_percent}%, Stable ${rollout.stable_percent}%`}>
-    {rollout.canary_percent > 0 && <span className="deployment-rollout-light" style={{ flex: `0 0 ${rollout.canary_percent}%` }} title={`Canary v${rollout.canary_version}: ${rollout.canary_percent}%`}>Canary {rollout.canary_percent}%</span>}
-    {rollout.stable_percent > 0 && <span className="deployment-rollout-dark" style={{ flex: `0 0 ${rollout.stable_percent}%` }} title={`Stable v${rollout.stable_version}: ${rollout.stable_percent}%`}>Stable {rollout.stable_percent}%</span>}
+  useUiLanguage();
+  if (rollout.mode !== "staging" && rollout.available === false) return <span className="deployment-rollout-unavailable" title={rollout.unavailable_reason ?? undefined}><AlertTriangle size={13} />{uiText(" Routing unavailable")}</span>;
+  if (rollout.mode === "staging") return <span className="deployment-rollout-track" title={uiText("Staging only: the production rollout endpoint is disabled. Use the direct endpoint for tests.")}><span className="deployment-rollout-light">{uiText("Staging only")}</span></span>;
+  if (rollout.mode === "canary") return <span className="deployment-rollout-track" role="img" aria-label={uiText(`Canary ${rollout.canary_percent}%, Stable ${rollout.stable_percent}%`)}>
+    {rollout.canary_percent > 0 && <span className="deployment-rollout-light" style={{ flex: `0 0 ${rollout.canary_percent}%` }} title={uiText(`Canary v${rollout.canary_version}: ${rollout.canary_percent}%`)}>{uiText("Canary ")}{rollout.canary_percent}%</span>}
+    {rollout.stable_percent > 0 && <span className="deployment-rollout-dark" style={{ flex: `0 0 ${rollout.stable_percent}%` }} title={uiText(`Stable v${rollout.stable_version}: ${rollout.stable_percent}%`)}>{uiText("Stable ")}{rollout.stable_percent}%</span>}
   </span>;
-  return <><span className="deployment-rollout-track" title={`All shared-endpoint requests go to Stable v${rollout.stable_version}.`}><span className="deployment-rollout-dark">Stable</span></span><span className="deployment-rollout-share">100%</span></>;
+  return <><span className="deployment-rollout-track" title={uiText(`All shared-endpoint requests go to Stable v${rollout.stable_version}.`)}><span className="deployment-rollout-dark">{uiText("Stable")}</span></span><span className="deployment-rollout-share">100%</span></>;
 }
 
 function CheckCell({ value }: { value: boolean | undefined }) {
+  useUiLanguage();
   return value === undefined ? <>—</> : value
-    ? <Check className="deployment-check" size={15} aria-label="Passed" />
-    : <CircleX className="deployment-check-failed" size={14} aria-label="Failed" />;
+    ? <Check className="deployment-check" size={15} aria-label={uiText("Passed")} />
+    : <CircleX className="deployment-check-failed" size={14} aria-label={uiText("Failed")} />;
 }
 
 function Trend({ values, bars }: { values: (number | null)[]; bars: boolean }) {
+  useUiLanguage();
   const bucketCount = Math.min(7, values.length);
   const buckets = bars ? Array.from({ length: bucketCount }, (_, index) => {
     const start = Math.floor(index * values.length / bucketCount);
@@ -147,6 +155,7 @@ function Trend({ values, bars }: { values: (number | null)[]; bars: boolean }) {
 }
 
 function WorkflowCube() {
+  useUiLanguage();
   return <span className="iso-cube"><i /><b /><em /></span>;
 }
 
@@ -172,6 +181,7 @@ async function readProbe(deployment: Deployment): Promise<Probe> {
 export function DeploymentDashboard({
   deployments, loading, error, canDeploy, canRollback, canValidate = false, canStop, onReload, onCreate, onStop, onRollback,
 }: Props) {
+  useUiLanguage();
   const queryClient = useQueryClient();
   const [refreshingReadiness, setRefreshingReadiness] = useState(false);
   const [readinessError, setReadinessError] = useState("");
@@ -464,54 +474,54 @@ export function DeploymentDashboard({
 
   return <>
     <header className="overview-hero deployment-hero">
-      <div><h1>Deployments</h1><p>Manage live endpoints, rollout strategy, deployment health, latency, and rollback readiness across your ML workloads.</p></div>
+      <div><h1>{uiText("Deployments")}</h1><p>{uiText("Manage live endpoints, rollout strategy, deployment health, latency, and rollback readiness across your ML workloads.")}</p></div>
       <div className="deployment-workflow" aria-hidden="true">{workflow.map((title, index) => <div key={title}>
         <div className="deployment-workflow-art">
           {title === "Registry" && <WorkflowCube />}
           {title === "Container Build" && <span className="deployment-workflow-stack"><WorkflowCube /><WorkflowCube /><WorkflowCube /><WorkflowCube /></span>}
           {title === "Endpoint" && <span className="deployment-workflow-window"><Code2 size={27} strokeWidth={1.9} /></span>}
           {title === "Monitor" && <span className="deployment-workflow-screen"><TrendingUp size={28} strokeWidth={1.9} /></span>}
-        </div><strong>{title}</strong>
+        </div><strong>{uiText(title)}</strong>
         {index < workflow.length - 1 && <ArrowRight className="deployment-workflow-arrow" size={20} />}
       </div>)}</div>
     </header>
 
-    <div className="deployment-toolbar">
-      <label><Search size={15} /><input aria-label="Search deployments" placeholder="Search deployments…" value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <label><FolderGit2 size={15} /><select aria-label="Project" value={project} onChange={event => setProject(event.target.value)}>
-        <option value="">All Projects</option>{projects.data?.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}<option value="unassigned">Unassigned</option>
+    <div className="deployment-toolbar workspace-toolbar" role="group" aria-label={uiText("Deployment filters")}>
+      <label><Search size={15} /><input aria-label={uiText("Search deployments")} placeholder={uiText("Search deployments…")} value={search} onChange={event => setSearch(event.target.value)} /></label>
+      <label><FolderGit2 size={15} /><select aria-label={uiText("Project")} value={project} onChange={event => setProject(event.target.value)}>
+        <option value="">{uiText("All Projects")}</option>{projects.data?.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}<option value="unassigned">{uiText("Unassigned")}</option>
       </select></label>
-      <label><Layers size={15} /><select aria-label="Environment" value={env} onChange={event => setEnv(event.target.value)}>
-        <option value="">All Environments</option>{environments.map(item => <option key={item} value={item}>{stageLabel(item)}</option>)}<option value="unassigned">Unassigned</option>
+      <label><Layers size={15} /><select aria-label={uiText("Environment")} value={env} onChange={event => setEnv(event.target.value)}>
+        <option value="">{uiText("All Environments")}</option>{environments.map(item => <option key={item} value={item}>{stageLabel(item)}</option>)}<option value="unassigned">{uiText("Unassigned")}</option>
       </select></label>
-      <label><Activity size={15} /><select aria-label="Status" value={status} onChange={event => setStatus(event.target.value)}>
-        <option value="">All Statuses</option>{["Running", "Healthy", "Degraded", "Unhealthy", "Pending", "Failed", "Inactive"].map(item => <option key={item}>{item}</option>)}
+      <label><Activity size={15} /><select aria-label={uiText("Status")} value={status} onChange={event => setStatus(event.target.value)}>
+        <option value="">{uiText("All Statuses")}</option>{["Running", "Healthy", "Degraded", "Unhealthy", "Pending", "Failed", "Inactive"].map(item => <option key={item}>{item}</option>)}
       </select></label>
-      <label><CalendarDays size={15} /><select aria-label="Activity date range" value={days} onChange={event => setDays(Number(event.target.value))}>
-        {[7, 30, 90].map(value => <option key={value} value={value}>Last {value} days</option>)}
+      <label><CalendarDays size={15} /><select aria-label={uiText("Activity date range")} value={days} onChange={event => setDays(Number(event.target.value))}>
+        {[7, 30, 90].map(value => <option key={value} value={value}>{uiText("Last ")}{value}{uiText(" days")}</option>)}
       </select></label>
       <div className="deployment-actions">
         <button className="secondary-action" type="button" disabled={syncing || loading} onClick={() => void syncHealth()}>
-          <RefreshCw size={15} />{syncing ? "Syncing…" : "Sync Health"}
+          <RefreshCw size={15} />{syncing ? uiText("Syncing…") : uiText("Sync Health")}
         </button>
-        {canDeploy && <button className="primary-action" type="button" onClick={onCreate}><Plus size={16} />New Deployment</button>}
+        {canDeploy && <button className="primary-action" type="button" onClick={onCreate}><Plus size={16} />{uiText("New Deployment")}</button>}
       </div>
     </div>
-    {error && <p className="deployment-error" role="alert">{error} <button onClick={() => void onReload()}>Retry</button></p>}
+    {error && <p className="deployment-error" role="alert">{error} <button onClick={() => void onReload()}>{uiText("Retry")}</button></p>}
 
     <div className="overview-kpis deployment-kpis">{stats.map(([title, value, Icon, link], index) => <a className="overview-card kpi" href={`#${link}`} key={title}>
-      <span><Icon size={19} /><strong>{title}</strong></span><b>{loading && !deployments.length ? "—" : value}<ChevronRight size={15} /></b>
+      <span><Icon size={19} /><strong>{uiText(title)}</strong></span><b>{loading && !deployments.length ? "—" : value}<ChevronRight size={15} /></b>
       {!loading && value !== "—" && trends[index] && <Trend values={trends[index]} bars={link === "deployment-readiness"} />}
     </a>)}</div>
 
-    <Panel id="deployment-control" title="Deployment Control Center" action={scope.length > 4 && <button type="button" onClick={() => setExpanded(value => !value)}>
-      {expanded ? "Show Fewer" : "View All Deployments"} <ChevronRight size={14} />
+    <Panel id="deployment-control" title={uiText("Deployment Control Center")} action={scope.length > 4 && <button type="button" onClick={() => setExpanded(value => !value)}>
+      {expanded ? uiText("Show Fewer") : uiText("View All Deployments")} <ChevronRight size={14} />
     </button>}>
       {rows.length ? <Table headings={[
-        <input type="checkbox" aria-label="Select visible deployments" checked={checkedAll} onChange={() => setSelected(current => checkedAll
+        <input type="checkbox" aria-label={uiText("Select visible deployments")} checked={checkedAll} onChange={() => setSelected(current => checkedAll
           ? current.filter(id => !rows.some(deployment => deployment.id === id))
           : [...new Set([...current, ...rows.map(deployment => deployment.id)])])} />,
-        <span className="deployment-identity-head"><span>Deployment</span><span>Description</span></span>, "Version", "Environment", "Endpoint Path", "Replicas", "Traffic", "p95 Latency", "Error Rate", "Status", "Updated", "Action",
+        <span className="deployment-identity-head"><span>{uiText("Deployment")}</span><span>{uiText("Description")}</span></span>, "Version", "Environment", "Endpoint Path", "Replicas", "Traffic", "p95 Latency", "Error Rate", "Status", "Updated", "Action",
       ]}>
         {rows.map(deployment => {
           const samples = byDeployment.get(deployment.id) ?? [];
@@ -530,43 +540,43 @@ export function DeploymentDashboard({
           const description = textConfig(deployment, "description") || model?.description || (regression ? "Regression inference endpoint" : classification ? "Classification inference endpoint" : "Model inference endpoint");
           const live = deployment.status === "RUNNING";
           return <tr key={deployment.id}>
-            <td><input type="checkbox" aria-label={`Select ${deployment.model_name} v${deployment.model_version}`} checked={selected.includes(deployment.id)} onChange={() => setSelected(current =>
+            <td><input type="checkbox" aria-label={uiText(`Select ${deployment.model_name} v${deployment.model_version}`)} checked={selected.includes(deployment.id)} onChange={() => setSelected(current =>
               current.includes(deployment.id) ? current.filter(id => id !== deployment.id) : [...current, deployment.id])} /></td>
             <td><button className="deployment-table-name" onClick={() => { setDetailId(deployment.id); setValidationError(""); }}>
               <Box size={17} /><span><strong><ResourceName name={deployment.model_name} /></strong>
-                {description && <small className="deployment-description" title={description}>{description}</small>}
+                {description && <small className="deployment-description" title={uiText(description)}>{uiText(description)}</small>}
               </span>
             </button></td>
             <td><span className="health-pill">v{deployment.model_version}</span></td>
-            <td>{environmentName ? <Status value={stageLabel(environmentName)} /> : <span className="deployment-unconfigured" title="No environment was configured for this deployment.">Not set</span>}</td>
-            <td><span className="deployment-inline" title={endpoint}><Code2 size={13} />/predict</span></td>
-            <td title="Each deployment runs a single Docker container.">{deployment.status === "RUNNING" && deployment.container_id ? 1 : deployment.status === "STOPPED" ? 0 : "—"}</td>
-            <td title={directRouting || trafficShare === null ? "Direct endpoint; no traffic split configured." : "Configured share of requests through the shared rollout endpoint."}>{!live ? "0%" : directRouting || trafficShare === null ? "Direct" : `${trafficShare}%`}</td>
-            <td>{!live ? "No live traffic" : telemetry?.isError ? "Unavailable" : !telemetry?.isSuccess ? "Loading…" : requests === 0 ? "No live traffic" : latestP95 == null ? "Not measured" : ms(latestP95)}</td><td>{!live ? "—" : telemetry?.isError ? "Unavailable" : !telemetry?.isSuccess ? "Loading…" : requests > 0 ? `${(errors / requests * 100).toFixed(2)}%` : "—"}</td>
+            <td>{environmentName ? <Status value={stageLabel(environmentName)} /> : <span className="deployment-unconfigured" title={uiText("No environment was configured for this deployment.")}>{uiText("Not set")}</span>}</td>
+            <td><span className="deployment-inline" title={uiText(endpoint)}><Code2 size={13} />{uiText("/predict")}</span></td>
+            <td title={uiText("Each deployment runs a single Docker container.")}>{deployment.status === "RUNNING" && deployment.container_id ? 1 : deployment.status === "STOPPED" ? 0 : "—"}</td>
+            <td title={directRouting || trafficShare === null ? "Direct endpoint; no traffic split configured." : "Configured share of requests through the shared rollout endpoint."}>{!live ? "0%" : directRouting || trafficShare === null ? uiText("Direct") : `${trafficShare}%`}</td>
+            <td>{!live ? uiText("No live traffic") : telemetry?.isError ? uiText("Unavailable") : !telemetry?.isSuccess ? uiText("Loading…") : requests === 0 ? uiText("No live traffic") : latestP95 == null ? uiText("Not measured") : ms(latestP95)}</td><td>{!live ? "—" : telemetry?.isError ? uiText("Unavailable") : !telemetry?.isSuccess ? uiText("Loading…") : requests > 0 ? `${(errors / requests * 100).toFixed(2)}%` : "—"}</td>
             <td title={probes[deployment.id]?.checkedAt ? `Health checked: ${new Date(probes[deployment.id].checkedAt).toLocaleString()}` : undefined}><Status value={statusOf(deployment, probes[deployment.id])} /></td><td title={new Date(updated(deployment)).toLocaleString()}>{age(updated(deployment))}</td>
             <td><button className="secondary-action" onClick={() => { setDetailId(deployment.id); setValidationError(""); }}>
-              {live ? <>Open Deployment <ArrowUpRight size={12} /></> : <>View Details <ChevronRight size={13} /></>}
+              {live ? <>{uiText("Open Deployment ")}<ArrowUpRight size={12} /></> : <>{uiText("View Details ")}<ChevronRight size={13} /></>}
             </button></td>
           </tr>;
         })}
-      </Table> : <p className="deployment-empty">{loading ? "Loading deployments…" : "No deployments match this selection."}</p>}
+      </Table> : <p className="deployment-empty">{loading ? uiText("Loading deployments…") : uiText("No deployments match this selection.")}</p>}
     </Panel>
 
     <div className="deployment-reports">
-      <Panel id="deployment-traffic" title="Request Volume & Latency" help="Daily request totals and mean reported p50/p95 latency across the selected deployments. Days without latency measurements remain blank. These are averages of reported percentiles, not percentiles computed over all requests.">
-        <div className="deployment-legend"><span><i />{requestsLabel}</span><span><i />p50 Latency (ms)</span><span><i />p95 Latency (ms)</span></div>
+      <Panel id="deployment-traffic" title={uiText("Request Volume & Latency")} help="Daily request totals and mean reported p50/p95 latency across the selected deployments. Days without latency measurements remain blank. These are averages of reported percentiles, not percentiles computed over all requests.">
+        <div className="deployment-legend"><span><i />{requestsLabel}</span><span><i />{uiText("p50 Latency (ms)")}</span><span><i />{uiText("p95 Latency (ms)")}</span></div>
         {byDay.size ? <div className="deployment-plot"><ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={daily} barCategoryGap="24%" margin={{ top: 12, left: 4, right: 4, bottom: 4 }}>
             <defs><linearGradient id="deployment-request-fill" x1="0" y1="0" x2="0" y2="100%">
               <stop offset="0%" stopColor="#d4f9d8" /><stop offset="100%" stopColor="#53cf6a" />
             </linearGradient></defs>
-            <CartesianGrid stroke="#edf1f3" vertical={false} />
-            <XAxis dataKey="date" ticks={dateTicks} height={26} tickMargin={8} minTickGap={20} interval="preserveStartEnd" axisLine={{ stroke: "#e3e9ed" }} tickLine={false} tick={{ fontSize: 10, fill: "#8795aa" }} />
-            <YAxis yAxisId="requests" width={56} domain={[0, Math.ceil(requestAxis.top)]} ticks={requestTicks} allowDecimals={false} interval={0} axisLine={{ stroke: "#e3e9ed" }} tickLine={false}
-              tickFormatter={value => new Intl.NumberFormat("en", { maximumFractionDigits: displayThousands ? 2 : 0 }).format(displayThousands ? value / 1000 : value)} tick={{ fontSize: 10, fill: "#8795aa" }}
-              label={{ value: requestsLabel, angle: -90, position: "insideLeft", offset: 0, fontSize: 10, fill: "#8795aa" }} />
-            <YAxis yAxisId="latency" width={60} domain={[0, latencyAxis.top]} ticks={latencyAxis.ticks} interval={0} orientation="right" axisLine={{ stroke: "#e3e9ed" }} tickLine={false} tick={{ fontSize: 10, fill: "#8795aa" }}
-              label={{ value: "Latency (ms)", angle: -90, position: "insideRight", offset: 0, fontSize: 10, fill: "#8795aa" }} />
+            <CartesianGrid {...chartGridStyle} />
+            <XAxis dataKey="date" ticks={dateTicks} minTickGap={20} {...chartAxisStyle} {...chartDateAxisStyle} {...{ interval: 0 }} />
+            <YAxis yAxisId="requests" width={56} domain={[0, Math.ceil(requestAxis.top)]} ticks={requestTicks} allowDecimals={false} interval={0}
+              tickFormatter={value => new Intl.NumberFormat("en", { maximumFractionDigits: displayThousands ? 2 : 0 }).format(displayThousands ? value / 1000 : value)}
+              label={{ value: requestsLabel, angle: -90, position: "insideLeft", offset: 0, fontSize: 10, fill: "#8795aa" }} {...chartAxisStyle} />
+            <YAxis yAxisId="latency" width={60} domain={[0, latencyAxis.top]} ticks={latencyAxis.ticks} interval={0} orientation="right"
+              label={{ value: "Latency (ms)", angle: -90, position: "insideRight", offset: 0, fontSize: 10, fill: "#8795aa" }} {...chartAxisStyle} />
             <Tooltip content={<BiTooltip valueFormatter={(value, name) => name === "Requests" ? `${value.toLocaleString()} requests` : `${value.toLocaleString("en", { maximumFractionDigits: 2 })} ms`} />} cursor={{ fill: "#087d3b", fillOpacity: 0.04 }} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
             <Bar yAxisId="requests" dataKey="requests" name="Requests" fill="url(#deployment-request-fill)" maxBarSize={20} isAnimationActive={false} />
             <Line yAxisId="latency" dataKey="p50" name="Mean reported p50" stroke="#076d2a" strokeWidth={2.4} connectNulls={false}
@@ -574,50 +584,50 @@ export function DeploymentDashboard({
             <Line yAxisId="latency" dataKey="p95" name="Mean reported p95" stroke="#2fbd3f" strokeWidth={2.4} connectNulls={false}
               dot={{ r: 3, fill: "#fff", stroke: "#2fbd3f", strokeWidth: 2 }} activeDot={{ r: 4.5 }} isAnimationActive={false} />
           </ComposedChart>
-        </ResponsiveContainer></div> : <p className="deployment-empty">{metrics.some(query => query.isPending) ? "Loading telemetry…" :
-          metrics.some(query => query.isError) ? "Telemetry unavailable." : "No recorded telemetry in this period."}</p>}
+        </ResponsiveContainer></div> : <p className="deployment-empty">{metrics.some(query => query.isPending) ? uiText("Loading telemetry…") :
+          metrics.some(query => query.isError) ? uiText("Telemetry unavailable.") : uiText("No recorded telemetry in this period.")}</p>}
       </Panel>
 
-      <Panel id="deployment-health" title="Endpoint Health">
+      <Panel id="deployment-health" title={uiText("Endpoint Health")}>
         <div className="deployment-health-chart">
           <div className="deployment-donut" style={{ background: healthSlices.length ? `conic-gradient(${healthSlices.join(", ")})` : "#e7ebef" }}>
-            <div><strong>{running.length}</strong><small>Endpoints</small></div>
+            <div><strong>{running.length}</strong><small>{uiText("Endpoints")}</small></div>
           </div>
-          <dl>{health.filter(item => item.label !== "Unknown" || item.count > 0).map(item => <div key={item.label}><dt><i style={{ background: item.color }} />{item.label} ({item.count})</dt><dd>{running.length ? `${(item.count / running.length * 100).toFixed(1)}%` : "—"}</dd></div>)}</dl>
+          <dl>{health.filter(item => item.label !== "Unknown" || item.count > 0).map(item => <div key={item.label}><dt><i style={{ background: item.color }} />{uiText(item.label)} ({item.count})</dt><dd>{running.length ? `${(item.count / running.length * 100).toFixed(1)}%` : "—"}</dd></div>)}</dl>
         </div>
       </Panel>
 
-      <Panel id="deployment-rollouts" title="Rollout Status" help="Live allocation for the shared rollout prediction endpoint. Stable serves all traffic, Staging disables production routing, and Canary splits requests between compatible model versions." action={canDeploy && trafficRollouts.length > 0 && <button type="button" onClick={() => editRollout()}>Configure <ChevronRight size={13} /></button>}>
+      <Panel id="deployment-rollouts" title={uiText("Rollout Status")} help="Live allocation for the shared rollout prediction endpoint. Stable serves all traffic, Staging disables production routing, and Canary splits requests between compatible model versions." action={canDeploy && trafficRollouts.length > 0 && <button type="button" onClick={() => editRollout()}>{uiText("Configure ")}<ChevronRight size={13} /></button>}>
         {trafficRollouts.length ? <ul className="deployment-rollouts">{trafficRollouts.slice(0, 4).map(route => (
-          <li key={route.id} className="deployment-rollout-row"><div className="deployment-rollout-allocation"><strong title={`${route.model_name} · Stable v${route.stable_version}`}><button className="deployment-table-name" aria-label={`View rollout for ${resourceLabel(route.model_name)}`} onClick={() => editRollout(route)}><ResourceName name={route.model_name} /></button></strong><RolloutBar rollout={route} /></div>
-            {(route.state === "aborted" || route.state === "blocked" || route.state === "degraded") && <p className="deployment-rollout-state" role="status">{route.state === "aborted" ? "Canary aborted · Stable 100%" : route.state === "blocked" ? "Rollback blocked" : "Readiness degraded"}{route.reason ? ` — ${route.reason}` : ""}</p>}
-            {route.mode === "canary" && <p className="deployment-rollout-analysis">Analysis: {route.analysis_state ?? "pending"} · {route.checked_at ? `Checked ${age(route.checked_at)}` : "Awaiting first check"} · Errors ≤ {((route.analysis?.error_rate_threshold ?? 0.05) * 100).toFixed(1)}% · Sampled p95 ≤ {route.analysis?.latency_p95_ms ?? 500} ms</p>}
+          <li key={route.id} className="deployment-rollout-row"><div className="deployment-rollout-allocation"><strong title={uiText(`${route.model_name} · Stable v${route.stable_version}`)}><button className="deployment-table-name" aria-label={uiText(`View rollout for ${resourceLabel(route.model_name)}`)} onClick={() => editRollout(route)}><ResourceName name={route.model_name} /></button></strong><RolloutBar rollout={route} /></div>
+            {(route.state === "aborted" || route.state === "blocked" || route.state === "degraded") && <p className="deployment-rollout-state" role="status">{route.state === "aborted" ? uiText("Canary aborted · Stable 100%") : route.state === "blocked" ? uiText("Rollback blocked") : uiText("Readiness degraded")}{route.reason ? ` — ${route.reason}` : ""}</p>}
+            {route.mode === "canary" && <p className="deployment-rollout-analysis">{uiText("Analysis: ")}{route.analysis_state ?? uiText("pending")} · {route.checked_at ? `Checked ${age(route.checked_at)}` : uiText("Awaiting first check")}{uiText(" · Errors ≤ ")}{((route.analysis?.error_rate_threshold ?? 0.05) * 100).toFixed(1)}{uiText("% · Sampled p95 ≤ ")}{route.analysis?.latency_p95_ms ?? 500}{uiText(" ms")}</p>}
           </li>
-        ))}</ul> : <p className="deployment-empty">{rollouts.isPending ? "Loading rollouts…" : rollouts.isError ? "Rollout configuration unavailable." : "No active rollouts."}</p>}
+        ))}</ul> : <p className="deployment-empty">{rollouts.isPending ? uiText("Loading rollouts…") : rollouts.isError ? uiText("Rollout configuration unavailable.") : uiText("No active rollouts.")}</p>}
       </Panel>
 
-      <Panel id="deployment-services" title="Service Response Time">
-        {serviceRows.length ? <dl className="deployment-services">{serviceRows.map(service => <div key={service.name} title={service.measurement} className={service.highlight ? "deployment-service-highlight" : undefined}>
+      <Panel id="deployment-services" title={uiText("Service Response Time")}>
+        {serviceRows.length ? <dl className="deployment-services">{serviceRows.map(service => <div key={service.name} title={uiText(service.measurement)} className={service.highlight ? "deployment-service-highlight" : undefined}>
           <dt><ResourceName name={service.name} /></dt><span className="deployment-service-bar" aria-hidden="true">
             {service.status === "online" && service.duration !== null && <i style={{ width: `${service.duration / maxServiceTime * 100}%` }} />}
-          </span><dd>{service.status === "online" ? ms(service.duration) : "Offline"}</dd>
-        </div>)}</dl> : <p className="deployment-empty">{services.isPending ? "Checking services…" : "Service timings unavailable."}</p>}
+          </span><dd>{service.status === "online" ? ms(service.duration) : uiText("Offline")}</dd>
+        </div>)}</dl> : <p className="deployment-empty">{services.isPending ? uiText("Checking services…") : uiText("Service timings unavailable.")}</p>}
       </Panel>
 
-      <Panel id="deployment-activity" title="Recent Deployment Activity" help="Latest recorded deployment actions from your personal journal and workspace rollback records. Manual health sync is saved in the journal. Filters and the selected period apply." action={<Link to="../settings?tab=activity">View Activity <ChevronRight size={14} /></Link>}>
+      <Panel id="deployment-activity" title={uiText("Recent Deployment Activity")} help="Latest recorded deployment actions from your personal journal and workspace rollback records. Manual health sync is saved in the journal. Filters and the selected period apply." action={<Link to="../settings?tab=activity">{uiText("View Activity ")}<ChevronRight size={14} /></Link>}>
         {healthSyncError && <p className="deployment-error" role="alert">{healthSyncError}</p>}
-        {(activityLogs.isError || rollbacks.isError) && <p className="deployment-empty" role="alert">Some activity could not be loaded. <button type="button" onClick={() => { void activityLogs.refetch(); void rollbacks.refetch(); }}>Retry</button></p>}
+        {(activityLogs.isError || rollbacks.isError) && <p className="deployment-empty" role="alert">{uiText("Some activity could not be loaded. ")}<button type="button" onClick={() => { void activityLogs.refetch(); void rollbacks.refetch(); }}>{uiText("Retry")}</button></p>}
         {activity.length ? <ul className="deployment-activity">{activity.map(event => {
           const Icon = event.status === "complete" ? Check : event.status === "error" ? CircleX : Circle;
           return <li key={event.id}>
             <span className={`deployment-event-marker deployment-event-${event.status}`}><Icon size={event.status === "complete" ? 12 : 17} aria-hidden="true" /></span>
             <span><strong>{event.title}</strong> — <ResourceName name={event.description} /></span><time dateTime={event.date} title={new Date(event.date).toLocaleString()}>{age(event.date)}</time>
           </li>;
-        })}</ul> : <p className="deployment-empty">{activityLogs.isPending || rollbacks.isPending ? "Loading activity…" : activityLogs.isError || rollbacks.isError ? "Activity unavailable." : "No activity recorded in this period."}</p>}
+        })}</ul> : <p className="deployment-empty">{activityLogs.isPending || rollbacks.isPending ? uiText("Loading activity…") : activityLogs.isError || rollbacks.isError ? uiText("Activity unavailable.") : uiText("No activity recorded in this period.")}</p>}
       </Panel>
     </div>
 
-    <Panel id="deployment-readiness" title="Rollback & Readiness" help="Checks apply to the current deployment. Ready also requires an eligible earlier rollback target. Warning can appear with four passed checks when no safe target exists." action={<><button type="button" disabled={refreshingReadiness || readinessQueries.some(query => query.isFetching)} onClick={() => void refreshReadiness()}>{refreshingReadiness || readinessQueries.some(query => query.isFetching) ? "Checking…" : "Refresh Checks"}</button>{canRollback && running.length > 0 && <button type="button" disabled={!readiness.get((selectedRunning[0] ?? running[0]).id)?.fresh || !readiness.get((selectedRunning[0] ?? running[0]).id)?.report?.rollback.version} onClick={() => { const deployment = selectedRunning[0] ?? running[0]; onRollback(deployment, readiness.get(deployment.id)?.report?.rollback.version ?? undefined); }}>Rollback <ChevronRight size={14} /></button>}</>}>
+    <Panel id="deployment-readiness" title={uiText("Rollback & Readiness")} help="Checks apply to the current deployment. Ready also requires an eligible earlier rollback target. Warning can appear with four passed checks when no safe target exists." action={<><button type="button" disabled={refreshingReadiness || readinessQueries.some(query => query.isFetching)} onClick={() => void refreshReadiness()}>{refreshingReadiness || readinessQueries.some(query => query.isFetching) ? uiText("Checking…") : uiText("Refresh Checks")}</button>{canRollback && running.length > 0 && <button type="button" disabled={!readiness.get((selectedRunning[0] ?? running[0]).id)?.fresh || !readiness.get((selectedRunning[0] ?? running[0]).id)?.report?.rollback.version} onClick={() => { const deployment = selectedRunning[0] ?? running[0]; onRollback(deployment, readiness.get(deployment.id)?.report?.rollback.version ?? undefined); }}>{uiText("Rollback ")}<ChevronRight size={14} /></button>}</>}>
       {readinessError && <p role="alert" className="deployment-error">{readinessError}</p>}
       <div className="deployment-readiness">
         {rows.length ? <Table headings={["Deployment", "Readiness", "Health Check", "Schema", "Signature", "Artifact"]}>
@@ -631,50 +641,50 @@ export function DeploymentDashboard({
               </td>)}
             </tr>;
           })}
-        </Table> : <p className="deployment-empty">No deployment checks available.</p>}
+        </Table> : <p className="deployment-empty">{uiText("No deployment checks available.")}</p>}
         <div className="deployment-readiness-summary">
-          <div className="deployment-checks">{checkCounts.map(({ title, count, Icon, available, tone }) => <div key={title} data-tone={tone} title="Passed checks / running deployments in the current filters">
-            <Icon size={21} /><span>{title}<strong>{available ? `${count} / ${running.length}` : "—"}</strong></span>
+          <div className="deployment-checks">{checkCounts.map(({ title, count, Icon, available, tone }) => <div key={title} data-tone={tone} title={uiText("Passed checks / running deployments in the current filters")}>
+            <Icon size={21} /><span>{uiText(title)}<strong>{available ? `${count} / ${running.length}` : "—"}</strong></span>
           </div>)}</div>
           <div className="deployment-readiness-notes" data-tone={readinessNotices.some(item => item.tone === "warning") ? "warning" : readinessNotices.some(item => item.tone === "pending") || !readinessNotices.length ? "pending" : "success"}><Info size={15} aria-hidden="true" />
-            {readinessNotices.length ? <ul>{readinessNotices.map(({ deployment, text, tone }, index) => <li key={`${deployment.id}:${index}`} data-tone={tone} aria-label={`${tone === "warning" ? "Warning" : tone === "pending" ? "Pending" : "Success"}: ${resourceLabel(deployment.model_name)}. ${text}`}><strong><ResourceName name={deployment.model_name} /></strong> · {text}</li>)}</ul>
-              : <p>{running.length ? "Checks run automatically for running deployments. Use Refresh Checks to retry." : "Readiness checks are available for running endpoints."}</p>}
+            {readinessNotices.length ? <ul>{readinessNotices.map(({ deployment, text, tone }, index) => <li key={`${deployment.id}:${index}`} data-tone={tone} aria-label={uiText(`${tone === "warning" ? "Warning" : tone === "pending" ? "Pending" : "Success"}: ${resourceLabel(deployment.model_name)}. ${text}`)}><strong><ResourceName name={deployment.model_name} /></strong> · {text}</li>)}</ul>
+              : <p>{running.length ? uiText("Checks run automatically for running deployments. Use Refresh Checks to retry.") : uiText("Readiness checks are available for running endpoints.")}</p>}
           </div>
         </div>
       </div>
     </Panel>
 
-    {rolloutOpen && selectedRollout && <div className="deployment-dialog-backdrop"><section className="overview-card deployment-rollout-dialog" role="dialog" aria-modal="true" aria-label="Configure traffic rollout" onKeyDown={event => { if (event.key === "Escape" && !rolloutSaving) setRolloutOpen(false); }}>
-      <header><h2>Configure rollout</h2><button type="button" aria-label="Close" disabled={rolloutSaving} onClick={() => setRolloutOpen(false)}><X size={19} /></button></header>
+    {rolloutOpen && selectedRollout && <div className="deployment-dialog-backdrop"><section className="overview-card deployment-rollout-dialog" role="dialog" aria-modal="true" aria-label={uiText("Configure traffic rollout")} onKeyDown={event => { if (event.key === "Escape" && !rolloutSaving) setRolloutOpen(false); }}>
+      <header><h2>{uiText("Configure rollout")}</h2><button type="button" aria-label={uiText("Close")} disabled={rolloutSaving} onClick={() => setRolloutOpen(false)}><X size={19} /></button></header>
       <form onSubmit={event => { event.preventDefault(); void saveRollout(); }}>
-        <label>Stable deployment<select autoFocus disabled={rolloutSaving} value={rolloutStableId} onChange={event => editRollout((rollouts.data ?? []).find(route => route.id === event.target.value))}>{trafficRollouts.map(route => <option key={route.id} value={route.id}>{resourceLabel(route.model_name)} · v{route.stable_version}</option>)}</select></label>
-        <label>Rollout strategy<select disabled={rolloutSaving || !canDeploy} value={rolloutMode} onChange={event => setRolloutMode(event.target.value as DeploymentRollout["mode"])}><option value="stable">Stable — 100% to the stable version</option><option value="staging">Staging only — no production traffic</option><option value="canary">Canary — split production traffic</option></select></label>
-        {rolloutMode === "canary" && <><label>Canary deployment<select disabled={rolloutSaving || !canDeploy} required value={rolloutCanaryId} onChange={event => setRolloutCanaryId(event.target.value)}><option value="">Choose another running version</option>{canaryCandidates.map(candidate => <option key={candidate.id} value={candidate.id}>v{candidate.model_version} · port {candidate.port}</option>)}</select></label>
-          {!canaryCandidates.length && <p className="deployment-rollout-note">Deploy another version of this same model to enable Canary routing. <Link to={`../models?${new URLSearchParams({ search: selectedRollout.model_name })}`}>Open Model Registry →</Link></p>}
-          <fieldset disabled={rolloutSaving || !canDeploy} className="deployment-guardrails"><legend>Automatic rollback guardrails</legend>
-            <label>Maximum error rate (%)<input type="number" min={0} max={100} step="any" value={Number((rolloutAnalysis.error_rate_threshold * 100).toFixed(4))} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, error_rate_threshold: Number(e.target.value) / 100 })} required /></label>
-            <label>Analysis window (seconds)<input type="number" min={30} max={3600} value={rolloutAnalysis.window_seconds} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, window_seconds: Number(e.target.value) })} required /></label>
-            <label>Minimum requests per window<input type="number" min={1} max={100000} value={rolloutAnalysis.min_requests} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, min_requests: Number(e.target.value) })} required /></label>
-            <label>Consecutive failed windows<input type="number" min={1} max={20} value={rolloutAnalysis.failure_limit} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, failure_limit: Number(e.target.value) })} required /></label>
-            <label>Maximum sampled p95 (ms)<input type="number" min={0.001} step="any" value={rolloutAnalysis.latency_p95_ms} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, latency_p95_ms: Number(e.target.value) })} required /></label>
-            <label>Consecutive failed readiness checks<input type="number" min={1} max={10} value={rolloutAnalysis.health_failure_limit} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, health_failure_limit: Number(e.target.value) })} required /></label>
+        <label>{uiText("Stable deployment")}<select autoFocus disabled={rolloutSaving} value={rolloutStableId} onChange={event => editRollout((rollouts.data ?? []).find(route => route.id === event.target.value))}>{trafficRollouts.map(route => <option key={route.id} value={route.id}>{resourceLabel(route.model_name)} · v{route.stable_version}</option>)}</select></label>
+        <label>{uiText("Rollout strategy")}<select disabled={rolloutSaving || !canDeploy} value={rolloutMode} onChange={event => setRolloutMode(event.target.value as DeploymentRollout["mode"])}><option value="stable">{uiText("Stable — 100% to the stable version")}</option><option value="staging">{uiText("Staging only — no production traffic")}</option><option value="canary">{uiText("Canary — split production traffic")}</option></select></label>
+        {rolloutMode === "canary" && <><label>{uiText("Canary deployment")}<select disabled={rolloutSaving || !canDeploy} required value={rolloutCanaryId} onChange={event => setRolloutCanaryId(event.target.value)}><option value="">{uiText("Choose another running version")}</option>{canaryCandidates.map(candidate => <option key={candidate.id} value={candidate.id}>v{candidate.model_version}{uiText(" · port ")}{candidate.port}</option>)}</select></label>
+          {!canaryCandidates.length && <p className="deployment-rollout-note">{uiText("Deploy another version of this same model to enable Canary routing. ")}<Link to={`../models?${new URLSearchParams({ search: selectedRollout.model_name })}`}>{uiText("Open Model Registry →")}</Link></p>}
+          <fieldset disabled={rolloutSaving || !canDeploy} className="deployment-guardrails"><legend>{uiText("Automatic rollback guardrails")}</legend>
+            <label>{uiText("Maximum error rate (%)")}<input type="number" min={0} max={100} step="any" value={Number((rolloutAnalysis.error_rate_threshold * 100).toFixed(4))} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, error_rate_threshold: Number(e.target.value) / 100 })} required /></label>
+            <label>{uiText("Analysis window (seconds)")}<input type="number" min={30} max={3600} value={rolloutAnalysis.window_seconds} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, window_seconds: Number(e.target.value) })} required /></label>
+            <label>{uiText("Minimum requests per window")}<input type="number" min={1} max={100000} value={rolloutAnalysis.min_requests} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, min_requests: Number(e.target.value) })} required /></label>
+            <label>{uiText("Consecutive failed windows")}<input type="number" min={1} max={20} value={rolloutAnalysis.failure_limit} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, failure_limit: Number(e.target.value) })} required /></label>
+            <label>{uiText("Maximum sampled p95 (ms)")}<input type="number" min={0.001} step="any" value={rolloutAnalysis.latency_p95_ms} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, latency_p95_ms: Number(e.target.value) })} required /></label>
+            <label>{uiText("Consecutive failed readiness checks")}<input type="number" min={1} max={10} value={rolloutAnalysis.health_failure_limit} onChange={e => setRolloutAnalysis({ ...rolloutAnalysis, health_failure_limit: Number(e.target.value) })} required /></label>
           </fieldset>
-          <p className="deployment-rollout-note">Background checks run approximately every 15 seconds. Metric windows do not overlap. Insufficient data stays inconclusive. Stable must remain ready for rollback. No automatic promotion.</p>
-          <label>Canary allocation: {rolloutPercent}%<input disabled={rolloutSaving || !canDeploy} type="range" min={1} max={100} step={1} value={rolloutPercent} onChange={event => setRolloutPercent(Number(event.target.value))} /></label>
+          <p className="deployment-rollout-note">{uiText("Background checks run approximately every 15 seconds. Metric windows do not overlap. Insufficient data stays inconclusive. Stable must remain ready for rollback. No automatic promotion.")}</p>
+          <label>{uiText("Canary allocation: ")}{rolloutPercent}%<input disabled={rolloutSaving || !canDeploy} type="range" min={1} max={100} step={1} value={rolloutPercent} onChange={event => setRolloutPercent(Number(event.target.value))} /></label>
         </>}
         <div className="deployment-rollout-preview"><RolloutBar rollout={{ ...selectedRollout, mode: rolloutMode, canary_version: canaryCandidates.find(item => item.id === rolloutCanaryId)?.model_version ?? selectedRollout.canary_version, canary_percent: rolloutMode === "canary" ? rolloutPercent : 0, stable_percent: rolloutMode === "canary" ? 100 - rolloutPercent : rolloutMode === "staging" ? 0 : 100, available: true, state: "running" }} /></div>
         {selectedRollout.analysis && <RolloutGuardrails rollout={selectedRollout} />}
-        <p className="deployment-rollout-note">Error and latency protection are both enabled for Canary. Defaults (5% and 500 ms) are project settings; adjust them to your service requirements.</p>
-        <label>Shared prediction endpoint<div className="deployment-detail-endpoint"><code>{selectedRollout.endpoint_path}</code><CopyButton text={selectedRollout.endpoint_path} label="Copy shared endpoint" /></div></label>
-        <p className="deployment-rollout-note">Send requests to this shared endpoint to apply the split. Direct deployment endpoints remain available for tests. Canary percentages apply per request; small batches can vary.</p>
-        {rolloutMode === "staging" && <p className="deployment-rollout-note">Staging only rejects production requests on the shared endpoint. Use the direct deployment endpoint for tests.</p>}
+        <p className="deployment-rollout-note">{uiText("Error and latency protection are both enabled for Canary. Defaults (5% and 500 ms) are project settings; adjust them to your service requirements.")}</p>
+        <label>{uiText("Shared prediction endpoint")}<div className="deployment-detail-endpoint"><code>{selectedRollout.endpoint_path}</code><CopyButton text={selectedRollout.endpoint_path} label={uiText("Copy shared endpoint")} /></div></label>
+        <p className="deployment-rollout-note">{uiText("Send requests to this shared endpoint to apply the split. Direct deployment endpoints remain available for tests. Canary percentages apply per request; small batches can vary.")}</p>
+        {rolloutMode === "staging" && <p className="deployment-rollout-note">{uiText("Staging only rejects production requests on the shared endpoint. Use the direct deployment endpoint for tests.")}</p>}
         {rolloutError && <p className="deployment-error" role="alert">{rolloutError}</p>}
-        <footer><button className="secondary-action" type="button" disabled={rolloutSaving} onClick={() => setRolloutOpen(false)}>Cancel</button>{canDeploy && <button className="primary-action" disabled={rolloutSaving || (rolloutMode === "canary" && !canaryCandidates.some(item => item.id === rolloutCanaryId))}>{rolloutSaving ? "Checking and saving…" : "Apply Rollout"}</button>}</footer>
+        <footer><button className="secondary-action" type="button" disabled={rolloutSaving} onClick={() => setRolloutOpen(false)}>{uiText("Cancel")}</button>{canDeploy && <button className="primary-action" disabled={rolloutSaving || (rolloutMode === "canary" && !canaryCandidates.some(item => item.id === rolloutCanaryId))}>{rolloutSaving ? uiText("Checking and saving…") : uiText("Apply Rollout")}</button>}</footer>
       </form>
     </section></div>}
 
     {detail && <div className="deployment-dialog-backdrop">
-      <section className="overview-card deployment-dialog" role="dialog" aria-modal="true" aria-label="Deployment details"
+      <section className="overview-card deployment-dialog" role="dialog" aria-modal="true" aria-label={uiText("Deployment details")}
         onKeyDown={event => {
           if (event.key === "Escape" && !checking) setDetailId(undefined);
           if (event.key === "Tab") {
@@ -686,31 +696,31 @@ export function DeploymentDashboard({
             if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
           }
         }}>
-        <header className="deployment-detail-header"><div className="deployment-detail-heading"><span className="deployment-detail-icon"><Rocket size={23} /></span><div><span className="deployment-detail-eyebrow">Deployment details</span><h2><ResourceName name={detail.model_name} /> <span className="health-pill">v{detail.model_version}</span></h2></div></div><button type="button" aria-label="Close" onClick={() => setDetailId(undefined)} disabled={checking} autoFocus><X size={20} /></button></header>
+        <header className="deployment-detail-header"><div className="deployment-detail-heading"><span className="deployment-detail-icon"><Rocket size={23} /></span><div><span className="deployment-detail-eyebrow">{uiText("Deployment details")}</span><h2><ResourceName name={detail.model_name} /> <span className="health-pill">v{detail.model_version}</span></h2></div></div><button type="button" aria-label={uiText("Close")} onClick={() => setDetailId(undefined)} disabled={checking} autoFocus><X size={20} /></button></header>
         <div className="deployment-detail-body">
-          <div className="deployment-detail-summary"><div><span>Status</span><Status value={statusOf(detail, probes[detail.id])} /></div><div><span>Created</span><strong><time dateTime={detail.created_at} title={new Date(detail.created_at).toLocaleString()}>{new Date(detail.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</time></strong></div><div><span>Port</span><strong>{detail.port || "Not assigned"}</strong></div></div>
+          <div className="deployment-detail-summary"><div><span>{uiText("Status")}</span><Status value={statusOf(detail, probes[detail.id])} /></div><div><span>{uiText("Created")}</span><strong><time dateTime={detail.created_at} title={new Date(detail.created_at).toLocaleString()}>{new Date(detail.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</time></strong></div><div><span>{uiText("Port")}</span><strong>{detail.port || uiText("Not assigned")}</strong></div></div>
           <div className="deployment-detail-grid">
-            <section className="deployment-detail-card"><h3><Code2 size={17} />Prediction endpoint</h3><p>Send a POST request with a JSON body and authentication. This URL is an API endpoint, not a web page.</p><div className="deployment-detail-endpoint"><span>POST</span><code>{deploymentPredictionUrl(detail.id)}</code><CopyButton text={deploymentPredictionUrl(detail.id)} label="Copy prediction endpoint" /></div><div className="deployment-detail-auth"><ShieldCheck size={15} /><div><strong>Authentication required</strong><span>Bearer token or <code>X-API-Key</code> header</span></div></div></section>
-            <section className="deployment-detail-card"><h3><Monitor size={17} />Infrastructure</h3><dl className="deployment-detail-metadata"><div><dt>Container ID</dt><dd><code>{detail.container_id || "Not assigned"}</code></dd></div><div><dt>Deployment ID</dt><dd><code>{detail.id}</code></dd></div><div><dt>Model version</dt><dd>v{detail.model_version}</dd></div></dl></section>
-            <section className="deployment-detail-card deployment-detail-health"><div className="deployment-detail-card-heading"><h3><ShieldCheck size={17} />Health &amp; model checks</h3><span>{probes[detail.id]?.checkedAt ? `Endpoint checked: ${new Date(probes[detail.id].checkedAt).toLocaleTimeString()}` : "Endpoint not checked yet"}</span></div><div className="deployment-detail-check-grid">
-              <div><span className="deployment-detail-check-icon"><Timer size={18} /></span><span>Health probe round-trip</span><strong>{probes[detail.id]?.latency == null ? "Not checked" : ms(probes[detail.id].latency)}</strong><small>Time taken to contact the endpoint.</small></div>
-              <div><span className="deployment-detail-check-icon"><Box size={18} /></span><span>Model artifact</span><strong data-state={artifacts[deploymentVersion(detail)] ? artifacts[deploymentVersion(detail)].artifact_available ? "passed" : "failed" : "pending"}>{artifacts[deploymentVersion(detail)] ? artifacts[deploymentVersion(detail)].artifact_available ? "Available" : "Unavailable" : "Not checked"}</strong><small>Model files and runtime loading.</small></div>
-              <div><span className="deployment-detail-check-icon"><ShieldCheck size={18} /></span><span>Input / output signature</span><strong data-state={artifacts[deploymentVersion(detail)] ? (artifacts[deploymentVersion(detail)].checks?.signature_valid ?? Boolean(artifacts[deploymentVersion(detail)].signature)) ? "passed" : "failed" : "pending"}>{artifacts[deploymentVersion(detail)] ? (artifacts[deploymentVersion(detail)].checks?.signature_valid ?? Boolean(artifacts[deploymentVersion(detail)].signature)) ? "Verified" : "Needs attention" : "Not checked"}</strong><small>Trial prediction and output format.</small></div>
+            <section className="deployment-detail-card"><h3><Code2 size={17} />{uiText("Prediction endpoint")}</h3><p>{uiText("Send a POST request with a JSON body and authentication. This URL is an API endpoint, not a web page.")}</p><div className="deployment-detail-endpoint"><span>{uiText("POST")}</span><code>{deploymentPredictionUrl(detail.id)}</code><CopyButton text={deploymentPredictionUrl(detail.id)} label={uiText("Copy prediction endpoint")} /></div><div className="deployment-detail-auth"><ShieldCheck size={15} /><div><strong>{uiText("Authentication required")}</strong><span>{uiText("Bearer token or ")}<code>{uiText("X-API-Key")}</code>{uiText(" header")}</span></div></div></section>
+            <section className="deployment-detail-card"><h3><Monitor size={17} />{uiText("Infrastructure")}</h3><dl className="deployment-detail-metadata"><div><dt>{uiText("Container ID")}</dt><dd><code>{detail.container_id || uiText("Not assigned")}</code></dd></div><div><dt>{uiText("Deployment ID")}</dt><dd><code>{detail.id}</code></dd></div><div><dt>{uiText("Model version")}</dt><dd>v{detail.model_version}</dd></div></dl></section>
+            <section className="deployment-detail-card deployment-detail-health"><div className="deployment-detail-card-heading"><h3><ShieldCheck size={17} />{uiText("Health & model checks")}</h3><span>{probes[detail.id]?.checkedAt ? `Endpoint checked: ${new Date(probes[detail.id].checkedAt).toLocaleTimeString()}` : uiText("Endpoint not checked yet")}</span></div><div className="deployment-detail-check-grid">
+              <div><span className="deployment-detail-check-icon"><Timer size={18} /></span><span>{uiText("Health probe round-trip")}</span><strong>{probes[detail.id]?.latency == null ? uiText("Not checked") : ms(probes[detail.id].latency)}</strong><small>{uiText("Time taken to contact the endpoint.")}</small></div>
+              <div><span className="deployment-detail-check-icon"><Box size={18} /></span><span>{uiText("Model artifact")}</span><strong data-state={artifacts[deploymentVersion(detail)] ? artifacts[deploymentVersion(detail)].artifact_available ? "passed" : "failed" : "pending"}>{artifacts[deploymentVersion(detail)] ? artifacts[deploymentVersion(detail)].artifact_available ? uiText("Available") : uiText("Unavailable") : uiText("Not checked")}</strong><small>{uiText("Model files and runtime loading.")}</small></div>
+              <div><span className="deployment-detail-check-icon"><ShieldCheck size={18} /></span><span>{uiText("Input / output signature")}</span><strong data-state={artifacts[deploymentVersion(detail)] ? (artifacts[deploymentVersion(detail)].checks?.signature_valid ?? Boolean(artifacts[deploymentVersion(detail)].signature)) ? "passed" : "failed" : "pending"}>{artifacts[deploymentVersion(detail)] ? (artifacts[deploymentVersion(detail)].checks?.signature_valid ?? Boolean(artifacts[deploymentVersion(detail)].signature)) ? uiText("Verified") : uiText("Needs attention") : uiText("Not checked")}</strong><small>{uiText("Trial prediction and output format.")}</small></div>
             </div></section>
           </div>
           {predictionId === detail.id && <PredictionTester key={detail.id} deployment={detail} />}
           {(detail.error_message || validationError) && <p className="deployment-error deployment-detail-error" role="alert"><AlertTriangle size={16} />{validationError || detail.error_message}</p>}
         </div>
         <footer className="deployment-detail-footer"><div className="deployment-actions">
-          {detail.status === "RUNNING" && <button type="button" className="primary-action" aria-expanded={predictionId === detail.id} onClick={() => setPredictionId(current => current === detail.id ? undefined : detail.id)}><Code2 size={14} />Test prediction</button>}
+          {detail.status === "RUNNING" && <button type="button" className="primary-action" aria-expanded={predictionId === detail.id} onClick={() => setPredictionId(current => current === detail.id ? undefined : detail.id)}><Code2 size={14} />{uiText("Test prediction")}</button>}
           {detail.status === "RUNNING" && <button type="button" className="secondary-action" disabled={syncing || checking} onClick={async () => {
             setChecking(true);
             try { await probe(detail); } finally { setChecking(false); }
-          }}><Activity size={14} />Check health</button>}
-          {canValidate && <button type="button" className="secondary-action" disabled={checking} onClick={() => void checkArtifact(detail)}><ShieldCheck size={14} />{checking ? "Checking…" : "Check Artifact"}</button>}
+          }}><Activity size={14} />{uiText("Check health")}</button>}
+          {canValidate && <button type="button" className="secondary-action" disabled={checking} onClick={() => void checkArtifact(detail)}><ShieldCheck size={14} />{checking ? uiText("Checking…") : uiText("Check Artifact")}</button>}
         </div><div className="deployment-actions deployment-detail-management">
-          {canRollback && detail.status === "RUNNING" && <button type="button" className="secondary-action" disabled={checking || !readiness.get(detail.id)?.fresh || !readiness.get(detail.id)?.report?.rollback.version} onClick={() => { setDetailId(undefined); onRollback(detail, readiness.get(detail.id)?.report?.rollback.version ?? undefined); }}><RotateCcw size={14} />Rollback</button>}
-          {canStop && detail.status === "RUNNING" && <button type="button" className="secondary-action deployment-detail-stop" disabled={loading || checking} onClick={() => void onStop(detail.id)}><StopCircle size={14} />Stop</button>}
+          {canRollback && detail.status === "RUNNING" && <button type="button" className="secondary-action" disabled={checking || !readiness.get(detail.id)?.fresh || !readiness.get(detail.id)?.report?.rollback.version} onClick={() => { setDetailId(undefined); onRollback(detail, readiness.get(detail.id)?.report?.rollback.version ?? undefined); }}><RotateCcw size={14} />{uiText("Rollback")}</button>}
+          {canStop && detail.status === "RUNNING" && <button type="button" className="secondary-action deployment-detail-stop" disabled={loading || checking} onClick={() => void onStop(detail.id)}><StopCircle size={14} />{uiText("Stop")}</button>}
         </div></footer>
       </section>
     </div>}

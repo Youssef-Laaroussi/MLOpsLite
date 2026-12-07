@@ -99,6 +99,9 @@ async def rollback_deployment(
             },
         )
 
+        # Make the completed rollback and its audit durable before the client
+        # can refresh the dashboard; request-scoped cleanup can run after send.
+        await db.commit()
         return record
     except RollbackError as exc:
         from fastapi import HTTPException
@@ -161,6 +164,7 @@ async def rollback_model(
             },
         )
 
+        await db.commit()
         return record
     except RollbackError as exc:
         from fastapi import HTTPException

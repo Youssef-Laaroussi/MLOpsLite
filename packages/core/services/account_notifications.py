@@ -46,6 +46,10 @@ def capture_events(session, *_):
         if account is None or not account.notifications:
             continue
         if isinstance(row, Alert):
+            # Rules with explicit destinations already use the alert dispatcher.
+            # Do not send the same event again through account-wide delivery.
+            if "notification_channel_ids" in (row.details_json or {}):
+                continue
             category = "monitoring" if "DRIFT" in row.event_type else "alerts"
             title, message, source = row.title, row.message, f"alert:{row.id}"
         else:

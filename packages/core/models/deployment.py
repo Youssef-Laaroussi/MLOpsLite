@@ -9,6 +9,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    Index,
     String,
     Text,
 )
@@ -69,6 +70,15 @@ class Deployment(ResourceOwnerMixin, Base, UUIDMixin, TimestampMixin):
     metrics: Mapped[list["DeploymentMetric"]] = relationship(
         "DeploymentMetric", back_populates="deployment", cascade="all, delete-orphan"
     )
+
+
+class InferenceRequestMetric(Base, UUIDMixin):
+    __tablename__ = "inference_request_metrics"
+    deployment_id: Mapped[str] = mapped_column(String(36), ForeignKey("deployments.id", ondelete="CASCADE"), nullable=False)
+    latency_ms: Mapped[float] = mapped_column(Float, nullable=False)
+    failed: Mapped[bool] = mapped_column(nullable=False)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
+    __table_args__ = (Index("ix_request_metric_deployment_time", "deployment_id", "timestamp"),)
 
 
 class DeploymentMetric(Base, UUIDMixin):

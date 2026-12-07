@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { resourceLabel } from "../utils/resourceNames";
 import { useActionFeedback } from "../components/ActionFeedback";
 import { DeploymentDashboard } from "../components/DeploymentDashboard";
@@ -11,6 +12,7 @@ import { useAuth } from "../context/AuthContext";
 import "./DeploymentsPage.css";
 
 export const DeploymentsPage: React.FC = () => {
+  useUiLanguage();
   const { confirmAction, showSuccess } = useActionFeedback();
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
@@ -143,9 +145,7 @@ export const DeploymentsPage: React.FC = () => {
           <div className="creation-dialog bg-white border border-slate-200 rounded-md max-w-md w-full p-5 space-y-4 shadow-xl max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#3BB48C]"></span>
-                Deploy Model to Container
-              </h3>
+                <span className="w-2 h-2 rounded-full bg-[#3BB48C]"></span>{uiText("Deploy Model to Container")}</h3>
               <button
                 onClick={() => setShowModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
@@ -163,22 +163,18 @@ export const DeploymentsPage: React.FC = () => {
 
             <form onSubmit={handleDeploy} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                  Model Name
-                </label>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">{uiText("Model Name")}</label>
                 <input
                   type="text"
                   required
                   value={modelName}
                   onChange={(e) => setModelName(e.target.value)}
-                  placeholder="e.g. fraud-classifier-v1"
+                  placeholder={uiText("e.g. fraud-classifier-v1")}
                   className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#3BB48C] transition font-sans"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                  Model Version
-                </label>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">{uiText("Model Version")}</label>
                 <input
                   type="number"
                   min={1}
@@ -189,45 +185,41 @@ export const DeploymentsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                  Host Port (optional, auto-allocated if empty)
-                </label>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">{uiText("Host Port (optional, auto-allocated if empty)")}</label>
                 <input
                   type="number"
                   min={1024}
                   max={65535}
                   value={port || ""}
                   onChange={(e) => setPort(e.target.value ? parseInt(e.target.value) : undefined)}
-                  placeholder="Auto (8100-8200)"
+                  placeholder={uiText("Auto (8100-8200)")}
                   className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#3BB48C] transition font-sans"
                 />
               </div>
               <div>
-                <label htmlFor="deployment-environment" className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">Environment (optional)</label>
-                <select id="deployment-environment" value={environment} onChange={event => setEnvironment(event.target.value)} disabled={deploying} className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900"><option value="">Not set</option><option value="production">Production</option><option value="staging">Staging</option><option value="development">Development</option></select>
+                <label htmlFor="deployment-environment" className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">{uiText("Environment (optional)")}</label>
+                <select id="deployment-environment" value={environment} onChange={event => setEnvironment(event.target.value)} disabled={deploying} className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900"><option value="">{uiText("Not set")}</option><option value="production">{uiText("Production")}</option><option value="staging">{uiText("Staging")}</option><option value="development">{uiText("Development")}</option></select>
               </div>
               <div>
-                <label htmlFor="deployment-description" className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">Description (optional)</label>
-                <textarea id="deployment-description" rows={2} maxLength={500} value={description} onChange={event => setDescription(event.target.value)} disabled={deploying} placeholder="Defaults to the registered model description." className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900" />
+                <label htmlFor="deployment-description" className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">{uiText("Description (optional)")}</label>
+                <textarea id="deployment-description" rows={2} maxLength={500} value={description} onChange={event => setDescription(event.target.value)} disabled={deploying} placeholder={uiText("Defaults to the registered model description.")} className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900" />
               </div>
               <div className="text-xs" role="status">
-                {rollbackPreflight.isFetching ? "Checking the selected rollback target…" : rollbackPreflight.isError ? "Target checks unavailable. Retry before confirming." : rollbackPreflight.data?.rollback.available ? `Target v${rollbackPreflight.data.rollback.version} validated. Readiness is checked again before cutover.` : rollbackPreflight.data?.rollback.reasons.join(" ")}
-                {rollbackPreflight.isError && <button type="button" onClick={() => void rollbackPreflight.refetch()}>Retry checks</button>}
+                {rollbackPreflight.isFetching ? uiText("Checking the selected rollback target…") : rollbackPreflight.isError ? uiText("Target checks unavailable. Retry before confirming.") : rollbackPreflight.data?.rollback.available ? `Target v${rollbackPreflight.data.rollback.version} validated. Readiness is checked again before cutover.` : rollbackPreflight.data?.rollback.reasons.join(" ")}
+                {rollbackPreflight.isError && <button type="button" onClick={() => void rollbackPreflight.refetch()}>{uiText("Retry checks")}</button>}
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
                   className="px-3 py-1.5 rounded bg-slate-100 text-slate-700 text-xs font-medium hover:bg-slate-200 transition cursor-pointer"
-                >
-                  Cancel
-                </button>
+                >{uiText("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={deploying}
                   className="px-3.5 py-1.5 rounded bg-[#3BB48C] hover:bg-[#329F7B] text-white text-xs font-semibold shadow-2xs transition disabled:opacity-50 cursor-pointer"
                 >
-                  {deploying ? "Deploying Container..." : "Launch Container"}
+                  {deploying ? uiText("Deploying Container...") : uiText("Launch Container")}
                 </button>
               </div>
             </form>
@@ -243,8 +235,8 @@ export const DeploymentsPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <RotateCcw className="w-4 h-4 text-amber-600" />
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Rollback Deployment</h3>
-                  <p className="text-[11px] text-slate-500">Select an earlier registered version.</p>
+                  <h3 className="text-sm font-semibold text-slate-900">{uiText("Rollback Deployment")}</h3>
+                  <p className="text-[11px] text-slate-500">{uiText("Select an earlier registered version.")}</p>
                 </div>
               </div>
               <button
@@ -272,23 +264,19 @@ export const DeploymentsPage: React.FC = () => {
 
             <form onSubmit={handleRollbackSubmit} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                  Target Model Name
-                </label>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">{uiText("Target Model Name")}</label>
                 <input
                   type="text"
                   required
                   value={resourceLabel(rollbackTarget?.model_name)}
-                  title={rollbackTarget?.model_name}
+                  title={uiText(rollbackTarget?.model_name)}
                   readOnly
                   className="w-full bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#3BB48C] transition font-sans"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">
-                  Rollback to Version
-                </label>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1">{uiText("Rollback to Version")}</label>
                 <input
                   type="number"
                   min={1}
@@ -305,15 +293,13 @@ export const DeploymentsPage: React.FC = () => {
                   onClick={() => setShowRollbackModal(false)}
                   disabled={rollingBack}
                   className="px-3 py-1.5 rounded bg-slate-100 text-slate-700 text-xs font-medium hover:bg-slate-200 transition cursor-pointer"
-                >
-                  Cancel
-                </button>
+                >{uiText("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={rollingBack || Boolean(rollbackSuccess) || rollbackPreflight.isFetching || rollbackPreflight.isError || !rollbackPreflight.data?.rollback.available}
                   className="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer"
                 >
-                  {rollingBack ? "Rolling back…" : "Confirm Rollback"}
+                  {rollingBack ? uiText("Rolling back…") : uiText("Confirm Rollback")}
                 </button>
               </div>
             </form>

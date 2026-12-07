@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     # ── Application ──────────────────────────────────────────
     app_name: str = "MLOpsLite API"
     app_version: str = "0.1.0"
+    ai_allowed_hosts: str = "api.openai.com:443,ollama:11434,localhost:11434,127.0.0.1:11434,host.docker.internal:11434"
     debug: bool = os.getenv("DEBUG", "false").lower() in ("true", "1", "yes")
     log_level: str = os.getenv("LOG_LEVEL", "INFO")
     environment: str = os.getenv("ENVIRONMENT", "development")
@@ -80,6 +81,7 @@ class Settings(BaseSettings):
     allow_registration: bool = True
 
     evaluation_interval_seconds: int = 0
+    alert_interval_seconds: int = Field(30, ge=0, le=3600)
     endpoint_health_interval_seconds: int = Field(30, ge=5, le=300)
     endpoint_health_timeout_seconds: float = Field(3, ge=.1, le=30)
     endpoint_health_stale_seconds: int = Field(120, ge=30)

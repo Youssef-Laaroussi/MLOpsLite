@@ -201,8 +201,9 @@ async def test_totp_enrollment_replay_recovery_and_throttle(settings_api):
     assert response.status_code == 200, response.text
     secret = response.json()["secret"]
     assert response.json()["qr_image"].startswith("data:image/svg+xml;base64,")
+    enrollment_code = pyotp.TOTP(secret).now()
     response = await client.post(
-        "/api/v1/auth/security/2fa/confirm", json={"otp_code": pyotp.TOTP(secret).now()}
+        "/api/v1/auth/security/2fa/confirm", json={"otp_code": enrollment_code}
     )
     assert response.status_code == 200, response.text
     recovery = response.json()["recovery_codes"]
@@ -224,7 +225,7 @@ async def test_totp_enrollment_replay_recovery_and_throttle(settings_api):
 
     assert (await attempt()).json()["detail"]["code"] == "mfa_required"
     assert (
-        await attempt(pyotp.TOTP(secret).now())
+        await attempt(enrollment_code)
     ).status_code == 401  # Enrollment already consumed this counter.
     assert (await attempt(recovery[0])).status_code == 200
     assert (await attempt(recovery[0])).status_code == 401
@@ -473,6 +474,7 @@ async def test_settings_migration_is_portable_and_idempotent(tmp_path):
     from alembic.operations import Operations
 
     module = importlib.import_module("apps.api.migrations.versions.0013_functional_settings")
+    inbox_migration = importlib.import_module("apps.api.migrations.versions.0015_notification_read_state")
     engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'migration.db'}")
     names = {
         "account_settings",
@@ -493,6 +495,8 @@ async def test_settings_migration_is_portable_and_idempotent(tmp_path):
             with Operations.context(MigrationContext.configure(conn)):
                 module.upgrade()
                 module.upgrade()
+                inbox_migration.upgrade()
+                inbox_migration.upgrade()
             assert names <= set(inspect(conn).get_table_names())
             for name in names:
                 assert set(Base.metadata.tables[name].columns.keys()) == {

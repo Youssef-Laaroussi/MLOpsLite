@@ -16,6 +16,7 @@ const DatasetsPage = lazy(() => import("./pages/DatasetsPage").then((page) => ({
 const MonitoringPage = lazy(() => import("./pages/MonitoringPage").then((page) => ({ default: page.MonitoringPage })));
 const AlertsPage = lazy(() => import("./pages/AlertsPage").then((page) => ({ default: page.AlertsPage })));
 const ServicesPage = lazy(() => import("./pages/ServicesPage").then((page) => ({ default: page.ServicesPage })));
+const CopilotPage = lazy(() => import("./pages/CopilotPage").then((page) => ({ default: page.CopilotPage })));
 const LandingPage = lazy(() => import("./pages/LandingPage").then((page) => ({ default: page.LandingPage })));
 const SignInPage = lazy(() => import("./pages/SignInPage").then((page) => ({ default: page.SignInPage })));
 const SignUpPage = lazy(() => import("./pages/SignUpPage").then((page) => ({ default: page.SignUpPage })));
@@ -77,6 +78,7 @@ export const App: React.FC = () => {
                   <Route path="monitoring" element={<MonitoringPage />} />
                   <Route path="alerts" element={<AlertsPage />} />
                   <Route path="services" element={<ServicesPage />} />
+                  <Route path="copilot" element={<CopilotPage />} />
                   <Route path="audit" element={<Navigate to={workspaceSettingsPaths.activity} replace />} />
                   <Route path="settings" element={<SettingsPage />} />
                 </Route>
@@ -98,6 +100,7 @@ export const App: React.FC = () => {
                   <Route path="monitoring" element={<MonitoringPage />} />
                   <Route path="alerts" element={<AlertsPage />} />
                   <Route path="services" element={<ServicesPage />} />
+                  <Route path="copilot" element={<CopilotPage />} />
                   <Route path="audit" element={<Navigate to={workspaceSettingsPaths.activity} replace />} />
                   <Route path="settings" element={<SettingsPage />} />
                 </Route>

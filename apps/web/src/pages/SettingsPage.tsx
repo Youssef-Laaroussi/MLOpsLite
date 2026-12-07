@@ -1,6 +1,8 @@
+import { uiText, useUiLanguage } from "../i18n";
 import React, { lazy, useEffect, useRef } from "react";
 import { useSearchParams, Navigate } from "react-router-dom";
-import { Bell, Code2, Database, History, Info, Puzzle, Settings, Shield, Users, User as UserIcon } from "lucide-react";
+import { Bell, Bot, Code2, Database, History, Info, Puzzle, Settings, Shield, Users, User as UserIcon } from "lucide-react";
+import { AISettings } from "../components/AISettings";
 import { AboutSettings } from "../components/AboutSettings";
 import { ApiKeysSettings } from "../components/ApiKeysSettings";
 import { GeneralSettings } from "../components/GeneralSettings";
@@ -23,6 +25,7 @@ const sections = [
   { id: "profile", label: "Profile", Icon: UserIcon, Content: ProfileSettings },
   { id: "security", label: "Security", Icon: Shield, Content: SecuritySettings },
   { id: "integrations", label: "Integrations", Icon: Puzzle, Content: IntegrationsSettings },
+  { id: "ai", label: "MLOps Copilot", Icon: Bot, Content: AISettings },
   { id: "storage", label: "Storage", Icon: Database, Content: StorageSettings, adminOnly: true },
   { id: "activity", label: "Activity & Logs", Icon: History, Content: AuditLogsPage },
   { id: "accounts", label: "Accounts", Icon: Users, Content: AccountsSettings, adminOnly: true },
@@ -33,6 +36,7 @@ const sections = [
 ] as const;
 
 export const SettingsPage: React.FC = () => {
+  useUiLanguage();
   const contentRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -61,17 +65,17 @@ export const SettingsPage: React.FC = () => {
 
   return <div className="settings-dashboard" data-settings-tab={activeTab}>
     <aside className="settings-navigation">
-      <h1>Settings</h1>
-      <p>Manage your account, installation, integrations, and preferences.</p>
-      <nav aria-label="Settings sections">
+      <h1>{uiText("Settings")}</h1>
+      <p>{uiText("Manage your account, installation, integrations, and preferences.")}</p>
+      <nav aria-label={uiText("Settings sections")}>
         {navigation.map(({ id, label, Icon }) => <button key={id} type="button"
           aria-current={activeTab === id ? "page" : undefined} onClick={() => selectTab(id)}>
-          <Icon size={21} />{label}
+          <Icon size={21} />{uiText(label)}
         </button>)}
       </nav>
     </aside>
-    <div className="settings-content" ref={contentRef} role="region" aria-label={`${label} settings`} tabIndex={0}>
-      <header className="settings-breadcrumb settings-breadcrumb-general"><span>Settings</span><span aria-hidden="true">›</span><h1>{label}</h1></header>
+    <div className="settings-content" ref={contentRef} role="region" aria-label={uiText(`${label} settings`)} tabIndex={0}>
+      <header className="settings-breadcrumb settings-breadcrumb-general"><span>{uiText("Settings")}</span><span aria-hidden="true">›</span><h1>{uiText(label)}</h1></header>
       {requiresAdmin ? <ProtectedRoute adminOnly><Content /></ProtectedRoute> : <Content key={user?.id} />}
     </div>
   </div>;

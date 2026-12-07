@@ -74,6 +74,7 @@ async def list_experiments(
                 {
                     "experiment_id": exp.experiment_id,
                     "name": ownership.name,
+                    "project_id": ownership.project_id,
                     "artifact_location": exp.artifact_location,
                     "lifecycle_stage": exp.lifecycle_stage,
                     "tags": dict(exp.tags) if exp.tags else {},

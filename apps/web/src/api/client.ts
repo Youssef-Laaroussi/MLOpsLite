@@ -1,5 +1,5 @@
 import axios, { InternalAxiosRequestConfig } from "axios";
-import type { DeploymentInputContract, PredictionPayload, PredictionResult } from "./types";
+import type { AlertFeed, DeploymentInputContract, PredictionPayload, PredictionResult } from "./types";
 import {
   Project,
   RegisteredModel,
@@ -9,6 +9,7 @@ import {
   DatasetPreview,
   SystemStats,
   SubsystemService,
+  ServiceRuntime,
   User,
   UserRole,
   AuthTokens,
@@ -20,6 +21,7 @@ import {
   MonitoringSummary,
   Alert,
   AlertRule,
+  AlertRulePreview,
   NotificationChannel,
   AlertSummary,
 } from "./types";
@@ -386,6 +388,11 @@ export const fetchSystemServices = async (): Promise<SubsystemService[]> => {
   return res.data;
 };
 
+export const fetchServiceRuntime = async (): Promise<{ observed_at: string; services: Record<string, ServiceRuntime> }> => {
+  const res = await api.get("/health/services/runtime");
+  return res.data;
+};
+
 // ── Experiments & Runs (MLflow Proxy) ──────────────────────────────
 
 export const fetchExperiments = async (project?: string): Promise<Experiment[]> => {
@@ -465,6 +472,14 @@ export const fetchAlertsSummary = async (): Promise<AlertSummary> => {
   return res.data;
 };
 
+export type AlertFeedFilters = { search: string; project_id: string; source: string; severity: string; days: number };
+export const fetchAlertFeed = async (params: AlertFeedFilters & {
+  page: number; page_size: number;
+}): Promise<AlertFeed> => {
+  const clean = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== "" && value !== undefined));
+  return (await api.get("/alerts/feed", { params: clean })).data;
+};
+
 export const acknowledgeAlert = async (id: string, acknowledgedBy?: string): Promise<Alert> => {
   const res = await api.post(`/alerts/${id}/acknowledge`, null, {
     params: { acknowledged_by: acknowledgedBy || "UI User" },
@@ -482,16 +497,35 @@ export const fetchAlertRules = async (): Promise<AlertRule[]> => {
   return res.data || [];
 };
 
+export type AlertInbox = { unread_count: number; read_through: string; alerts: (Alert & { read: boolean })[] };
+export const fetchAlertInbox = async (): Promise<AlertInbox> => (await api.get("/settings/notifications/inbox")).data;
+export const markAlertInboxRead = async (through: string): Promise<void> => {
+  await api.post("/settings/notifications/read", { through });
+};
+
 export const createAlertRule = async (data: {
   name: string;
-  metric: "drift_share" | "latency_p95_ms" | "failed_deployments";
+  metric: "drift_share" | "latency_p95_ms" | "failed_deployments" | "error_rate";
+  deployment_id?: string | null;
+  window_seconds?: number | null;
+  min_requests?: number;
+  automatic?: boolean;
   operator: ">" | ">=" | "<" | "<=";
   threshold: number;
   model_name?: string | null;
   severity?: "INFO" | "WARNING" | "HIGH" | "CRITICAL";
   enabled?: boolean;
+  notification_channel_ids?: string[] | null;
 }): Promise<AlertRule> => {
   const res = await api.post("/alerts/rules", data);
+  return res.data;
+};
+
+export const previewAlertRule = async (data: {
+  metric: AlertRule["metric"]; model_name?: string | null; hours: 1 | 3 | 24;
+  deployment_id?: string | null; window_seconds?: number | null; min_requests?: number; automatic?: boolean;
+}): Promise<AlertRulePreview> => {
+  const res = await api.post("/alerts/rules/preview", data);
   return res.data;
 };
 
@@ -518,6 +552,9 @@ export const createNotificationChannel = async (data: {
   name: string;
   kind: "SLACK" | "DISCORD" | "WEBHOOK";
   url: string;
+  headers?: Record<string, string>;
+  payload_fields?: string[];
+  custom_fields?: Record<string, unknown>;
 }): Promise<NotificationChannel> => {
   const res = await api.post("/alerts/channels", data);
   return res.data;

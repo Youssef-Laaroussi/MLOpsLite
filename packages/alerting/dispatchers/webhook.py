@@ -11,17 +11,20 @@ from packages.alerting.dispatchers.base import BaseDispatcher
 from packages.core.models.alert import Alert
 
 logger = logging.getLogger(__name__)
+WEBHOOK_FIELDS = ("id", "event_type", "severity", "title", "message", "model_name", "deployment_id", "details", "created_at", "project_id")
 
 
 class WebhookDispatcher(BaseDispatcher):
     """Sends JSON alert payloads via HTTP POST with optional HMAC signature."""
 
     def __init__(
-        self, endpoint_url: str, secret_key: str | None = None, timeout: float = 5.0
+        self, endpoint_url: str, secret_key: str | None = None, timeout: float = 5.0,
+        headers=None, payload_fields=None, custom_fields=None,
     ) -> None:
         self.endpoint_url = endpoint_url
         self.secret_key = secret_key
         self.timeout = timeout
+        self.headers, self.payload_fields, self.custom_fields = headers or {}, payload_fields, custom_fields or {}
 
     async def dispatch(self, alert: Alert) -> bool:
         """Deliver alert payload to webhook endpoint."""
@@ -36,8 +39,11 @@ class WebhookDispatcher(BaseDispatcher):
             "details": alert.details_json,
             "created_at": alert.created_at.isoformat() if alert.created_at else None,
         }
+        fields = tuple(payload) if self.payload_fields is None else self.payload_fields
+        payload["project_id"] = alert.project_id
+        payload = {**{key: payload[key] for key in fields if key in payload}, **self.custom_fields}
         body_bytes = json.dumps(payload, sort_keys=True).encode("utf-8")
-        headers = {"Content-Type": "application/json"}
+        headers = {**self.headers, "Content-Type": "application/json"}
 
         if self.secret_key:
             signature = hmac.new(

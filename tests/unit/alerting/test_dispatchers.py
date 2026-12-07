@@ -108,3 +108,23 @@ class TestDispatchers:
         assert results == [True]
         own.dispatch.assert_called_once()
         other.dispatch.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_rule_destinations_do_not_broadcast_to_unselected_channels(self, sample_alert):
+        sample_alert.owner_id = "account-a"
+        sample_alert.details_json = {"notification_channel_ids": ["chosen"]}
+        chosen, unselected, foreign = AsyncMock(), AsyncMock(), AsyncMock()
+        for dispatcher, owner, identifier in ((chosen, "account-a", "chosen"),
+                                               (unselected, "account-a", "other"),
+                                               (foreign, "account-b", "chosen")):
+            dispatcher.workspace_owner_id, dispatcher.channel_id = owner, identifier
+            dispatcher.dispatch.return_value = True
+        result = await NotificationManager([chosen, unselected, foreign]).broadcast_alert(sample_alert)
+        assert result == [True]
+        chosen.dispatch.assert_awaited_once()
+        unselected.dispatch.assert_not_called()
+        foreign.dispatch.assert_not_called()
+        sample_alert.details_json = {"notification_channel_ids": []}
+        chosen.dispatch.reset_mock()
+        assert await NotificationManager([chosen]).broadcast_alert(sample_alert) == []
+        chosen.dispatch.assert_not_called()

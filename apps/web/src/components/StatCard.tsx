@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import React from "react";
 import { LucideIcon, ChevronRight } from "lucide-react";
 
@@ -26,6 +27,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   isLive = false,
   href,
 }) => {
+  useUiLanguage();
   const getTrendStyle = (t: string) => {
     if (t.startsWith("-") || t.toLowerCase().includes("down") || t.toLowerCase().includes("action needed")) {
       return "text-rose-600";
@@ -44,8 +46,8 @@ export const StatCard: React.FC<StatCardProps> = ({
     <>
       <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
         {Icon && <Icon aria-hidden="true" className={`h-5 w-5 shrink-0 ${tone}`} />}
-        <span className="min-w-0 flex-1">{title}</span>
-        {isLive && <span className="text-[10px] font-medium text-emerald-700">Live</span>}
+        <span className="min-w-0 flex-1">{uiText(title)}</span>
+        {isLive && <span className="text-[10px] font-medium text-emerald-700">{uiText("Live")}</span>}
       </div>
       <div className={`mt-2 flex items-center gap-1.5 text-2xl font-bold tabular-nums tracking-tight ${tone}`}>
         {value}

@@ -53,6 +53,12 @@ with mlflow.start_run(
         "recall": recall_score(y_test, prediction, average="weighted"),
     }
     mlflow.log_metrics(metrics)
+    mlflow.log_text(json.dumps({
+        "intended_use": "Disposable QA classification validation; not a production decision model.",
+        "training_data": "Scikit-learn Iris, 150 rows, stratified 80/20 holdout with random_state 42.",
+        "evaluation": "Holdout accuracy, weighted F1, precision and recall are logged for this run.",
+        "limitations": "Small public benchmark only; no generalisation, fairness or production suitability claim.",
+    }), "model_card.json")
     mlflow.sklearn.log_model(
         model,
         artifact_path="model",

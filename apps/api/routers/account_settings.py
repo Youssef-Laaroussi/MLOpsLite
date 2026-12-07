@@ -17,11 +17,13 @@ from packages.core.models.account_settings import (
     NotificationDelivery,
 )
 from packages.core.models.audit import AuditAction, AuditLog
+from packages.core.models.alert import Alert, AlertStatus
+from packages.core.schemas.alert import AlertResponse
 from packages.core.models.user import ApiKey, User
 from packages.core.security.audit import AuditService
 from packages.core.security.dependencies import get_current_user
 from packages.core.security.rbac import get_permissions
-from packages.core.services.account_settings import account_record, save_category, view
+from packages.core.services.account_settings import account_record, save_category, utc, view
 
 router = APIRouter(prefix="/api/v1/settings", tags=["Account Settings"])
 _updates_cache = None
@@ -29,6 +31,34 @@ _updates_cache = None
 
 class TestNotification(BaseModel):
     channel: Literal["email", "slack", "webhook"]
+
+
+class ReadNotifications(BaseModel):
+    through: datetime
+
+
+@router.get("/notifications/inbox")
+async def notification_inbox(db=Depends(get_db), user: User = Depends(get_current_user)):
+    account = await account_record(db, user.id)
+    cursor = account.alerts_read_at if account else None
+    snapshot = datetime.now(UTC)
+    conditions = [Alert.owner_id == user.id, Alert.status == AlertStatus.OPEN, Alert.created_at <= snapshot]
+    unread = conditions + ([Alert.created_at > cursor] if cursor else [])
+    count = await db.scalar(select(func.count(Alert.id)).where(*unread))
+    rows = (await db.scalars(select(Alert).where(*conditions).order_by(Alert.created_at.desc()).limit(5))).all()
+    return {"unread_count": count or 0, "read_through": snapshot,
+            "alerts": [{**AlertResponse.model_validate(row).model_dump(mode="json"),
+                        "read": bool(cursor and utc(row.created_at) <= utc(cursor))} for row in rows]}
+
+
+@router.post("/notifications/read")
+async def read_notifications(payload: ReadNotifications, db=Depends(get_db), user: User = Depends(get_current_user)):
+    account = await account_record(db, user.id, lock=True, create=True)
+    through = min(utc(payload.through), datetime.now(UTC))
+    if account.alerts_read_at is None or utc(account.alerts_read_at) < through:
+        account.alerts_read_at = through
+    await db.flush()
+    return {"read_through": account.alerts_read_at}
 
 
 @router.get("/account")

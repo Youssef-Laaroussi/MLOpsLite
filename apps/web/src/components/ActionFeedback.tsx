@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 
@@ -20,6 +21,7 @@ export function useActionFeedback() {
 }
 
 export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
+  useUiLanguage();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -82,9 +84,7 @@ export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
             </div>
             <p id="action-confirm-message" className="mt-3 break-words text-sm text-slate-600">{confirmation.message}</p>
             <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
-              <button ref={cancelButton} type="button" onClick={() => finish(false)} className="rounded-md bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">
-                Cancel
-              </button>
+              <button ref={cancelButton} type="button" onClick={() => finish(false)} className="rounded-md bg-slate-100 px-3 py-2 text-sm hover:bg-slate-200">{uiText("Cancel")}</button>
               <button type="button" onClick={() => finish(true)} className="rounded-md bg-rose-700 px-3 py-2 text-sm font-medium text-white hover:bg-rose-800">
                 {confirmation.action}
               </button>
@@ -96,7 +96,7 @@ export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
         {success && (
           <div className="flex items-center gap-4 rounded-lg border border-emerald-200 bg-white px-4 py-3 text-sm text-emerald-800 shadow-lg">
             <span>{success}</span>
-            <button type="button" aria-label="Dismiss message" onClick={() => setSuccess(null)}>×</button>
+            <button type="button" aria-label={uiText("Dismiss message")} onClick={() => setSuccess(null)}>×</button>
           </div>
         )}
       </div>

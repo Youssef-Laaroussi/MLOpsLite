@@ -1,3 +1,5 @@
+import { chartAxisStyle, chartGridStyle } from "./axisStyle";
+import { uiText, useUiLanguage } from "../../i18n";
 import { ChartTooltip as Tooltip } from "./ChartTooltip";
 import { BiTooltip } from "./ChartKit";
 import { useState } from "react";
@@ -10,6 +12,7 @@ type Versions = NonNullable<SystemStats["benchmarks"]>;
 const colors = ["#00823b", "#b4e99b"];
 
 export function ProjectScoreComparison({ versions }: { versions: Versions }) {
+  useUiLanguage();
   const [selection, setSelection] = useState({ project: "", first: "", second: "" });
   const projects = [...new Map(versions.map(item => [item.project_id ?? "unassigned", item.project_name ?? "Unassigned"])).entries()];
   const project = projects.some(([id]) => id === selection.project) ? selection.project : projects[0]?.[0];
@@ -28,24 +31,24 @@ export function ProjectScoreComparison({ versions }: { versions: Versions }) {
     && scoped.every(item => chosen.every(key => item.metrics?.[key] == null || (item.metrics[key] >= 0 && item.metrics[key] <= 1)));
   return <>
     <div className="score-comparison-controls">
-      <label>Project<select aria-label="Score comparison project" value={project ?? ""} onChange={event => setSelection({ project: event.target.value, first: "", second: "" })}>
+      <label>{uiText("Project")}<select aria-label={uiText("Score comparison project")} value={project ?? ""} onChange={event => setSelection({ project: event.target.value, first: "", second: "" })}>
         {projects.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select></label>
-      {chosen.map((key, index) => <label key={index}>Metric {index + 1}<select aria-label={`Comparison metric ${index + 1}`} value={key} onChange={event => setSelection({ project: project ?? "", first: index === 0 ? event.target.value : first ?? "", second: index === 1 ? event.target.value : second ?? "" })}>
+      {chosen.map((key, index) => <label key={index}>{uiText("Metric ")}{index + 1}<select aria-label={uiText(`Comparison metric ${index + 1}`)} value={key} onChange={event => setSelection({ project: project ?? "", first: index === 0 ? event.target.value : first ?? "", second: index === 1 ? event.target.value : second ?? "" })}>
         {metrics.filter(name => name === key || !chosen.includes(name)).map(name => <option key={name} value={name}>{metricLabel(name)}</option>)}
       </select></label>)}
     </div>
     <div className="chart-legend">{chosen.map((key, index) => <span key={key}><i style={{ background: colors[index] }} />{metricLabel(key)}</span>)}</div>
     {data.length ? <div style={{ maxHeight: 330, overflowY: "auto" }}><div style={{ height: Math.max(200, data.length * 80), minWidth: 0 }}>
       <ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ left: 0, right: 60, bottom: 8 }}>
-        <CartesianGrid horizontal={false} stroke="#edf0f2" />
-        <XAxis type="number" domain={bounded ? [0, 1] : ["auto", "auto"]} tick={{ fontSize: 9 }} axisLine={false} tickLine={false} tickFormatter={formatMetric} />
-        <YAxis type="category" dataKey="label" width={120} tick={{ fontSize: 10, fill: "#172035" }} axisLine={false} tickLine={false} />
+        <CartesianGrid {...chartGridStyle} />
+        <XAxis type="number" domain={bounded ? [0, 1] : ["auto", "auto"]} tickFormatter={formatMetric} {...chartAxisStyle} />
+        <YAxis type="category" dataKey="label" width={120} {...chartAxisStyle} />
         <Tooltip content={<BiTooltip valueFormatter={formatMetric} />} cursor={{ fill: "#087d3b", fillOpacity: 0.05 }} offset={10} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
         {chosen.map((key, index) => <Bar key={key} dataKey={`metric${index}`} name={metricLabel(key)} fill={colors[index]} radius={[0, 3, 3, 0]} maxBarSize={30} isAnimationActive={false}>
           <LabelList dataKey={`metric${index}`} position="right" formatter={(value: number | null) => value == null ? "" : formatMetric(value)} style={{ fontSize: 10, fill: "#263249", fontWeight: 600 }} />
         </Bar>)}
       </BarChart></ResponsiveContainer>
-    </div></div> : <p className="activity-empty">No recorded metrics for this project.</p>}
+    </div></div> : <p className="activity-empty">{uiText("No recorded metrics for this project.")}</p>}
   </>;
 }

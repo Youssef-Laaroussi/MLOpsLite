@@ -18,6 +18,43 @@ from packages.core.models.alert import (
 )
 
 
+@pytest.mark.asyncio
+async def test_rule_preview_reads_history_without_creating_alerts(test_app, mock_db):
+    result = MagicMock()
+    now = datetime.now(UTC)
+    result.all.return_value = [("iris", now, 0.4)]
+    mock_db.execute.return_value = result
+    with patch("apps.api.routers.alerts.observe", AsyncMock(return_value={"iris": 0.4, "other": 0.1})):
+        async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+            response = await client.post("/api/v1/alerts/rules/preview", json={
+                "metric": "drift_share", "model_name": "iris", "hours": 3,
+            })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["observations"] == {"iris": 0.4}
+    assert data["points"][0]["value"] == 0.4
+    assert data["snapshot"] is False
+    mock_db.add.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_rule_destinations_must_be_available_in_current_workspace(test_app, mock_db):
+    result = MagicMock()
+    result.all.return_value = []
+    mock_db.scalars.return_value = result
+    async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
+        payload = {"name": "Drift", "metric": "drift_share", "threshold": 0.2,
+                   "notification_channel_ids": ["unavailable-channel"]}
+        response = await client.post("/api/v1/alerts/rules", json=payload)
+        assert response.status_code == 422
+        mock_db.add.assert_not_called()
+        result.all.return_value = ["available-channel"]
+        payload["notification_channel_ids"] = ["available-channel"]
+        response = await client.post("/api/v1/alerts/rules", json=payload)
+        assert response.status_code == 201
+        assert response.json()["notification_channel_ids"] == ["available-channel"]
+
+
 @pytest.fixture
 def mock_db():
     db = AsyncMock()
@@ -126,6 +163,8 @@ async def test_create_and_list_alert_rules(test_app, mock_db):
             model_name="fraud-model",
             severity=AlertSeverity.WARNING,
             enabled=True,
+            min_requests=1,
+            automatic=True,
             created_at=datetime.now(UTC),
         )
         res_list = MagicMock()

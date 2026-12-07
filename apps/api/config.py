@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     # ── MinIO / S3 ───────────────────────────────────────────
     minio_endpoint: str = os.getenv("MINIO_ENDPOINT", "http://localhost:9000")
     minio_root_user: str = os.getenv("MINIO_ROOT_USER", "mlite_minio_admin")
-    minio_root_password: str = os.getenv("MINIO_ROOT_PASSWORD", "PRIVATE_STORAGE_PASSWORD")
+    minio_root_password: str = os.getenv("MINIO_ROOT_PASSWORD", "")
     minio_datasets_bucket: str = os.getenv("MINIO_DATASETS_BUCKET", "mlite-datasets")
 
     # ── MLflow ───────────────────────────────────────────────

@@ -13,16 +13,12 @@ echo "======================================================================"
 echo "🚀 MLOpsLite Docker Compose Infrastructure Verification"
 echo "======================================================================"
 
-# 1. Check Compose syntax
+# Generate private configuration before Compose validates required credentials.
+python3 scripts/configure_local.py
+
 echo "1. Validating docker-compose.yml syntax..."
 docker compose config > /dev/null
 echo "   ✅ Syntax is valid."
-
-# 2. Check if .env exists, if not copy from .env.example
-if [ ! -f .env ]; then
-    echo "2. Creating .env from .env.example..."
-    cp .env.example .env
-fi
 
 # 3. Start containers in background
 echo "3. Starting containers via Docker Compose..."

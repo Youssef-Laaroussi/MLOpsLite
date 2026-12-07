@@ -31,7 +31,7 @@ High-throughput transactional models suffer from sudden behavioral shifts, such 
 
 ## 2. Directory Structure
 
-The example source code is located in [`examples/fraud-detection/`](file:///path/to/Music/MLOpsLite/examples/fraud-detection):
+The example source code is located in [`examples/fraud-detection/`](../../examples/fraud-detection/README.md):
 
 ```text
 examples/fraud-detection/

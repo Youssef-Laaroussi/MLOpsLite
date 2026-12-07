@@ -90,11 +90,11 @@ are protected. A source still needed by a registered model is retained.
 
 ## 2. Configuration & Credentials
 
-MinIO parameters are configured in `.env`:
+Generate private credentials with `python3 scripts/configure_local.py`. MinIO parameters are configured in the ignored `.env`; placeholders below are documentation only:
 
 ```env
 MINIO_ROOT_USER=mlite_minio_admin
-MINIO_ROOT_PASSWORD=PRIVATE_STORAGE_PASSWORD
+MINIO_ROOT_PASSWORD=<generated-private-password>
 MINIO_PORT=9000
 MINIO_CONSOLE_PORT=9001
 MINIO_ENDPOINT=http://mlite-storage:9000
@@ -104,7 +104,7 @@ MINIO_EVALUATIONS_BUCKET=mlite-evaluations
 
 # S3 Compatibility for AWS Boto3 / DVC / MLflow
 AWS_ACCESS_KEY_ID=mlite_minio_admin
-AWS_SECRET_ACCESS_KEY=PRIVATE_STORAGE_PASSWORD
+AWS_SECRET_ACCESS_KEY=<same-generated-private-password>
 AWS_DEFAULT_REGION=us-east-1
 MLFLOW_S3_ENDPOINT_URL=http://mlite-storage:9000
 MLFLOW_S3_IGNORE_TLS=true

@@ -14,15 +14,17 @@ def configure_compose():
     from sqlalchemy.engine import URL
 
     values = dotenv_values(Path(__file__).resolve().parents[3] / ".env")
+    if not values.get("POSTGRES_PASSWORD") or not values.get("MINIO_ROOT_PASSWORD"):
+        raise ValueError("Configure private POSTGRES_PASSWORD and MINIO_ROOT_PASSWORD in .env first.")
     os.environ["DATABASE_URL"] = URL.create(
         "postgresql+asyncpg", username=values.get("POSTGRES_USER", "mlite_user"),
-        password=values.get("POSTGRES_PASSWORD", "PRIVATE_DATABASE_PASSWORD"),
+        password=values["POSTGRES_PASSWORD"],
         host="127.0.0.1", port=int(values.get("DB_PORT", "5432")),
         database=values.get("POSTGRES_DB", "mlite_db"),
     ).render_as_string(hide_password=False)
     os.environ["MINIO_ENDPOINT"] = f"http://127.0.0.1:{values.get('MINIO_PORT', '9000')}"
     os.environ["AWS_ACCESS_KEY_ID"] = values.get("MINIO_ROOT_USER", "mlite_minio_admin")
-    os.environ["AWS_SECRET_ACCESS_KEY"] = values.get("MINIO_ROOT_PASSWORD", "PRIVATE_STORAGE_PASSWORD")
+    os.environ["AWS_SECRET_ACCESS_KEY"] = values["MINIO_ROOT_PASSWORD"]
     for key in ("MINIO_DATASETS_BUCKET", "MINIO_EVALUATIONS_BUCKET"):
         if values.get(key):
             os.environ[key] = values[key]

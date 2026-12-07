@@ -35,7 +35,7 @@ class StorageClient:
         )
         self.secret_key = secret_key or os.getenv(
             "AWS_SECRET_ACCESS_KEY",
-            os.getenv("MINIO_ROOT_PASSWORD", "PRIVATE_STORAGE_PASSWORD"),
+            os.getenv("MINIO_ROOT_PASSWORD", ""),
         )
         self.region_name = region_name or os.getenv("AWS_DEFAULT_REGION", "us-east-1")
         self.default_bucket = default_bucket or os.getenv(

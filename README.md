@@ -74,11 +74,12 @@ the eight settings sections, external connection setup, and actual delivery beha
 
 ## Quick Start
 
-From a machine with Docker and Docker Compose v2:
+From a machine with Docker, Docker Compose v2 and Python 3:
 
 ```bash
 git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git
 cd MLOpsLite
+python3 scripts/configure_local.py
 docker compose up -d --build
 docker compose ps
 ```
@@ -89,6 +90,8 @@ the setup screen. Read the single-use installation code with
 administrator of this installation; the same account owns the projects you create.
 Use **Settings → Storage** and **Settings → Activity & Logs** to manage the
 installation from the same dashboard. Service health is available in **Services**.
+
+The configuration command generates unique PostgreSQL, storage and signing secrets in an ignored `.env` file and never overwrites an existing installation. Keep that file private and backed up; changing the signing key also affects encrypted account integrations.
 
 Existing installations keep their accounts and data. Follow the
 [Solo setup and migration guide](docs/getting-started/solo-setup.md) to explicitly

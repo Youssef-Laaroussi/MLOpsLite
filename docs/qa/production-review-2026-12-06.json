@@ -1,0 +1,724 @@
+{
+  "captured_at": "2026-12-06T21:28:34.323564+00:00",
+  "scope": "Local acceptance campaign; not an exhaustive production certification",
+  "qa_prefix": "qa-example-1",
+  "backend": {
+    "tests": 449,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "tests": 109,
+    "passed": 109,
+    "files": 35
+  },
+  "build": "PASS",
+  "runtime_pip_check": "PASS",
+  "live_counts": {
+    "PASS": 126,
+    "FAIL": 0,
+    "BLOCKED": 1
+  },
+  "live_checks": {
+    "services.health": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "services.ready": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "auth.signup_standard_user": {
+      "status": "PASS",
+      "seconds": 0.41,
+      "detail": null
+    },
+    "auth.login": {
+      "status": "PASS",
+      "seconds": 0.45,
+      "detail": null
+    },
+    "auth.profile_update": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "projects.create_read": {
+      "status": "PASS",
+      "seconds": 0.11,
+      "detail": null
+    },
+    "projects.update": {
+      "status": "PASS",
+      "seconds": 0.26,
+      "detail": null
+    },
+    "projects.archive_restore_delete_disposable": {
+      "status": "PASS",
+      "seconds": 1.37,
+      "detail": null
+    },
+    "datasets.upload_reference": {
+      "status": "PASS",
+      "seconds": 0.61,
+      "detail": null
+    },
+    "datasets.upload_drift": {
+      "status": "PASS",
+      "seconds": 0.56,
+      "detail": null
+    },
+    "datasets.upload_json": {
+      "status": "PASS",
+      "seconds": 0.58,
+      "detail": null
+    },
+    "datasets.upload_parquet": {
+      "status": "PASS",
+      "seconds": 0.38,
+      "detail": null
+    },
+    "datasets.versions": {
+      "status": "PASS",
+      "seconds": 0.05,
+      "detail": null
+    },
+    "datasets.quality": {
+      "status": "PASS",
+      "seconds": 0.18,
+      "detail": null
+    },
+    "dashboard.read_health_stats": {
+      "status": "PASS",
+      "seconds": 0.34,
+      "detail": null
+    },
+    "dashboard.read_health_services": {
+      "status": "PASS",
+      "seconds": 0.29,
+      "detail": null
+    },
+    "dashboard.read_settings_about": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "dashboard.read_experiments": {
+      "status": "PASS",
+      "seconds": 0.36,
+      "detail": null
+    },
+    "dashboard.read_models": {
+      "status": "PASS",
+      "seconds": 0.35,
+      "detail": null
+    },
+    "dashboard.read_deployments": {
+      "status": "PASS",
+      "seconds": 0.06,
+      "detail": null
+    },
+    "dashboard.read_monitoring_summary": {
+      "status": "PASS",
+      "seconds": 0.08,
+      "detail": null
+    },
+    "dashboard.read_alerts": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "dashboard.read_alerts_summary": {
+      "status": "PASS",
+      "seconds": 0.05,
+      "detail": null
+    },
+    "dashboard.read_alerts_rules": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "dashboard.read_alerts_channels": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "dashboard.read_auth_security_activity": {
+      "status": "PASS",
+      "seconds": 0.02,
+      "detail": null
+    },
+    "security.personal_audit": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "security.admin_denied_users": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "security.admin_denied_audit_logs": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "security.admin_denied_settings_storage_": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "security.api_key_create_use_revoke": {
+      "status": "PASS",
+      "seconds": 0.22,
+      "detail": null
+    },
+    "training.real_model_v1": {
+      "status": "PASS",
+      "seconds": 0.0,
+      "detail": null
+    },
+    "training.real_model_v2": {
+      "status": "PASS",
+      "seconds": 0.0,
+      "detail": null
+    },
+    "models.validation_v1": {
+      "status": "PASS",
+      "seconds": 0.06,
+      "detail": null
+    },
+    "models.lineage_v1": {
+      "status": "PASS",
+      "seconds": 0.14,
+      "detail": null
+    },
+    "models.validation_v2": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "models.lineage_v2": {
+      "status": "PASS",
+      "seconds": 0.12,
+      "detail": null
+    },
+    "experiments.real_runs": {
+      "status": "PASS",
+      "seconds": 0.08,
+      "detail": null
+    },
+    "experiments.metric_history": {
+      "status": "PASS",
+      "seconds": 0.08,
+      "detail": null
+    },
+    "experiments.artifacts": {
+      "status": "PASS",
+      "seconds": 0.13,
+      "detail": null
+    },
+    "models.promote_staging": {
+      "status": "PASS",
+      "seconds": 0.1,
+      "detail": null
+    },
+    "models.promote_production": {
+      "status": "PASS",
+      "seconds": 14.57,
+      "detail": null
+    },
+    "datasets.quality_reference": {
+      "status": "PASS",
+      "seconds": 0.17,
+      "detail": null
+    },
+    "datasets.quality_json": {
+      "status": "PASS",
+      "seconds": 0.14,
+      "detail": null
+    },
+    "datasets.quality_parquet": {
+      "status": "PASS",
+      "seconds": 0.2,
+      "detail": null
+    },
+    "monitoring.no_drift_reference": {
+      "status": "PASS",
+      "seconds": 1.31,
+      "detail": null
+    },
+    "monitoring.strong_drift": {
+      "status": "PASS",
+      "seconds": 0.59,
+      "detail": null
+    },
+    "monitoring.unique_report_objects": {
+      "status": "PASS",
+      "seconds": 0.0,
+      "detail": null
+    },
+    "alerts.real_rule_trigger_acknowledge_resolve": {
+      "status": "PASS",
+      "seconds": 0.21,
+      "detail": null
+    },
+    "security.server_path_denied_inspect": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "security.server_path_denied_validate": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "security.server_path_version_denied": {
+      "status": "PASS",
+      "seconds": 0.02,
+      "detail": null
+    },
+    "monitoring.summary_after_drift": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "regression.real_training_and_registration": {
+      "status": "PASS",
+      "seconds": 0.0,
+      "detail": null
+    },
+    "regression.real_deployment_default_task": {
+      "status": "PASS",
+      "seconds": 9.86,
+      "detail": null
+    },
+    "regression.predictions_feedback_and_real_rmse": {
+      "status": "PASS",
+      "seconds": 4.71,
+      "detail": null
+    },
+    "regression.invalid_feedback_rolls_back_then_recovers": {
+      "status": "PASS",
+      "seconds": 0.42,
+      "detail": null
+    },
+    "regression.stop_qa_container": {
+      "status": "PASS",
+      "seconds": 1.83,
+      "detail": null
+    },
+    "admin.authentication": {
+      "status": "BLOCKED",
+      "seconds": null,
+      "detail": "Positive administrator checks could not be completed; this check remains blocked."
+    },
+    "deployments.real_container_v1": {
+      "status": "PASS",
+      "seconds": 9.9,
+      "detail": null
+    },
+    "inference.real_predictions_formats_and_feedback": {
+      "status": "PASS",
+      "seconds": 6.65,
+      "detail": null
+    },
+    "monitoring.performance_from_real_feedback": {
+      "status": "PASS",
+      "seconds": 0.05,
+      "detail": null
+    },
+    "monitoring.measured_latency_and_container_memory": {
+      "status": "PASS",
+      "seconds": 4.16,
+      "detail": null
+    },
+    "deployments.stop_v1": {
+      "status": "PASS",
+      "seconds": 1.41,
+      "detail": null
+    },
+    "models.promote_v2": {
+      "status": "PASS",
+      "seconds": 9.78,
+      "detail": null
+    },
+    "deployments.real_container_v2": {
+      "status": "PASS",
+      "seconds": 9.83,
+      "detail": null
+    },
+    "rollback.real_restore_and_prediction": {
+      "status": "PASS",
+      "seconds": 40.7,
+      "detail": null
+    },
+    "validation.invalid_promotion_stage": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "validation.unregistered_deployment": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "copilot.read_overview": {
+      "status": "PASS",
+      "seconds": 0.13,
+      "detail": null
+    },
+    "copilot.read_projects": {
+      "status": "PASS",
+      "seconds": 0.08,
+      "detail": null
+    },
+    "copilot.read_datasets": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "copilot.read_dataset_versions": {
+      "status": "PASS",
+      "seconds": 0.05,
+      "detail": null
+    },
+    "copilot.read_models": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "copilot.read_model_versions": {
+      "status": "PASS",
+      "seconds": 0.06,
+      "detail": null
+    },
+    "copilot.read_experiments": {
+      "status": "PASS",
+      "seconds": 0.05,
+      "detail": null
+    },
+    "copilot.read_deployments": {
+      "status": "PASS",
+      "seconds": 0.08,
+      "detail": null
+    },
+    "copilot.read_alerts": {
+      "status": "PASS",
+      "seconds": 0.08,
+      "detail": null
+    },
+    "copilot.read_rules": {
+      "status": "PASS",
+      "seconds": 0.05,
+      "detail": null
+    },
+    "copilot.read_drift": {
+      "status": "PASS",
+      "seconds": 0.06,
+      "detail": null
+    },
+    "copilot.read_telemetry": {
+      "status": "PASS",
+      "seconds": 0.09,
+      "detail": null
+    },
+    "copilot.read_data_quality": {
+      "status": "PASS",
+      "seconds": 0.05,
+      "detail": null
+    },
+    "copilot.read_model_quality": {
+      "status": "PASS",
+      "seconds": 0.15,
+      "detail": null
+    },
+    "copilot.read_monitoring_windows": {
+      "status": "PASS",
+      "seconds": 0.08,
+      "detail": null
+    },
+    "copilot.read_services": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "settings.read_connections": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "settings.read_ai": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "settings.read_account": {
+      "status": "PASS",
+      "seconds": 0.05,
+      "detail": null
+    },
+    "settings.read_api-access": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "settings.read_inbox": {
+      "status": "PASS",
+      "seconds": 0.09,
+      "detail": null
+    },
+    "settings.read_deliveries": {
+      "status": "PASS",
+      "seconds": 0.06,
+      "detail": null
+    },
+    "settings.read_security": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "settings.read_activity": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "settings.profile_save_reload_restore": {
+      "status": "PASS",
+      "seconds": 0.34,
+      "detail": null
+    },
+    "settings.reject_invalid_preferences": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "settings.reject_invalid_profile": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "settings.reject_invalid_notifications": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "copilot.reject_without_consent": {
+      "status": "PASS",
+      "seconds": 0.02,
+      "detail": null
+    },
+    "dvc.tools_available": {
+      "status": "PASS",
+      "seconds": 0.22,
+      "detail": null
+    },
+    "dvc.real_push": {
+      "status": "PASS",
+      "seconds": 16.31,
+      "detail": null
+    },
+    "dvc.real_restore_checksum": {
+      "status": "PASS",
+      "seconds": 5.58,
+      "detail": null
+    },
+    "online.configure_pinned_reference": {
+      "status": "PASS",
+      "seconds": 0.09,
+      "detail": null
+    },
+    "online.real_capture_and_labels": {
+      "status": "PASS",
+      "seconds": 6.8,
+      "detail": null
+    },
+    "online.real_closed_window_drift_and_quality": {
+      "status": "PASS",
+      "seconds": 71.8,
+      "detail": null
+    },
+    "security.invalid_login_denied": {
+      "status": "PASS",
+      "seconds": 0.45,
+      "detail": null
+    },
+    "security.invalid_refresh_denied": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "security.profile_role_injection_denied": {
+      "status": "PASS",
+      "seconds": 0.02,
+      "detail": null
+    },
+    "auth.refresh_real_token": {
+      "status": "PASS",
+      "seconds": 0.53,
+      "detail": null
+    },
+    "security.anonymous_profile_denied": {
+      "status": "PASS",
+      "seconds": 0.06,
+      "detail": null
+    },
+    "security.qa_password_change_login_restore": {
+      "status": "PASS",
+      "seconds": 3.86,
+      "detail": null
+    },
+    "validation.feedback_rejects_invalid_0": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "validation.feedback_rejects_invalid_1": {
+      "status": "PASS",
+      "seconds": 0.02,
+      "detail": null
+    },
+    "validation.feedback_rejects_invalid_2": {
+      "status": "PASS",
+      "seconds": 0.03,
+      "detail": null
+    },
+    "security.validation_does_not_echo_credentials": {
+      "status": "PASS",
+      "seconds": 0.02,
+      "detail": null
+    },
+    "isolation.real_b_denied_a_project": {
+      "status": "PASS",
+      "seconds": 0.27,
+      "detail": null
+    },
+    "isolation.real_b_denied_a_dataset": {
+      "status": "PASS",
+      "seconds": 0.66,
+      "detail": null
+    },
+    "isolation.real_b_denied_a_model": {
+      "status": "PASS",
+      "seconds": 0.01,
+      "detail": null
+    },
+    "isolation.real_b_denied_a_deployment": {
+      "status": "PASS",
+      "seconds": 0.09,
+      "detail": null
+    },
+    "isolation.real_b_denied_a_prediction_ids": {
+      "status": "PASS",
+      "seconds": 0.04,
+      "detail": null
+    },
+    "isolation.real_b_denied_a_experiment_runs": {
+      "status": "PASS",
+      "seconds": 0.07,
+      "detail": null
+    },
+    "isolation.real_b_denied_a_copilot_project": {
+      "status": "PASS",
+      "seconds": 0.08,
+      "detail": null
+    },
+    "isolation.real_b_denied_a_alert": {
+      "status": "PASS",
+      "seconds": 0.02,
+      "detail": null
+    },
+    "isolation.real_b_inventory_excludes_a": {
+      "status": "PASS",
+      "seconds": 0.15,
+      "detail": null
+    },
+    "rollout.real_canary_configuration": {
+      "status": "PASS",
+      "seconds": 1.27,
+      "detail": null
+    },
+    "rollout.real_canary_prediction": {
+      "status": "PASS",
+      "seconds": 0.26,
+      "detail": null
+    },
+    "rollout.stopped_canary_falls_back_to_stable": {
+      "status": "PASS",
+      "seconds": 0.44,
+      "detail": null
+    },
+    "experiments.canonical_project_association": {
+      "status": "PASS",
+      "seconds": 0.23,
+      "detail": null
+    }
+  },
+  "ai_cases": [
+    {
+      "case": "greeting_fr",
+      "status": "PASS",
+      "source_kinds": []
+    },
+    {
+      "case": "multiple_dashboard_tasks",
+      "status": "PASS",
+      "source_kinds": [
+        "model_quality",
+        "models",
+        "overview"
+      ]
+    },
+    {
+      "case": "missing_evidence",
+      "status": "PASS",
+      "source_kinds": [
+        "deployments",
+        "overview"
+      ]
+    }
+  ],
+  "history": [
+    "Initial real experiment import failed with duplicate workspace_experiments primary key; fixed with savepoint and ownership recheck.",
+    "Initial real rollback was acknowledged before its state was visible; explicit transaction commit added before response.",
+    "First multitask AI attempt returned HTTP 502; initial cause not confirmed. Operator initiated rechecks, no automatic retries.",
+    "AI QA initially required model_versions exclusively; model_quality is also a valid source and is now accepted.",
+    "AI cross-task comparison wording prompted a stronger metric-comparability instruction; final answer explicitly separates task families."
+  ],
+  "limitations": [
+    "Positive administrator checks remain unverified.",
+    "No new Slack/email messages were sent. External integration delivery not rerun.",
+    "No load/soak test, disaster recovery or deployment on a freshly rebuilt API image was performed.",
+    "Host capacity must be checked on the target installation; local capacity details are not published.",
+    "Backend test runner emitted 25 warnings, including asynchronous mock cleanup warnings.",
+    "Browser review covers USER permissions; positive administrator/installation/storage controls remain unverified.",
+    "Browser smoke review now covers all USER sections, but is not exhaustive for every control or every browser/device.",
+    "Some reviewed models lack model cards; the documented QA models passed 4/4 checks.",
+    "Overview includes owned experiments without a project; project counters intentionally count associated experiments only."
+  ],
+  "follow_up_date": "2026-12-07",
+  "follow_up_backend": {
+    "workspace_api_tests": 7,
+    "passed": 7,
+    "note": "Targeted replay after adding canonical project_id to experiment responses; previous full backend run remains 449 passed."
+  },
+  "browser_review": {
+    "account_role": "USER",
+    "style_changes": false,
+    "external_messages_sent": false,
+    "projects": "Search and project details: Datasets, Runs, Models and Deployments tabs verified.",
+    "datasets": "Search, real 442-row preview, Next showing rows 51-100, version-one baseline verified.",
+    "experiments": "Select a populated experiment, inspect two runs and recorded regression metrics.",
+    "models": "Some reviewed models lacked model cards; documented QA models passed 4/4 checks.",
+    "deployments": "Details and empty prediction form opened; no existing deployment stopped or changed.",
+    "monitoring": "Traffic metric switched to p95, Window History and saved drift report opened.",
+    "alerts": "Rule form opens with in-app default and disabled submission when incomplete; incident details opened; no existing incident resolved and no Slack delivery sent.",
+    "services": "Service details expose version/uptime/resources; second page verified.",
+    "copilot": "Starter fills input without sending, history expands/collapses, small-screen drawer opens/closes, composer visible without horizontal document overflow, viewport reset.",
+    "settings": "Ten USER panels inspected; no account values saved or saved credentials changed."
+  },
+  "publication_note": "Local QA resource names use publication aliases; measured results and limitations are unchanged."
+}

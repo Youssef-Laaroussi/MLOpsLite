@@ -61,3 +61,6 @@ docs/
 mkdocs.yml
 .agents/
 .gemini/
+
+scratch/
+scripts/issues_data/

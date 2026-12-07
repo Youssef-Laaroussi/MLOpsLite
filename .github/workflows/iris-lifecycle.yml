@@ -22,6 +22,7 @@ jobs:
       - run: python -m pip install -r examples/iris/requirements.txt
       - name: Start the local stack
         run: |
+          python3 scripts/configure_local.py
           docker compose build mlite-serving
           docker compose up -d --build mlite-api
           docker compose up minio-create-buckets
@@ -30,8 +31,16 @@ jobs:
           MLFLOW_TRACKING_URI: http://localhost:5000
           MLFLOW_S3_ENDPOINT_URL: http://localhost:9000
           AWS_ACCESS_KEY_ID: mlite_minio_admin
-          AWS_SECRET_ACCESS_KEY: PRIVATE_STORAGE_PASSWORD
-        run: python scripts/test_iris_lifecycle.py
+        run: |
+          ci_installation_code="$MLITE_SETUP_TOKEN"
+          set -a
+          . ./.env
+          set +a
+          export MLITE_SETUP_TOKEN="$ci_installation_code"
+          export MLFLOW_TRACKING_URI=http://localhost:5000
+          export MLFLOW_S3_ENDPOINT_URL=http://localhost:9000
+          export MINIO_ENDPOINT=http://localhost:9000
+          python scripts/test_iris_lifecycle.py
       - name: Service diagnostics
         if: failure()
         run: docker compose logs --tail=60

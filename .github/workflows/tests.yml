@@ -21,7 +21,7 @@ jobs:
         env:
           POSTGRES_DB: mlite_test_db
           POSTGRES_USER: mlite_user
-          POSTGRES_PASSWORD: PRIVATE_DATABASE_PASSWORD
+          POSTGRES_PASSWORD: ci-only-database-password
         ports:
           - 5432:5432
         options: >-
@@ -34,7 +34,7 @@ jobs:
         image: minio/minio:RELEASE.2024-05-10T01-41-38Z
         env:
           MINIO_ROOT_USER: mlite_minio_admin
-          MINIO_ROOT_PASSWORD: PRIVATE_STORAGE_PASSWORD
+          MINIO_ROOT_PASSWORD: ci-only-storage-password
         ports:
           - 9000:9000
         options: >-
@@ -45,10 +45,10 @@ jobs:
           --health-retries 5
 
     env:
-      DATABASE_URL: postgresql+asyncpg://mlite_user:PRIVATE_DATABASE_PASSWORD@localhost:5432/mlite_test_db
+      DATABASE_URL: postgresql+asyncpg://mlite_user:ci-only-database-password@localhost:5432/mlite_test_db
       MINIO_ENDPOINT: http://localhost:9000
       MINIO_ROOT_USER: mlite_minio_admin
-      MINIO_ROOT_PASSWORD: PRIVATE_STORAGE_PASSWORD
+      MINIO_ROOT_PASSWORD: ci-only-storage-password
       MLITE_JWT_SECRET_KEY: test-ci-secret-key-32bytes-long!!
       MLFLOW_TRACKING_URI: http://localhost:5000
 

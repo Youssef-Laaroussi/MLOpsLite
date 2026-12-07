@@ -17,7 +17,7 @@ from packages.core.storage.client import StorageClient
 
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "http://localhost:9000")
 MINIO_ACCESS_KEY = os.getenv("MINIO_ROOT_USER", "mlite_minio_admin")
-MINIO_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD", "PRIVATE_STORAGE_PASSWORD")
+MINIO_SECRET_KEY = os.getenv("MINIO_ROOT_PASSWORD", os.getenv("AWS_SECRET_ACCESS_KEY", ""))
 TEST_BUCKET = "mlite-integration-tests"
 
 

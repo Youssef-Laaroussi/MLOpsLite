@@ -14,8 +14,8 @@ Get MLOpsLite running locally in 3 commands:
 git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git
 cd MLOpsLite
 
-# 2. Copy the default environment configuration
-cp .env.example .env
+# 2. Generate private installation credentials
+python3 scripts/configure_local.py
 
 # 3. Launch all services in background mode
 docker compose up -d
@@ -99,6 +99,7 @@ Launch Docker Desktop and start MLOpsLite:
 ```bash
 git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git
 cd MLOpsLite
+python3 scripts/configure_local.py
 docker compose up -d
 ```
 
@@ -123,10 +124,10 @@ ssh root@your-server-ip
 # 2. Clone and configure
 git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git
 cd MLOpsLite
-cp .env.example .env
+python3 scripts/configure_local.py
 
-# 3. Bind to external server IP or domain in .env
-sed -i 's/localhost/your-server-ip/g' .env
+# 3. Keep private services bound to loopback.
+# For public hosting, configure TLS and a reverse proxy using the production guide.
 
 # 4. Launch services
 docker compose up -d

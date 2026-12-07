@@ -13,9 +13,8 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ## How Can I Contribute?
 
-### 1. Picking an Issue from our Roadmap
-We maintain an organized list of **40 structured GitHub Issues** divided into milestones:
-- Check our [ROADMAP.md](ROADMAP.md) to see available issues across Milestones M0 through M9.
+### 1. Picking an Issue
+- Check our [roadmap](ROADMAP.md) for validation priorities and [GitHub issues](https://github.com/Youssef-Laaroussi/MLOpsLite/issues) for current work.
 - Issues tagged with `good first issue` or `help wanted` are great starting points.
 - Comment on the issue to let others know you are working on it.
 

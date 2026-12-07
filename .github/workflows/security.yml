@@ -27,10 +27,13 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      - name: Check public files for secrets and personal paths
+        run: python scripts/check_publication.py
+
       - name: Install security tools
         run: |
           python -m pip install --upgrade pip
-          pip install bandit pip-audit
+          pip install -e ".[dev]" bandit pip-audit
 
       - name: Run Bandit SAST scan
         run: |
@@ -39,4 +42,4 @@ jobs:
 
       - name: Run Pip-Audit Dependency CVE scan
         run: |
-          pip-audit --desc on || true
+          pip-audit --desc on

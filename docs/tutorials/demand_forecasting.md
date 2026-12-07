@@ -26,7 +26,7 @@ Demand forecasting is a time-series regression task with unique production opera
 
 ## 2. Directory Structure
 
-The complete source code is located in [`examples/demand-forecasting/`](file:///path/to/Music/MLOpsLite/examples/demand-forecasting):
+The complete source code is located in [`examples/demand-forecasting/`](../../examples/demand-forecasting/README.md):
 
 ```text
 examples/demand-forecasting/

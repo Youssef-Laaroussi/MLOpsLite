@@ -33,7 +33,7 @@ def configure_mlflow_environment(
     )
     os.environ.setdefault(
         "AWS_SECRET_ACCESS_KEY",
-        str(aws_secret_key or os.getenv("MINIO_ROOT_PASSWORD", "PRIVATE_STORAGE_PASSWORD")),
+        str(aws_secret_key or os.getenv("MINIO_ROOT_PASSWORD", "")),
     )
     os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-1")
     os.environ.setdefault("MLFLOW_S3_IGNORE_TLS", "true")

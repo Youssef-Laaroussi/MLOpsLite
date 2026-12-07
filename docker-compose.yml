@@ -18,7 +18,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-mlite_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-PRIVATE_DATABASE_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python3 scripts/configure_local.py or configure POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-mlite_db}
       POSTGRES_MULTIPLE_DATABASES: ${POSTGRES_MULTIPLE_DATABASES:-mlite_db,mlflow_db}
     volumes:
@@ -45,7 +45,7 @@ services:
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-mlite_minio_admin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-PRIVATE_STORAGE_PASSWORD}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run python3 scripts/configure_local.py or configure MINIO_ROOT_PASSWORD in .env}
     volumes:
       - mlite_minio_data:/data
     ports:
@@ -73,7 +73,7 @@ services:
       - mlite-network
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-mlite_minio_admin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-PRIVATE_STORAGE_PASSWORD}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run python3 scripts/configure_local.py or configure MINIO_ROOT_PASSWORD in .env}
       MINIO_DATASETS_BUCKET: ${MINIO_DATASETS_BUCKET:-mlite-datasets}
       MINIO_MLFLOW_BUCKET: ${MINIO_MLFLOW_BUCKET:-mlflow-artifacts}
       MINIO_EVALUATIONS_BUCKET: ${MINIO_EVALUATIONS_BUCKET:-mlite-evaluations}
@@ -104,7 +104,7 @@ services:
       MLFLOW_S3_ENDPOINT_URL: http://mlite-storage:9000
       MLFLOW_S3_IGNORE_TLS: "true"
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-mlite_minio_admin}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-PRIVATE_STORAGE_PASSWORD}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Run python3 scripts/configure_local.py or configure MINIO_ROOT_PASSWORD in .env}
       AWS_DEFAULT_REGION: us-east-1
     volumes:
       - mlite_mlflow_data:/mlflow
@@ -116,7 +116,7 @@ services:
       mlflow server
       --host 0.0.0.0
       --port 5000
-      --backend-store-uri postgresql://${POSTGRES_USER:-mlite_user}:${POSTGRES_PASSWORD:-PRIVATE_DATABASE_PASSWORD}@mlite-db:5432/mlflow_db
+      --backend-store-uri postgresql://${POSTGRES_USER:-mlite_user}:${POSTGRES_PASSWORD:?Run python3 scripts/configure_local.py or configure POSTGRES_PASSWORD in .env}@mlite-db:5432/mlflow_db
       --default-artifact-root s3://${MINIO_MLFLOW_BUCKET:-mlflow-artifacts}/
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:5000/health')\" || exit 1"]
@@ -142,14 +142,14 @@ services:
       mlflow:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-mlite_user}:${POSTGRES_PASSWORD:-PRIVATE_DATABASE_PASSWORD}@mlite-db:5432/${POSTGRES_DB:-mlite_db}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-mlite_user}:${POSTGRES_PASSWORD:?Run python3 scripts/configure_local.py or configure POSTGRES_PASSWORD in .env}@mlite-db:5432/${POSTGRES_DB:-mlite_db}
       MINIO_ENDPOINT: http://mlite-storage:9000
       MINIO_DATASETS_BUCKET: ${MINIO_DATASETS_BUCKET:-mlite-datasets}
       MINIO_EVALUATIONS_BUCKET: ${MINIO_EVALUATIONS_BUCKET:-mlite-evaluations}
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-mlite_minio_admin}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-PRIVATE_STORAGE_PASSWORD}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Run python3 scripts/configure_local.py or configure MINIO_ROOT_PASSWORD in .env}
       MLFLOW_TRACKING_URI: http://mlflow:5000
-      SECRET_KEY: ${SECRET_KEY:-mlite_dev_secret_key_change_in_production_32bytes!}
+      SECRET_KEY: ${SECRET_KEY:?Run python3 scripts/configure_local.py or configure SECRET_KEY in .env}
       MLITE_SETUP_TOKEN: "${MLITE_SETUP_TOKEN:-}"
       MLITE_ALLOW_REGISTRATION: "${MLITE_ALLOW_REGISTRATION:-true}"
       MLITE_INTEGRATION_ALLOWED_HOSTS: "${MLITE_INTEGRATION_ALLOWED_HOSTS:-}"

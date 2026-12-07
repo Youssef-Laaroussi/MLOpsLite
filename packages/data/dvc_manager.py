@@ -29,7 +29,7 @@ class DVCManager:
         self.remote_url = remote_url or f"s3://{self.DEFAULT_BUCKET}/{self.DEFAULT_PREFIX}"
         self.minio_endpoint = minio_endpoint or os.getenv("MINIO_ENDPOINT", "http://localhost:9000")
         self.access_key = access_key or os.getenv("AWS_ACCESS_KEY_ID", "mlite_minio_admin")
-        self.secret_key = secret_key or os.getenv("AWS_SECRET_ACCESS_KEY", "PRIVATE_STORAGE_PASSWORD")
+        self.secret_key = secret_key or os.getenv("AWS_SECRET_ACCESS_KEY", "")
 
     @property
     def is_dvc_installed(self) -> bool:

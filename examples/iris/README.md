@@ -23,6 +23,7 @@ This starter example walks you through the entire MLOpsLite lifecycle using the 
 From the repository root:
 
 ```bash
+python3 scripts/configure_local.py
 docker compose build mlite-serving
 docker compose up -d --build
 docker compose up minio-create-buckets
@@ -37,11 +38,12 @@ Use your actual personal account credentials for the acceptance scenario:
 ```bash
 MLFLOW_S3_ENDPOINT_URL=http://localhost:9000 \
 AWS_ACCESS_KEY_ID=mlite_minio_admin \
-AWS_SECRET_ACCESS_KEY=PRIVATE_STORAGE_PASSWORD \
+AWS_SECRET_ACCESS_KEY=YOUR_GENERATED_MINIO_PASSWORD \
 ADMIN_USER=YOUR_USERNAME ADMIN_PASSWORD=YOUR_PASSWORD \
 python scripts/test_iris_lifecycle.py
 ```
 
+Read the generated MinIO password from your private `.env`; never paste it into issues or commits.
 With custom credentials or ports, supply the matching local MinIO endpoint and
 credentials, plus `ADMIN_USER`, `ADMIN_PASSWORD`, and `MLITE_API_URL` as needed.
 The test creates uniquely named resources and stops the inference container after

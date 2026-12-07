@@ -311,7 +311,8 @@ def seed():
 
     def api_key():
         result = request(
-            "POST", "/auth/api-keys", expected=201, json={"name": "QA temporary key", "scopes": {}}
+            "POST", "/auth/api-keys", expected=201,
+            json={"name": "QA temporary key", "scopes": {"permissions": ["project:view"]}}
         )
         with httpx.Client(base_url=BASE, headers={"X-API-Key": result["key"]}, timeout=30) as keyed:
             ensure(keyed.get("/auth/me").status_code == 200, "API key cannot authenticate")
@@ -323,7 +324,13 @@ def seed():
     if not admin_file.exists():
         print("SKIP administrator checks: provide MLITE_QA_ADMIN_FILE", flush=True)
         return
-    login(admin=True)
+    try:
+        login(admin=True)
+    except AssertionError:
+        STATE["checks"]["admin.authentication"] = {"status": "BLOCKED", "detail": "The supplied private administrator credentials are not accepted; existing credentials were not changed."}
+        save()
+        print("BLOCKED administrator checks: supplied credentials rejected", flush=True)
+        return
     check(
         "admin.storage_inventory",
         lambda: {"response_type": type(request("GET", "/settings/storage/")).__name__},
@@ -670,11 +677,7 @@ def serve(verify_only=False):
                     f"/deployments/{deployment['id']}/feedback",
                     expected=201,
                     json={
-                        "prediction_id": STATE["prefix"]
-                        + "-prediction-"
-                        + secrets.token_hex(6)
-                        + "-"
-                        + str(index),
+                        "prediction_id": prediction["prediction_ids"][index],
                         "ground_truth": truth,
                         "predicted_value": value,
                         "latency_ms": prediction["latency_ms"],
@@ -1084,15 +1087,16 @@ def regression():
                 np.allclose(split.json()["predictions"], values),
                 "Regression feature order changed predictions",
             )
-        for truth, value in zip(trained["truth"], values):
+        captured_ids = predicted.json()["prediction_ids"]
+        ensure(len(captured_ids) == len(values), "Captured prediction IDs do not match output rows")
+        for prediction_id, truth in zip(captured_ids, trained["truth"]):
             request(
                 "POST",
                 f"/deployments/{deployment['id']}/feedback",
                 expected=201,
                 json={
-                    "prediction_id": STATE["prefix"] + "-reg-" + secrets.token_hex(6),
+                    "prediction_id": prediction_id,
                     "ground_truth": truth,
-                    "predicted_value": value,
                 },
             )
         report = request("GET", "/monitoring/performance/" + model)[0]
@@ -1115,14 +1119,15 @@ def regression():
 
     def invalid_label_and_recovery():
         before = request("GET", "/monitoring/performance/" + model)[0]["sample_count"]
+        fresh = request("POST", f"/deployments/{deployment['id']}/predict", json={"inputs": [trained["inputs"][0]]})
+        prediction_id = fresh["prediction_ids"][0]
         request(
             "POST",
             f"/deployments/{deployment['id']}/feedback",
             expected=422,
             json={
-                "prediction_id": STATE["prefix"] + "-reg-invalid",
-                "ground_truth": 1.5,
-                "predicted_value": "not-a-number",
+                "prediction_id": prediction_id,
+                "ground_truth": "not-a-number",
             },
         )
         request(
@@ -1130,9 +1135,8 @@ def regression():
             f"/deployments/{deployment['id']}/feedback",
             expected=201,
             json={
-                "prediction_id": STATE["prefix"] + "-reg-recovery-" + secrets.token_hex(6),
+                "prediction_id": prediction_id,
                 "ground_truth": trained["truth"][0],
-                "predicted_value": trained["predictions"][0],
             },
         )
         report = request("GET", "/monitoring/performance/" + model)[0]

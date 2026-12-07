@@ -41,15 +41,19 @@ describe("Automatic monitoring evidence", () => {
       drift: report, error: null, quality_error: null,
       quality: { degraded: true, metrics: { accuracy: .5 }, sample_count: 30, context: { label_coverage: .3, compared_metrics: ["accuracy"] } } }];
     const onReport = show();
-    fireEvent.click(await screen.findByRole("button", { name: "50.0% features · Open report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Window History" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open report" }));
     expect(onReport).toHaveBeenCalledWith(report);
     expect(screen.getByText("Degradation detected")).toBeTruthy();
-    expect(screen.getByText("Label coverage: 30.0%")).toBeTruthy();
+    fireEvent.click(screen.getByText("View metrics"));
+    expect(screen.getByText("Label coverage")).toBeTruthy();
+    expect(screen.getByText("30.0 %")).toBeTruthy();
   });
 
   it("pins the explicitly selected older reference version when saving", async () => {
     vi.mocked(api.put).mockResolvedValue({ data: {} });
     show();
+    fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
     fireEvent.change(await screen.findByLabelText("Reference dataset"), { target: { value: "dataset" } });
     await screen.findByRole("option", { name: /^v1 ·/ });
     fireEvent.change(screen.getByLabelText("Pinned reference version"), { target: { value: "v1" } });
@@ -63,7 +67,7 @@ describe("Automatic monitoring evidence", () => {
     vi.mocked(api.post).mockResolvedValue({ data: { matched_labels: 1 } });
     show();
     await screen.findByText("Not configured");
-    fireEvent.click(screen.getByText("Send real outcomes to measure model quality"));
+    fireEvent.click(screen.getByRole("button", { name: "Real Outcomes" }));
     fireEvent.click(screen.getByRole("button", { name: "Show recent prediction IDs" }));
     await screen.findByText(/"prediction_id": "real-id"/);
     fireEvent.change(screen.getByLabelText("Observed outcomes (JSON array)"), { target: { value: '[{"prediction_id":"real-id","ground_truth":0}]' } });

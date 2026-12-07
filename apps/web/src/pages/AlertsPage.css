@@ -34,7 +34,7 @@
 .alerts-charts,.alerts-bottom { display:grid; gap:12px; }
 .alerts-charts,.alerts-bottom { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .alerts-charts > :last-child:nth-child(odd) { grid-column:1/-1; }
-.alerts-charts > :last-child:nth-child(odd) .alerts-breakdown { max-width:460px; }
+.alerts-charts > :last-child:nth-child(odd) .alerts-breakdown { width:100%; max-width:460px; margin-inline:auto; }
 .alerts-panel { min-width:0; padding:9px 12px 12px; border-radius:11px; background:linear-gradient(135deg,#fff,#f8fafb); }
 .alerts-panel h2 { display:flex; align-items:center; flex-wrap:wrap; gap:7px; margin:0 0 10px; font-family:inherit; font-size:16px; font-weight:750; line-height:1.2; }
 .alerts-panel h2 > svg { flex:none; color:#56647d; }

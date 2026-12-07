@@ -324,6 +324,8 @@ async def _proxy_inference(deployment_id, service, path, payload=None):
     if deployment.status != DeploymentStatus.RUNNING:
         raise HTTPException(409, "This deployment is not running.")
     name = f"mlite-{deployment.model_name}-v{deployment.model_version}-{deployment.port}"
+    import time
+    request_started, request_status = time.perf_counter(), 502
     try:
         async with httpx.AsyncClient(timeout=30) as client:
             response = await client.request(
@@ -331,13 +333,25 @@ async def _proxy_inference(deployment_id, service, path, payload=None):
                 json=payload, headers=serving_headers(deployment.config),
             )
         from fastapi.responses import JSONResponse
+        request_status = response.status_code
         result = response.json()
         if path == "predict" and response.status_code == 200:
             from packages.monitoring.capture import capture_predictions
             result = await capture_predictions(service.session, deployment, payload, result)
         return JSONResponse(result, status_code=response.status_code)
     except (httpx.HTTPError, ValueError) as exc:
+        request_status = 502
         raise HTTPException(502, "The inference container could not be reached.") from exc
+    except HTTPException as exc:
+        request_status = exc.status_code
+        raise
+    except Exception:
+        request_status = 500
+        raise
+    finally:
+        if path == "predict":
+            from packages.alerting.window_metrics import record_request
+            await record_request(deployment.id, (time.perf_counter()-request_started)*1000, request_status)
 
 
 class RolloutAnalysis(BaseModel):

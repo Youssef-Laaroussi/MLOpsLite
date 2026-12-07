@@ -1,4 +1,7 @@
+import { chartAxisStyle, chartGridStyle } from "../components/charts/axisStyle";
+import { uiText, useUiLanguage } from "../i18n";
 import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
+import { useRefreshInterval } from "../context/AccountSettings";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -8,7 +11,7 @@ import {
   Rocket, Search, Server, Settings, ShieldCheck, Timer, X,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { api, fetchDeployments, fetchProjects, fetchSystemServices, fetchSystemStats, pingDeployment } from "../api/client";
+import { api, fetchDeployments, fetchProjects, fetchServiceRuntime, fetchSystemServices, fetchSystemStats, pingDeployment } from "../api/client";
 import "./ServicesPage.css";
 
 const statuses = { Healthy: "#13a52e", Degraded: "var(--services-degraded-accent)", Down: "#e33336", Stopped: "#6a788d", Unknown: "#aab5c3" };
@@ -64,16 +67,19 @@ function formatEventAge(observedAt: number, now: number) {
 }
 
 function Panel({ title, children, action, showInfo = true }: { title: string; children: ReactNode; action?: ReactNode; showInfo?: boolean }) {
+  useUiLanguage();
   return <section className="overview-card services-panel">
-    <h2>{title}{showInfo && <Info size={14} aria-hidden="true" />}{action}</h2>{children}
+    <h2>{uiText(title)}{showInfo && <Info size={14} aria-hidden="true" />}{action}</h2>{children}
   </section>;
 }
 
 function Ring({ background, children }: { background?: string; children: ReactNode }) {
+  useUiLanguage();
   return <div className="services-ring" style={{ backgroundImage: background }}><div>{children}</div></div>;
 }
 
 function ServiceTrend({ values, color }: { values: number[]; color: string }) {
+  useUiLanguage();
   if (values.length < 2) return null;
   const min = Math.min(...values);
   const range = Math.max(1, Math.max(...values) - min);
@@ -84,11 +90,15 @@ function ServiceTrend({ values, color }: { values: number[]; color: string }) {
 }
 
 export function ServicesPage() {
+  useUiLanguage();
+  const refreshInterval = useRefreshInterval();
+  const runtime = useQuery({ queryKey: ["services-runtime"], queryFn: fetchServiceRuntime, refetchInterval: refreshInterval });
   const chartGradientId = useId();
   const [search, setSearch] = useState("");
   const [project, setProject] = useState("");
   const [status, setStatus] = useState("");
   const [type, setType] = useState("");
+  const [servicePage, setServicePage] = useState(1);
   const [history, setHistory] = useState<Snapshot[]>([]);
   const [showEvents, setShowEvents] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -159,8 +169,15 @@ export function ServicesPage() {
     && (!status || service.status === status) && (!type || service.type === type)
     && (!query || [service.name, service.type, projectLabel(service), service.probeName].some(value => value?.toLowerCase().includes(query)));
   const services = inventory.filter(matches);
-  const visibleCheckedCount = services.filter(service => checkedServices.has(service.id)).length;
-  const allVisibleChecked = services.length > 0 && visibleCheckedCount === services.length;
+  const servicePageCount = Math.max(1, Math.ceil(services.length / 5));
+  const currentServicePage = Math.min(servicePage, servicePageCount);
+  const servicePageStart = (currentServicePage - 1) * 5;
+  const pageServices = services.slice(servicePageStart, servicePageStart + 5);
+  const visibleCheckedCount = pageServices.filter(service => checkedServices.has(service.id)).length;
+  const allVisibleChecked = pageServices.length > 0 && visibleCheckedCount === pageServices.length;
+
+  useEffect(() => { setServicePage(1); }, [search, project, status, type]);
+  useEffect(() => { setServicePage(page => Math.min(page, servicePageCount)); }, [servicePageCount]);
 
   function setServicesChecked(ids: string[], checked: boolean) {
     setCheckedServices(previous => {
@@ -185,6 +202,16 @@ export function ServicesPage() {
       .map(service => ({ service, observedAt: snapshot.observedAt, previous: previous.get(service.id) }));
   }).reverse();
   const selected = inventory.find(service => service.id === selectedId);
+  const selectedRuntime = selected ? runtime.data?.services[selected.id] : undefined;
+  const uptimeSeconds = selectedRuntime?.uptime_seconds;
+  const selectedUptime = uptimeSeconds == null ? selectedRuntime?.uptime_text ?? (runtime.isPending ? "Loading…" : "Unavailable")
+    : uptimeSeconds >= 86400 ? `${Math.floor(uptimeSeconds / 86400)}d ${Math.floor(uptimeSeconds % 86400 / 3600)}h`
+      : uptimeSeconds >= 3600 ? `${Math.floor(uptimeSeconds / 3600)}h ${Math.floor(uptimeSeconds % 3600 / 60)}m`
+        : uptimeSeconds >= 60 ? `${Math.floor(uptimeSeconds / 60)}m` : `${Math.floor(uptimeSeconds)}s`;
+  const selectedResources = selectedRuntime?.resources_text ?? ([
+    selectedRuntime?.cpu_percent != null ? `${selectedRuntime.cpu_percent}% CPU` : null,
+    selectedRuntime?.memory_mb != null ? `${selectedRuntime.memory_mb} MB RAM` : null,
+  ].filter(Boolean).join(" · ") || (runtime.isPending ? "Loading…" : "Unavailable"));
   const resourceItems = ([
     ["CPU", "cpu", Cpu], ["Memory", "memory", MemoryStick], ["Storage", "storage", Database],
   ] as const).map(([label, key, Icon]) => ({
@@ -203,7 +230,7 @@ export function ServicesPage() {
   async function sync() {
     setSyncing(true);
     try {
-      await Promise.all([subsystems.refetch(), platform.refetch(), stats.refetch(), deployments.refetch(), projects.refetch(),
+      await Promise.all([subsystems.refetch(), platform.refetch(), stats.refetch(), deployments.refetch(), projects.refetch(), runtime.refetch(),
         ...probes.map(probe => probe.refetch())]);
     } finally {
       setSyncing(false);
@@ -212,32 +239,32 @@ export function ServicesPage() {
 
   return <div className="services-dashboard">
     <header className="overview-hero services-hero">
-      <div><h1>Services</h1><p>Manage and monitor the core services of your MLOps platform, including the API, MLflow, storage, and databases.</p></div>
+      <div><h1>{uiText("Services")}</h1><p>{uiText("Manage and monitor the core services of your MLOps platform, including the API, MLflow, storage, and databases.")}</p></div>
       <div className="services-lifecycle" aria-hidden="true">
         {([[Boxes, "Build"], [Box, "Run"], [Monitor, "Monitor"], [ShieldCheck, "Keep Healthy"]] as const).map(([Icon, label], index) =>
           <div key={label}><span className="services-stage-icon">
             <Icon size={42} strokeWidth={1.5} />
             {label === "Monitor" && <Activity className="services-screen-trend" size={23} strokeWidth={1.8} />}
-          </span><strong>{label}</strong>{index < 3 && <ArrowRight className="services-stage-arrow" size={23} />}</div>)}
+          </span><strong>{uiText(label)}</strong>{index < 3 && <ArrowRight className="services-stage-arrow" size={23} />}</div>)}
       </div>
     </header>
 
-    <div className="services-toolbar" role="group" aria-label="Service filters">
-      <label><Search size={15} /><input aria-label="Search services" placeholder="Search services (e.g., mlflow, api, postgres)…" value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <label><FolderGit2 size={15} /><select aria-label="Project" value={project} onChange={event => setProject(event.target.value)}>
-        <option value="">All Projects</option><option value="platform">Platform</option>
+    <div className="services-toolbar workspace-toolbar" role="group" aria-label={uiText("Service filters")}>
+      <label><Search size={15} /><input aria-label={uiText("Search services")} placeholder={uiText("Search services (e.g., mlflow, api, postgres)…")} value={search} onChange={event => setSearch(event.target.value)} /></label>
+      <label><FolderGit2 size={15} /><select aria-label={uiText("Project")} value={project} onChange={event => setProject(event.target.value)}>
+        <option value="">{uiText("All Projects")}</option><option value="platform">{uiText("Platform")}</option>
         {projects.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
-      <label><Layers size={15} /><select aria-label="Status" value={status} onChange={event => setStatus(event.target.value)}>
-        <option value="">All Statuses</option>{Object.keys(statuses).map(label => <option key={label}>{label}</option>)}
+      <label><Layers size={15} /><select aria-label={uiText("Status")} value={status} onChange={event => setStatus(event.target.value)}>
+        <option value="">{uiText("All Statuses")}</option>{Object.keys(statuses).map(label => <option key={label}>{uiText(label)}</option>)}
       </select></label>
-      <label><LayoutGrid size={15} /><select aria-label="Type" value={type} onChange={event => setType(event.target.value)}>
-        <option value="">All Types</option>{Object.keys(serviceKinds).map(label => <option key={label}>{label}</option>)}
+      <label><LayoutGrid size={15} /><select aria-label={uiText("Type")} value={type} onChange={event => setType(event.target.value)}>
+        <option value="">{uiText("All Types")}</option>{Object.keys(serviceKinds).map(label => <option key={label}>{uiText(label)}</option>)}
       </select></label>
-      <button className="secondary-action" type="button" disabled={syncing || loading} onClick={() => void sync()}><RefreshCw size={15} />{syncing ? "Syncing…" : "Sync Status"}</button>
-      <Link className="primary-action" to="/app/deployments" title="Add an inference service through Deployments"><Plus size={16} />Add Service</Link>
+      <button className="secondary-action" type="button" disabled={syncing || loading} onClick={() => void sync()}><RefreshCw size={15} />{syncing ? uiText("Syncing…") : uiText("Sync Status")}</button>
+      <Link className="primary-action" to="/app/deployments" title={uiText("Add an inference service through Deployments")}><Plus size={16} />{uiText("Add Service")}</Link>
     </div>
-    {(subsystems.isError || deployments.isError || platform.isError) && <p className="services-notice" role="status">Some service checks are unavailable.</p>}
+    {(subsystems.isError || deployments.isError || platform.isError) && <p className="services-notice" role="status">{uiText("Some service checks are unavailable.")}</p>}
 
     <div className="overview-kpis services-kpis">
       {([
@@ -253,9 +280,9 @@ export function ServicesPage() {
         const latest = readings[readings.length - 1];
         const delta = previous > 0 ? Math.round((latest - previous) / previous * 100) : null;
         return <div className="overview-card services-kpi" key={label}>
-          <Icon size={28} style={{ color }} aria-hidden="true" /><div><strong>{label}</strong>
+          <Icon size={28} style={{ color }} aria-hidden="true" /><div><strong>{uiText(label)}</strong>
             <b style={{ color: key === "Degraded" ? "var(--services-degraded-value)" : color }} title={key === null ? "Historical uptime unavailable" : undefined}>{hasInventory && key !== null ? count(services) : "—"}
-              {delta !== null && <small data-direction={delta < 0 ? "down" : "up"} title="Change since the previous check">
+              {delta !== null && <small data-direction={delta < 0 ? "down" : "up"} title={uiText("Change since the previous check")}>
                 {delta < 0 ? <ArrowDown size={11} aria-hidden="true" /> : delta > 0 ? <ArrowUp size={11} aria-hidden="true" /> : null}
                 {delta > 0 ? "+" : ""}{delta}%
               </small>}
@@ -266,12 +293,12 @@ export function ServicesPage() {
     </div>
 
     <div className="services-charts">
-      <Panel title="Service Health Over Time">
+      <Panel title={uiText("Service Health Over Time")}>
         <div className="services-chart-key">{Object.entries(chartColors).filter(([label]) =>
           ["Healthy", "Degraded", "Down"].includes(label) || history.some(snapshot => snapshot.services.some(service => service.status === label && matches(service))))
-          .map(([label, color]) => <span key={label}><i style={{ background: color }} />{label}</span>)}</div>
+          .map(([label, color]) => <span key={label}><i style={{ background: color }} />{uiText(label)}</span>)}</div>
         {timeline.length > 0 ?
-          <div className="services-chart" role="group" aria-label="Latest health check per day, collected while this page is open"><ResponsiveContainer width="100%" height="100%">
+          <div className="services-chart" role="group" aria-label={uiText("Latest health check per day, collected while this page is open")}><ResponsiveContainer width="100%" height="100%">
             <BarChart data={timeline} barCategoryGap="15%" margin={{ top: 7, right: 0, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id={chartGradientId} x2="0%" y2="100%">
@@ -279,30 +306,30 @@ export function ServicesPage() {
                   <stop offset="100%" stopColor={chartColors.Healthy} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="#edf0f3" />
-              <XAxis dataKey="observedAt" tickFormatter={timestamp => chartDate.format(timestamp)} minTickGap={8} tick={{ fill: "#182031", fontSize: 12, fontWeight: 600 }} tickLine={false} axisLine={false} height={23} />
-              <YAxis allowDecimals={false} domain={[0, (max: number) => max + 1]} tickCount={7} tick={{ fill: "#182031", fontSize: 12, fontWeight: 600 }} tickLine={false} axisLine={false} interval={0} width={33} />
+              <CartesianGrid {...chartGridStyle} />
+              <XAxis dataKey="observedAt" tickFormatter={timestamp => chartDate.format(timestamp)} minTickGap={8} height={23} {...chartAxisStyle} />
+              <YAxis allowDecimals={false} domain={[0, (max: number) => max + 1]} interval={0} width={33} {...chartAxisStyle} />
               <Tooltip labelFormatter={(_, items) => items[0] ? clock.format(items[0].payload.observedAt) : ""} cursor={{ fill: "#edf7ef" }} />
               {Object.entries(chartColors).map(([label, color]) => <Bar key={label} dataKey={label} stackId="services" fill={label === "Healthy" ? `url(#${chartGradientId})` : color} maxBarSize={50} isAnimationActive={false} />)}
             </BarChart>
           </ResponsiveContainer></div>
-        : <p className="services-empty">{loading ? "Checking service health…" : "No health checks available."}</p>}
+        : <p className="services-empty">{loading ? uiText("Checking service health…") : uiText("No health checks available.")}</p>}
       </Panel>
 
-      <Panel title="Resource Utilization (All Services)">
+      <Panel title={uiText("Resource Utilization (All Services)")}>
         <div className="services-gauges">{resourceItems.map(({ label, value }) => <Ring key={label} background={value === null ? undefined : `conic-gradient(#36b833, #078c0a ${value}%, #e6e9ec 0)`}>
           {label === "Storage" ? <Database size={25} aria-hidden="true" /> : <Cpu size={25} aria-hidden="true" />}
-          <strong>{value === null ? "—" : `${Math.round(value)}%`}</strong><span>{label}</span>
+          <strong>{value === null ? "—" : `${Math.round(value)}%`}</strong><span>{uiText(label)}</span>
         </Ring>)}</div>
       </Panel>
 
-      <Panel title="Service Distribution">
+      <Panel title={uiText("Service Distribution")}>
         <div className="services-distribution">
           <Ring background={slices.length ? `conic-gradient(${slices.join(", ")})` : undefined}>
-            <strong>{hasInventory ? services.length : "—"}</strong><span>Services</span>
+            <strong>{hasInventory ? services.length : "—"}</strong><span>{uiText("Services")}</span>
           </Ring>
           <dl>{categories.map(item => <div key={item.label}>
-            <dt><i aria-hidden="true" style={{ background: `linear-gradient(${item.startColor}, ${item.endColor})` }} /><span>{item.label}{services.length > 0 && ` (${Math.round(item.count / services.length * 100)}%)`}</span></dt>
+            <dt><i aria-hidden="true" style={{ background: `linear-gradient(${item.startColor}, ${item.endColor})` }} /><span>{uiText(item.label)}{services.length > 0 && ` (${Math.round(item.count / services.length * 100)}%)`}</span></dt>
             <dd>{hasInventory ? item.count : "—"}</dd>
           </div>)}</dl>
         </div>
@@ -310,88 +337,96 @@ export function ServicesPage() {
     </div>
 
     <div className="services-management">
-      <Panel title="Registered Services" showInfo={false} action={visibleCheckedCount > 0 && <small className="services-selected-count" role="status">{visibleCheckedCount} selected</small>}>
+      <Panel title={uiText("Registered Services")} showInfo={false} action={visibleCheckedCount > 0 && <small className="services-selected-count" role="status">{visibleCheckedCount}{uiText(" selected")}</small>}>
         <div className="services-scroll"><table className="overview-table services-table">
-          <thead><tr><th scope="col"><input type="checkbox" aria-label="Select all visible services" checked={allVisibleChecked}
+          <thead><tr><th scope="col"><input type="checkbox" aria-label={uiText("Select all visible services")} checked={allVisibleChecked}
             disabled={!hasInventory || services.length === 0} ref={input => { if (input) input.indeterminate = visibleCheckedCount > 0 && !allVisibleChecked; }}
-            onChange={event => setServicesChecked(services.map(service => service.id), event.target.checked)} /></th>
-            {["Service", "Type", "Project", "Version", "Status", "Uptime", "Resources", "Action"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-          <tbody>{hasInventory && services.map(service => {
+            onChange={event => setServicesChecked(pageServices.map(service => service.id), event.target.checked)} /></th>
+            {["Service", "Type", "Project", "Status", "Action"].map(label => <th key={label} scope="col">{uiText(label)}</th>)}</tr></thead>
+          <tbody>{hasInventory && pageServices.map(service => {
             const Icon = serviceKinds[service.type].Icon;
             const checked = checkedServices.has(service.id);
             return <tr key={service.id} data-checked={checked}>
-              <td><input type="checkbox" aria-label={`Select ${service.name}`} checked={checked} onChange={event => setServicesChecked([service.id], event.target.checked)} /></td>
+              <td><input type="checkbox" aria-label={uiText(`Select ${service.name}`)} checked={checked} onChange={event => setServicesChecked([service.id], event.target.checked)} /></td>
               <td><span className="services-inline" data-type={service.type}><Icon size={19} aria-hidden="true" /><strong>{service.name}</strong></span></td>
               <td><span className="services-tag">{service.type}</span></td><td>{projectLabel(service)}</td>
-              <td>{service.version ?? "—"}</td><td><span className="services-status" data-status={service.status}>{service.status}</span></td>
-              <td title="Historical uptime unavailable">—</td><td title="Per-service resource metrics unavailable">—</td>
+              <td><span className="services-status" data-status={service.status}>{uiText(service.status)}</span></td>
               <td><div className="services-row-actions">
-                <button className="services-open" type="button" aria-label={`Open ${service.name}`} onClick={() => setSelectedId(service.id)}>Open <ArrowUpRight size={12} aria-hidden="true" /></button>
-                <details><summary aria-label={`More actions for ${service.name}`}><EllipsisVertical size={16} aria-hidden="true" /></summary>
-                  {service.type === "Inference" ? <Link to="/app/deployments">Manage deployment</Link> : <Link to="/app/settings">Service settings</Link>}
+                <button className="services-open" type="button" aria-label={uiText(`Open ${service.name}`)} onClick={() => setSelectedId(service.id)}>{uiText("Open ")}<ArrowUpRight size={12} aria-hidden="true" /></button>
+                <details><summary aria-label={uiText(`More actions for ${service.name}`)}><EllipsisVertical size={16} aria-hidden="true" /></summary>
+                  {service.type === "Inference" ? <Link to="/app/deployments">{uiText("Manage deployment")}</Link> : <Link to="/app/settings">{uiText("Service settings")}</Link>}
                 </details>
               </div></td>
             </tr>;
-          })}{(!hasInventory || !services.length) && <tr><td colSpan={9} className="services-empty">{loading ? "Loading services…" : hasInventory ? "No services match these filters." : "Service inventory unavailable."}</td></tr>}</tbody>
+          })}{(!hasInventory || !services.length) && <tr><td colSpan={6} className="services-empty">{loading ? uiText("Loading services…") : hasInventory ? uiText("No services match these filters.") : uiText("Service inventory unavailable.")}</td></tr>}</tbody>
         </table></div>
+        {hasInventory && services.length > 0 && <nav className="services-pagination" aria-label={uiText("Services pagination")}>
+          <span role="status">{servicePageStart + 1}–{Math.min(servicePageStart + 5, services.length)} {uiText("of")} {services.length} {uiText("services")}</span>
+          <div>
+            <button type="button" disabled={currentServicePage === 1} onClick={() => setServicePage(currentServicePage - 1)}>{uiText("Previous")}</button>
+            <button type="button" disabled={currentServicePage === servicePageCount} onClick={() => setServicePage(currentServicePage + 1)}>{uiText("Next")}</button>
+          </div>
+        </nav>}
       </Panel>
 
-      <Panel title="Quick Actions" showInfo={false}>
+      <Panel title={uiText("Quick Actions")} showInfo={false}>
         <div className="services-quick">
-          <Link to="/app/deployments"><Box size={32} aria-hidden="true" /><span><strong>Add Service</strong><small>Register a new service</small></span></Link>
-          <button type="button" disabled><RotateCcw size={32} aria-hidden="true" /><span><strong>Restart Service</strong><small>Restart unavailable</small></span></button>
-          <Link to="/app/models"><Boxes size={32} aria-hidden="true" /><span><strong>Update Service</strong><small>Deploy a new model version</small></span></Link>
-          <Link to="/app/settings"><Settings size={32} aria-hidden="true" /><span><strong>Service Settings</strong><small>Open platform settings</small></span></Link>
+          <Link to="/app/deployments"><Box size={32} aria-hidden="true" /><span><strong>{uiText("Add Service")}</strong><small>{uiText("Register a new service")}</small></span></Link>
+          <button type="button" disabled><RotateCcw size={32} aria-hidden="true" /><span><strong>{uiText("Restart Service")}</strong><small>{uiText("Restart unavailable")}</small></span></button>
+          <Link to="/app/models"><Boxes size={32} aria-hidden="true" /><span><strong>{uiText("Update Service")}</strong><small>{uiText("Deploy a new model version")}</small></span></Link>
+          <Link to="/app/settings"><Settings size={32} aria-hidden="true" /><span><strong>{uiText("Service Settings")}</strong><small>{uiText("Open platform settings")}</small></span></Link>
         </div>
       </Panel>
     </div>
 
     <div className="services-lower">
-      <Panel title="Infrastructure Overview">
+      <Panel title={uiText("Infrastructure Overview")}>
         <div className="services-infrastructure">
           <dl className="services-infrastructure-details">
             {infrastructureItems.map(([Icon, label]) => <div key={label}>
-              <dt className="services-inline"><Icon size={15} aria-hidden="true" />{label}</dt>
-              <dd title={`${label} unavailable`}>—</dd>
+              <dt className="services-inline"><Icon size={15} aria-hidden="true" />{uiText(label)}</dt>
+              <dd title={uiText(`${label} unavailable`)}>—</dd>
             </div>)}
           </dl>
-          <div className="services-cluster"><h3>Resources (Cluster)</h3>{resourceItems.map(({ label, value, Icon }) => <div className="services-resource" key={label}>
-            <span className="services-inline"><Icon size={14} aria-hidden="true" />{label}</span>
+          <div className="services-cluster"><h3>{uiText("Resources (Cluster)")}</h3>{resourceItems.map(({ label, value, Icon }) => <div className="services-resource" key={label}>
+            <span className="services-inline"><Icon size={14} aria-hidden="true" />{uiText(label)}</span>
             <span className="services-track" aria-hidden="true">{value !== null && <i style={{ width: `${value}%` }} />}</span>
             <b>{value === null ? "—" : `${Math.round(value)}%`}</b>
           </div>)}
             <div className="services-resource services-network-io">
-              <span className="services-inline"><ArrowLeftRight size={14} aria-hidden="true" />Network (I/O)</span>
-              <b title="Network throughput unavailable">—</b>
+              <span className="services-inline"><ArrowLeftRight size={14} aria-hidden="true" />{uiText("Network (I/O)")}</span>
+              <b title={uiText("Network throughput unavailable")}>—</b>
             </div>
           </div>
         </div>
       </Panel>
 
-      <Panel title="Recent Service Events" action={events.length > 5 && <button type="button" aria-expanded={showEvents} onClick={() => setShowEvents(expanded => !expanded)}>
-        {showEvents ? "Show Less" : "View All Events"}<ChevronRight size={14} aria-hidden="true" />
+      <Panel title={uiText("Recent Service Events")} action={events.length > 5 && <button type="button" aria-expanded={showEvents} onClick={() => setShowEvents(expanded => !expanded)}>
+        {showEvents ? uiText("Show Less") : uiText("View All Events")}<ChevronRight size={14} aria-hidden="true" />
       </button>}>
         {events.length ? <ul className="services-events">{(showEvents ? events : events.slice(0, 5)).map(event => {
           const { service, observedAt, previous } = event;
           const { Icon, label } = eventKinds[service.status];
           return <li key={`${service.id}-${observedAt}`} data-status={service.status}>
             <Icon size={16} aria-hidden="true" />
-            <span><strong>{previous ? `Service status changed to ${service.status.toLowerCase()}` : label}</strong> — {service.name}{service.version && ` (${service.version})`}</span>
+            <span><strong>{previous ? `Service status changed to ${service.status.toLowerCase()}` : uiText(label)}</strong> — {service.name}{service.version && ` (${service.version})`}</span>
             <time dateTime={new Date(observedAt).toISOString()} title={clock.format(observedAt)}>{formatEventAge(observedAt, now)}</time>
           </li>;
-        })}</ul> : <p className="services-empty">No service events observed yet.</p>}
+        })}</ul> : <p className="services-empty">{uiText("No service events observed yet.")}</p>}
       </Panel>
     </div>
 
     {selected && <div className="services-overlay"><section className="overview-card services-dialog" role="dialog" aria-modal="true" aria-labelledby="service-details"
       onKeyDown={event => { if (event.key === "Escape") setSelectedId(undefined); }}>
-      <header><h2 id="service-details">{selected.name}</h2><button type="button" autoFocus aria-label="Close service details" onClick={() => setSelectedId(undefined)}><X size={18} /></button></header>
+      <header><h2 id="service-details">{selected.name}</h2><button type="button" autoFocus aria-label={uiText("Close service details")} onClick={() => setSelectedId(undefined)}><X size={18} /></button></header>
       <dl>
-        <div><dt>Type</dt><dd>{selected.type}</dd></div><div><dt>Status</dt><dd>{selected.status}</dd></div>
-        <div><dt>Project</dt><dd>{projectLabel(selected)}</dd></div><div><dt>Version</dt><dd>{selected.version ?? "—"}</dd></div>
-        <div><dt>Latest Probe</dt><dd>{selected.latency ?? "—"}</dd></div>
+        <div><dt>{uiText("Type")}</dt><dd>{selected.type}</dd></div><div><dt>{uiText("Status")}</dt><dd>{uiText(selected.status)}</dd></div>
+        <div><dt>{uiText("Project")}</dt><dd>{projectLabel(selected)}</dd></div><div><dt>{uiText("Version")}</dt><dd>{selected.version ?? "—"}</dd></div>
+        <div><dt>{uiText("Uptime")}</dt><dd title={selectedRuntime?.uptime_note ?? "Time since this container last started; not a historical availability percentage."}>{uiText(selectedUptime)}</dd></div>
+        <div><dt>{uiText("Resources")}</dt><dd title={selectedRuntime?.resources_text ?? "Live container CPU (100% = one core) and memory, excluding inactive file cache."}>{uiText(selectedResources)}</dd></div>
+        <div><dt>{uiText("Latest Probe")}</dt><dd>{selected.latency ?? "—"}</dd></div>
       </dl>
-      {selected.type === "Inference" && <Link className="primary-action" to="/app/deployments">Open Deployments <ArrowRight size={13} /></Link>}
+      {selected.type === "Inference" && <Link className="primary-action" to="/app/deployments">{uiText("Open Deployments ")}<ArrowRight size={13} /></Link>}
     </section></div>}
   </div>;
 }

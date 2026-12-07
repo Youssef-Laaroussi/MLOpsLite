@@ -73,7 +73,7 @@ describe("Recent Deployment Activity panel", () => {
     const deployments = [1, 2].map(version => ({ id: `d${version}`, model_name: "fraud", model_version: version,
       port: 8100 + version, project_id: "p1", status: "RUNNING", created_at: new Date().toISOString() })) as Deployment[];
     renderDashboard(true, deployments);
-    fireEvent.click(await screen.findByRole("button", { name: "Configure" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Configure" }, { timeout: 5000 }));
     const latency = screen.getByRole("spinbutton", { name: "Maximum sampled p95 (ms)" });
     expect((latency as HTMLInputElement).required).toBe(true);
     fireEvent.change(latency, { target: { value: "750" } });

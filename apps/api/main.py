@@ -26,11 +26,13 @@ from apps.api.middleware import register_middleware
 from apps.api.routers import (
     account_security,
     account_settings,
+    ai_settings,
     admin_workspaces,
     alerts,
     audit,
     auth,
     contact,
+    copilot,
     datasets,
     deployments,
     dvc,
@@ -97,6 +99,9 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     if settings.evaluation_interval_seconds > 0:
         from apps.worker.evaluation import evaluate_periodically
         tasks.append(asyncio.create_task(evaluate_periodically(settings.evaluation_interval_seconds)))
+    elif settings.alert_interval_seconds > 0:
+        from apps.worker.evaluation import evaluate_periodically
+        tasks.append(asyncio.create_task(evaluate_periodically(settings.alert_interval_seconds, automatic_only=True)))
     try:
         yield
     finally:
@@ -161,7 +166,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_workspaces.router)
     app.include_router(rollback.router, dependencies=[Depends(get_workspace_db)])
     protected = [Depends(get_workspace_db)]
-    for r in (projects, datasets, dvc, experiments, models, deployments, monitoring, online_monitoring, account_settings, settings_connections, alerts):
+    for r in (projects, datasets, dvc, experiments, models, deployments, monitoring, online_monitoring, account_settings, ai_settings, copilot, settings_connections, alerts):
         app.include_router(r.router, dependencies=protected)
 
     # ── Admin-only Documentation in Production ────────────────

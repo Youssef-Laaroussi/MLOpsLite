@@ -101,3 +101,36 @@ async def test_evaluated_rule_keeps_model_project_for_dashboard_filters():
         count, alerts = await evaluate_rules(session, engine)
     assert count == 1 and len(alerts) == 1
     assert engine.trigger_alert.call_args.kwargs["project_id"] == "project-iris"
+
+
+@pytest.mark.asyncio
+async def test_explicit_rule_routing_bypasses_account_defaults_without_losing_rule_identity():
+    from packages.core.models.account_settings import AccountSettings
+    session = AsyncMock()
+    session.info = {"workspace_user_id": "owner"}
+    session.get.return_value = AccountSettings(user_id="owner", notifications={"channels": {"slack": True}})
+    notifier = MagicMock(spec=NotificationManager)
+    notifier.broadcast_alert = AsyncMock(return_value=[True])
+    engine = AlertEngine(session, notifier)
+    engine.is_in_cooldown = AsyncMock(return_value=False)
+    details = {"rule_id": "rule-a", "notification_channel_ids": ["channel-a"]}
+    alert = await engine.trigger_alert("RULE_DRIFT_SHARE", "Drift", "Changed", model_name="iris", details=details)
+    assert alert.details_json == details
+    assert engine.is_in_cooldown.call_args.args[-1] == "rule-a"
+    notifier.broadcast_alert.assert_awaited_once_with(alert)
+
+
+def test_explicit_rule_delivery_is_not_enqueued_again_by_account_notifications():
+    from packages.core.models.account_settings import AccountSettings
+    from packages.core.services.account_notifications import capture_events
+    session = MagicMock()
+    alert = Alert(id="alert", owner_id="owner", event_type="RULE_DRIFT_SHARE", title="Drift", message="Changed",
+                  details_json={"notification_channel_ids": []})
+    session.get.return_value = AccountSettings(user_id="owner", notifications={"channels": {"slack": True}})
+    session.info = {"account_event_sources": [alert]}
+    capture_events(session)
+    session.add.assert_not_called()
+    alert.details_json = {"rule_id": "legacy-rule"}
+    session.info = {"account_event_sources": [alert]}
+    capture_events(session)
+    session.add.assert_called_once()

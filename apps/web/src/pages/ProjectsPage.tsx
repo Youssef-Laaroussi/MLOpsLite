@@ -1,6 +1,9 @@
+import { chartAxisStyle, chartDateAxisStyle, chartGridStyle } from "../components/charts/axisStyle";
+import { uiText, useUiLanguage } from "../i18n";
 import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { BiTooltip } from "../components/charts/ChartKit";
 import { resourceLabel } from "../utils/resourceNames";
+import { experimentBelongsToProject } from "../utils/experimentProject";
 import { ResourceName } from "../components/ResourceName";
 import githubMark from "../assets/github-invertocat-black.svg";
 import { ArrowRight, Building2, ChevronDown, ChevronRight, Clock, Code2, Layers, Rocket } from "lucide-react";
@@ -52,6 +55,7 @@ function projectUpdatedLabel(timestamp: string) {
 }
 
 export const ProjectsPage: React.FC = () => {
+  useUiLanguage();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -270,7 +274,7 @@ export const ProjectsPage: React.FC = () => {
 
   const projectEvents = filteredProjects.flatMap(project => [
     { key: project.id, project, label: "Project created", date: project.created_at, icon: FolderGit2 },
-    ...experiments.filter(item => item.tags?.["mlite.project"] === project.slug && item.created_at)
+    ...experiments.filter(item => experimentBelongsToProject(item, project) && item.created_at)
       .map(item => ({ key: `experiment-${item.experiment_id}`, project, label: "Experiment created", date: item.created_at!, icon: FlaskConical })),
     ...(datasets ?? []).filter(item => item.project_id === project.id && item.updated_at && item.updated_at !== item.created_at)
       .map(item => ({ key: `dataset-${item.id}`, project, label: "Dataset updated", date: item.updated_at!, icon: Database })),
@@ -294,7 +298,7 @@ export const ProjectsPage: React.FC = () => {
     fetchExperiments().then(items => { if (active) setExperiments(items); }).catch(() => {});
     return () => { active = false; };
   }, []);
-  const experimentCount = (project: Project) => experiments.filter(item => item.tags?.["mlite.project"] === project.slug).length;
+  const experimentCount = (project: Project) => experiments.filter(item => experimentBelongsToProject(item, project)).length;
   const distribution = filteredProjects.map(project => ({
     name: resourceLabel(project.name), datasets: project.datasets_count ?? 0, models: project.models_count ?? 0, experiments: experimentCount(project),
   }));
@@ -303,7 +307,7 @@ export const ProjectsPage: React.FC = () => {
     ["Total Projects", projects.length, FolderGit2],
     ["Connected Datasets", totalDatasets, Database],
     ["Linked Models", totalModels, Box],
-    ["Active Experiments", experiments.filter(item => item.lifecycle_stage === "active" && projects.some(project => project.slug === item.tags?.["mlite.project"])).length, FlaskConical],
+    ["Active Experiments", experiments.filter(item => item.lifecycle_stage === "active" && projects.some(project => experimentBelongsToProject(item, project))).length, FlaskConical],
     ["Deployments", totalDeployments, Layers],
     ["Team Owners", "—", Users],
   ] as const;
@@ -314,16 +318,16 @@ export const ProjectsPage: React.FC = () => {
       {selected ? <>
         <ProjectResources key={selected.id} project={selected} />
         <div className="project-card-actions">
-          <button className="secondary-action" onClick={() => openEditModal(selected)}>Edit Project</button>
+          <button className="secondary-action" onClick={() => openEditModal(selected)}>{uiText("Edit Project")}</button>
           {selected.status.toLowerCase() === "archived" ? <>
-            <button className="secondary-action" disabled={actionLoading === selected.id} onClick={() => handleRestore(selected)}>Restore Project</button>
-            <button className="secondary-action" onClick={() => setProjectToDelete(selected)}>Delete Project</button>
-          </> : <button className="secondary-action" disabled={actionLoading === selected.id} onClick={() => handleArchive(selected)}>Archive Project</button>}
+            <button className="secondary-action" disabled={actionLoading === selected.id} onClick={() => handleRestore(selected)}>{uiText("Restore Project")}</button>
+            <button className="secondary-action" onClick={() => setProjectToDelete(selected)}>{uiText("Delete Project")}</button>
+          </> : <button className="secondary-action" disabled={actionLoading === selected.id} onClick={() => handleArchive(selected)}>{uiText("Archive Project")}</button>}
         </div>
         {toastMessage && <p role="status">{toastMessage.text}</p>}
       </> : <>
         <div className="overview-hero projects-hero">
-          <div><h1>Projects</h1><p>Organize repositories, datasets, experiments, models, and deployments across your ML workloads.</p></div>
+          <div><h1>{uiText("Projects")}</h1><p>{uiText("Organize repositories, datasets, experiments, models, and deployments across your ML workloads.")}</p></div>
           <div className="projects-art" aria-hidden="true">
             {[Database, Code2, Box, Rocket].map((Icon, index) => (
               <div className="projects-art-step" key={index}>
@@ -334,29 +338,29 @@ export const ProjectsPage: React.FC = () => {
             ))}
           </div>
         </div>
-        <div className="projects-toolbar">
-          <label><Search size={16} /><input value={searchQuery} placeholder="Search projects…" aria-label="Search projects" onChange={event => setSearchQuery(event.target.value)} /></label>
+        <div className="projects-toolbar workspace-toolbar" role="group" aria-label={uiText("Project filters")}>
+          <label><Search size={16} /><input value={searchQuery} placeholder={uiText("Search projects…")} aria-label={uiText("Search projects")} onChange={event => setSearchQuery(event.target.value)} /></label>
           <div className="project-filter">
             <Building2 size={16} aria-hidden="true" />
-            <select aria-label="Filter by workspace" value={workspace} onChange={event => setWorkspace(event.target.value)}>
-              <option value="">All Workspaces</option>
+            <select aria-label={uiText("Filter by workspace")} value={workspace} onChange={event => setWorkspace(event.target.value)}>
+              <option value="">{uiText("All Workspaces")}</option>
               {projects.map(project => <option key={project.id} value={project.slug}>{resourceLabel(project.name)}</option>)}
             </select>
             <ChevronDown size={15} aria-hidden="true" />
           </div>
           <div className="project-filter">
             <Activity size={17} aria-hidden="true" />
-            <select aria-label="Project status" value={statusFilter} onChange={event => setStatusFilter(event.target.value as typeof statusFilter)}>
-              <option value="ALL">All Statuses</option><option value="ACTIVE">Active</option><option value="ARCHIVED">Archived</option>
+            <select aria-label={uiText("Project status")} value={statusFilter} onChange={event => setStatusFilter(event.target.value as typeof statusFilter)}>
+              <option value="ALL">{uiText("All Statuses")}</option><option value="ACTIVE">{uiText("Active")}</option><option value="ARCHIVED">{uiText("Archived")}</option>
             </select>
             <ChevronDown size={15} aria-hidden="true" />
           </div>
           <div className="projects-actions">
-            <button className="secondary-action" onClick={() => { setImportRepo(true); setShowModal(true); }}><img src={githubMark} width={16} height={16} alt="" />Import Git Repo</button>
-            <button className="primary-action" onClick={() => { setImportRepo(false); setShowModal(true); }}><Plus size={16} />New Project</button>
+            <button className="secondary-action" onClick={() => { setImportRepo(true); setShowModal(true); }}><img src={githubMark} width={16} height={16} alt={uiText("")} />{uiText("Import Git Repo")}</button>
+            <button className="primary-action" onClick={() => { setImportRepo(false); setShowModal(true); }}><Plus size={16} />{uiText("New Project")}</button>
           </div>
         </div>
-        {error && <p role="alert">{error} <button onClick={loadProjects}>Retry</button></p>}
+        {error && <p role="alert">{error} <button onClick={loadProjects}>{uiText("Retry")}</button></p>}
         {toastMessage && <p role="status" className="health-pill">{toastMessage.text}</p>}
         <div className="overview-kpis">
           {totals.map(([label, count, Icon], index) => {
@@ -368,7 +372,7 @@ export const ProjectsPage: React.FC = () => {
               "M1 17 C9 9 14 24 25 15 S37 20 49 11 S63 20 77 12",
             ][index % 3];
             return <a className="overview-card kpi" key={label} href={index === 0 || index === 5 ? targets[index] : `/app/${targets[index]}`}>
-              <span><Icon size={19} /><strong>{label}</strong></span>
+              <span><Icon size={19} /><strong>{uiText(label)}</strong></span>
               <b>{loading || error ? "—" : count}<ChevronRight size={16} /></b>
               <svg className="project-kpi-accent" viewBox="0 0 78 28" aria-hidden="true">
                 <path d={count === 0 ? "M1 22 H77" : flourish} fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -377,14 +381,14 @@ export const ProjectsPage: React.FC = () => {
           })}
         </div>
         <section className="overview-card" id="project-portfolio">
-          <h3>Project Portfolio <Info size={14} />
-            <span className="portfolio-view" role="group" aria-label="Portfolio layout">
-              <button type="button" aria-label="Grid view" title="Grid view" aria-pressed={viewMode === "grid"} onClick={() => setViewMode("grid")}><LayoutGrid size={15} /></button>
-              <button type="button" aria-label="List view" title="List view" aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}><List size={16} /></button>
+          <h3>{uiText("Project Portfolio ")}<Info size={14} />
+            <span className="portfolio-view" role="group" aria-label={uiText("Portfolio layout")}>
+              <button type="button" aria-label={uiText("Grid view")} title={uiText("Grid view")} aria-pressed={viewMode === "grid"} onClick={() => setViewMode("grid")}><LayoutGrid size={15} /></button>
+              <button type="button" aria-label={uiText("List view")} title={uiText("List view")} aria-pressed={viewMode === "list"} onClick={() => setViewMode("list")}><List size={16} /></button>
             </span>
-            <button className="portfolio-reset" onClick={() => { setSearchQuery(""); setStatusFilter("ALL"); setWorkspace(""); }}>View All Projects ›</button></h3>
-          {loading && <p role="status">Loading projects…</p>}
-          {!loading && !error && !filteredProjects.length && <p className="activity-empty">No projects match the current filters.</p>}
+            <button className="portfolio-reset" onClick={() => { setSearchQuery(""); setStatusFilter("ALL"); setWorkspace(""); }}>{uiText("View All Projects ›")}</button></h3>
+          {loading && <p role="status">{uiText("Loading projects…")}</p>}
+          {!loading && !error && !filteredProjects.length && <p className="activity-empty">{uiText("No projects match the current filters.")}</p>}
           <div className={`project-portfolio portfolio-${viewMode}`}>
             {filteredProjects.map(project => {
               const archived = project.status.toLowerCase() === "archived";
@@ -401,26 +405,26 @@ export const ProjectsPage: React.FC = () => {
                       <Box size={19} aria-hidden="true" />
                       <h2><ResourceName name={project.name} /></h2>
                       <span className={archived ? "project-status is-archived" : "project-status"}>
-                        {archived ? "Archived" : "Active"}
+                        {archived ? uiText("Archived") : uiText("Active")}
                       </span>
                     </div>
-                    <p>{project.description || "No description"}</p>
+                    <p>{project.description || uiText("No description")}</p>
                     <div className="project-meta project-repository">
-                      <span><img src={githubMark} width={13} height={13} alt="" />{project.git_url?.replace(/^https?:\/\//, "").replace(/\.git$/, "") || "No Git repository"}</span>
+                      <span><img src={githubMark} width={13} height={13} alt={uiText("")} />{project.git_url?.replace(/^https?:\/\//, "").replace(/\.git$/, "") || uiText("No Git repository")}</span>
                       <span><GitBranch size={13} aria-hidden="true" />{project.default_branch || "—"}</span>
                     </div>
                   </div>
-                  {workspaceFeatures.projectCollaboration && <div className="project-owner" title="Project owner unavailable">
+                  {workspaceFeatures.projectCollaboration && <div className="project-owner" title={uiText("Project owner unavailable")}>
                     <span className="project-owner-avatar"><Users size={15} aria-hidden="true" /></span>
-                    <span><strong>—</strong><small>Owner</small></span>
+                    <span><strong>—</strong><small>{uiText("Owner")}</small></span>
                   </div>}
                   <Link className="secondary-action" to={{ search: new URLSearchParams({ project: project.slug }).toString() }}>
-                    {archived ? <>View Details <ChevronRight size={13} /></> : <>Open Project <ArrowUpRight size={13} /></>}
+                    {archived ? <>{uiText("View Details ")}<ChevronRight size={13} /></> : <>{uiText("Open Project ")}<ArrowUpRight size={13} /></>}
                   </Link>
                 </div>
                 <div className="project-meta project-totals">
                   {stats.map(([Icon, count, label]) => (
-                    <span key={label}><Icon size={15} aria-hidden="true" /><span><strong>{count ?? "—"}</strong> {label}{count === 1 ? "" : "s"}</span></span>
+                    <span key={label}><Icon size={15} aria-hidden="true" /><span><strong>{count ?? "—"}</strong> {uiText(label)}{count === 1 ? "" : "s"}</span></span>
                   ))}
                   <time title={new Date(project.updated_at).toLocaleString()} dateTime={project.updated_at}>
                     <Clock size={12} aria-hidden="true" />{projectUpdatedLabel(project.updated_at)}
@@ -432,18 +436,18 @@ export const ProjectsPage: React.FC = () => {
         </section>
         <div className="project-portfolio project-charts">
           <section className="overview-card">
-            <h3>Project Activity (30 days) <Info /></h3>
+            <h3>{uiText("Project Activity (30 days) ")}<Info /></h3>
             <div className="project-legend">
-              <span style={{ "--legend-color": "#087d3b" } as React.CSSProperties}>New Experiments</span>
-              <span style={{ "--legend-color": "#60c771" } as React.CSSProperties}>Dataset Updates{datasets ? "" : " (—)"}</span>
-              <span className="unavailable-series" title="Repository history unavailable">Repository Activity (—)</span>
+              <span style={{ "--legend-color": "#087d3b" } as React.CSSProperties}>{uiText("New Experiments")}</span>
+              <span style={{ "--legend-color": "#60c771" } as React.CSSProperties}>{uiText("Dataset Updates")}{datasets ? "" : " (—)"}</span>
+              <span className="unavailable-series" title={uiText("Repository history unavailable")}>{uiText("Repository Activity (—)")}</span>
             </div>
             <div className="project-activity-plot">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={monthlyActivity} margin={{ top: 6, right: 6, bottom: 0, left: -24 }}>
-                  <CartesianGrid vertical={false} stroke="#edf0f2" />
-                  <XAxis dataKey="date" interval="preserveStartEnd" minTickGap={16} tick={{ fontSize: 9 }} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 9 }} tickLine={false} />
+                  <CartesianGrid {...chartGridStyle} />
+                  <XAxis dataKey="date" minTickGap={16} {...chartAxisStyle} {...chartDateAxisStyle} />
+                  <YAxis allowDecimals={false} {...chartAxisStyle} />
                   <Tooltip content={<BiTooltip valueFormatter={value => value.toLocaleString("en-US")} />} cursor={{ stroke: "#dce2e9", strokeWidth: 1 }} offset={12} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
                   <Bar dataKey="datasets" name="Dataset Updates" fill="#60c771" />
                   <ChartLine dataKey="experiments" name="New Experiments" stroke="#087d3b" strokeWidth={2} dot={{ r: 2, fill: "white" }} />
@@ -452,59 +456,59 @@ export const ProjectsPage: React.FC = () => {
             </div>
           </section>
           <section className="overview-card project-distribution-card">
-            <h3>Resource Distribution by Project <Info /></h3>
+            <h3>{uiText("Resource Distribution by Project ")}<Info /></h3>
             <div className="project-legend">
-              <span style={{ "--legend-color": "#087d3b" } as React.CSSProperties}>Datasets</span>
-              <span style={{ "--legend-color": "#60c771" } as React.CSSProperties}>Experiments</span>
-              <span style={{ "--legend-color": "#c4edcf" } as React.CSSProperties}>Models</span>
+              <span style={{ "--legend-color": "#087d3b" } as React.CSSProperties}>{uiText("Datasets")}</span>
+              <span style={{ "--legend-color": "#60c771" } as React.CSSProperties}>{uiText("Experiments")}</span>
+              <span style={{ "--legend-color": "#c4edcf" } as React.CSSProperties}>{uiText("Models")}</span>
             </div>
             {distribution.length ? <div className="project-distribution">
               {distribution.map(({ name, datasets, models, experiments }, index) => {
                 const total = datasets + models + experiments;
                 return <div className="project-distribution-row" key={filteredProjects[index].id}>
                   <strong>{name}</strong>
-                  <div className="project-distribution-bar" aria-label={`${datasets} datasets, ${experiments} experiments, ${models} models`}>
+                  <div className="project-distribution-bar" aria-label={uiText(`${datasets} datasets, ${experiments} experiments, ${models} models`)}>
                     {[datasets, experiments, models].map((count, segment) => count > 0 && (
-                      <span key={segment} className={`distribution-segment segment-${segment}`} style={{ width: `${count / maxResourceTotal * 100}%` }} title={`${count} ${["datasets", "experiments", "models"][segment]}`}>{count}</span>
+                      <span key={segment} className={`distribution-segment segment-${segment}`} style={{ width: `${count / maxResourceTotal * 100}%` }} title={uiText(`${count} ${["datasets", "experiments", "models"][segment]}`)}>{count}</span>
                     ))}
                   </div>
-                  <strong>Total: {total}</strong>
+                  <strong>{uiText("Total: ")}{total}</strong>
                 </div>;
               })}
-            </div> : <p className="activity-empty">No project resources to display.</p>}
+            </div> : <p className="activity-empty">{uiText("No project resources to display.")}</p>}
           </section>
         </div>
         <div className="project-bottom-panels">
           <section className="overview-card">
-            <h3>Recent Project Activity <Info /><Link to="/app/settings?tab=activity">View My Activity ›</Link></h3>
-            <table className="overview-table"><thead><tr><th>Event</th><th>Project</th>{workspaceFeatures.projectCollaboration && <th>Owner</th>}<th>Time</th><th>Status</th></tr></thead><tbody>
+            <h3>{uiText("Recent Project Activity ")}<Info /><Link to="/app/settings?tab=activity">{uiText("View My Activity ›")}</Link></h3>
+            <table className="overview-table"><thead><tr><th>{uiText("Event")}</th><th>{uiText("Project")}</th>{workspaceFeatures.projectCollaboration && <th>{uiText("Owner")}</th>}<th>{uiText("Time")}</th><th>{uiText("Status")}</th></tr></thead><tbody>
               {projectEvents.slice(0, 5).map(({ key, project, label, date, icon: Icon }) => (
-                <tr key={key}><td><span className="project-event"><Icon size={13} />{label}</span></td>
+                <tr key={key}><td><span className="project-event"><Icon size={13} />{uiText(label)}</span></td>
                   <td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}><ResourceName name={project.name} /></Link></td>
                   {workspaceFeatures.projectCollaboration && <td>—</td>}<td title={new Date(date).toLocaleString()}>{projectUpdatedLabel(date).replace(/^Last updated /, "").replace("Updated just now", "Just now")}</td>
-                  <td><span className="health-pill">✓ Recorded</span></td>
+                  <td><span className="health-pill">{uiText("✓ Recorded")}</span></td>
                 </tr>
               ))}
             </tbody></table>
           </section>
           <section className="overview-card">
-            <h3>Repository &amp; Integration Health <Info /></h3>
-            <table className="overview-table project-integrations"><thead><tr><th>Project</th><th>Git Remote</th><th>DVC Remote</th><th>MLflow</th><th>CI Checks</th></tr></thead><tbody>
+            <h3>{uiText("Repository & Integration Health ")}<Info /></h3>
+            <table className="overview-table project-integrations"><thead><tr><th>{uiText("Project")}</th><th>{uiText("Git Remote")}</th><th>{uiText("DVC Remote")}</th><th>{uiText("MLflow")}</th><th>{uiText("CI Checks")}</th></tr></thead><tbody>
               {filteredProjects.map(project => <tr key={project.id}>
                 <td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}><ResourceName name={project.name} /></Link></td>
-                <td>{project.git_url ? <span className="project-check" title="Git URL configured">✓</span> : "—"}</td>
-                <td title="DVC status unavailable">—</td>
-                <td>{experimentCount(project) > 0 ? <span className="project-check" title="MLflow experiments linked">✓</span> : "—"}</td>
-                <td title="CI status unavailable">—</td>
+                <td>{project.git_url ? <span className="project-check" title={uiText("Git URL configured")}>✓</span> : "—"}</td>
+                <td title={uiText("DVC status unavailable")}>—</td>
+                <td>{experimentCount(project) > 0 ? <span className="project-check" title={uiText("MLflow experiments linked")}>✓</span> : "—"}</td>
+                <td title={uiText("CI status unavailable")}>—</td>
               </tr>)}
             </tbody></table>
           </section>
           {workspaceFeatures.projectCollaboration && <section className="overview-card" id="project-ownership">
-            <h3>Project Ownership &amp; Access <Info /></h3>
-            <table className="overview-table"><thead><tr><th>Project</th><th>Owner</th><th>Collaborators</th></tr></thead><tbody>
+            <h3>{uiText("Project Ownership & Access ")}<Info /></h3>
+            <table className="overview-table"><thead><tr><th>{uiText("Project")}</th><th>{uiText("Owner")}</th><th>{uiText("Collaborators")}</th></tr></thead><tbody>
               {filteredProjects.map(project => <tr key={project.id}><td><Link to={{ search: new URLSearchParams({ project: project.slug }).toString() }}><ResourceName name={project.name} /></Link></td><td>—</td><td>—</td></tr>)}
             </tbody></table>
-            <p className="chart-caption ownership-note">Ownership information is not available.</p>
+            <p className="chart-caption ownership-note">{uiText("Ownership information is not available.")}</p>
           </section>}
         </div>
       </>}
@@ -514,11 +518,11 @@ export const ProjectsPage: React.FC = () => {
           <div role="dialog" aria-modal="true" aria-labelledby="create-workspace-title" className="creation-dialog">
             <div className="creation-dialog-header">
               <h3 id="create-workspace-title" className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-slate-900">
-                {importRepo ? "Import Git Repository" : "Create New Project"}
+                {importRepo ? uiText("Import Git Repository") : uiText("Create New Project")}
               </h3>
               <button
                 type="button"
-                aria-label="Close create workspace dialog"
+                aria-label={uiText("Close create workspace dialog")}
                 onClick={() => {
                   setShowModal(false);
                   setCreateError(null);
@@ -538,9 +542,7 @@ export const ProjectsPage: React.FC = () => {
 
             <form onSubmit={handleCreate} className="creation-dialog-form">
               <div>
-                <label htmlFor="create-workspace-name" className="mb-1.5 block text-xs font-medium uppercase text-slate-600">
-                  Project name
-                </label>
+                <label htmlFor="create-workspace-name" className="mb-1.5 block text-xs font-medium uppercase text-slate-600">{uiText("Project name")}</label>
                 <input
                   type="text"
                   required
@@ -548,50 +550,44 @@ export const ProjectsPage: React.FC = () => {
                   id="create-workspace-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Credit Risk Assessment"
+                  placeholder={uiText("e.g. Credit Risk Assessment")}
                   className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
                 />
               </div>
 
               <div>
-                <label htmlFor="create-workspace-slug" className="mb-1.5 block text-xs font-medium uppercase text-slate-600">
-                  Slug (optional, generated from name)
-                </label>
+                <label htmlFor="create-workspace-slug" className="mb-1.5 block text-xs font-medium uppercase text-slate-600">{uiText("Slug (optional, generated from name)")}</label>
                 <input
                   type="text"
                   id="create-workspace-slug"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
-                  placeholder="credit-risk"
+                  placeholder={uiText("credit-risk")}
                   className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition font-mono"
                 />
               </div>
 
               <div>
-                <label htmlFor="create-workspace-gitUrl" className="mb-1.5 block text-xs font-medium uppercase text-slate-600">
-                  Git repository URL (optional)
-                </label>
+                <label htmlFor="create-workspace-gitUrl" className="mb-1.5 block text-xs font-medium uppercase text-slate-600">{uiText("Git repository URL (optional)")}</label>
                 <input
                   type="url"
                   id="create-workspace-gitUrl"
                   required={importRepo}
                   value={gitUrl}
                   onChange={(e) => setGitUrl(e.target.value)}
-                  placeholder="https://github.com/org/repo.git"
+                  placeholder={uiText("https://github.com/org/repo.git")}
                   className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition font-mono"
                 />
               </div>
 
               <div>
-                <label htmlFor="create-workspace-description" className="mb-1.5 block text-xs font-medium uppercase text-slate-600">
-                  Description
-                </label>
+                <label htmlFor="create-workspace-description" className="mb-1.5 block text-xs font-medium uppercase text-slate-600">{uiText("Description")}</label>
                 <textarea
                   id="create-workspace-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
-                  placeholder="Describe your project goals, data sources, and target metrics..."
+                  placeholder={uiText("Describe your project goals, data sources, and target metrics...")}
                   className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
                 />
               </div>
@@ -604,15 +600,13 @@ export const ProjectsPage: React.FC = () => {
                     setCreateError(null);
                   }}
                   className="secondary-action"
-                >
-                  Cancel
-                </button>
+                >{uiText("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={creating || !name.trim()}
                   className="primary-action disabled:cursor-not-allowed"
                 >
-                  {creating ? "Creating..." : importRepo ? "Import Repository" : "Create Project"}
+                  {creating ? uiText("Creating...") : importRepo ? uiText("Import Repository") : uiText("Create Project")}
                 </button>
               </div>
             </form>
@@ -626,8 +620,7 @@ export const ProjectsPage: React.FC = () => {
           <div className="bg-white border border-slate-200/90 rounded-md max-w-lg w-full p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
               <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                <Pencil className="w-4 h-4 text-emerald-600" />
-                Edit Project: {editingProject.name}
+                <Pencil className="w-4 h-4 text-emerald-600" />{uiText("Edit Project:")}{editingProject.name}
               </h3>
               <button
                 onClick={() => setEditingProject(null)}
@@ -639,9 +632,7 @@ export const ProjectsPage: React.FC = () => {
 
             <form onSubmit={handleUpdate} className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">
-                  Project Name *
-                </label>
+                <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">{uiText("Project Name *")}</label>
                 <input
                   type="text"
                   required
@@ -652,23 +643,19 @@ export const ProjectsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">
-                  Git Repository URL
-                </label>
+                <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">{uiText("Git Repository URL")}</label>
                 <input
                   type="url"
                   value={editGitUrl}
                   onChange={(e) => setEditGitUrl(e.target.value)}
-                  placeholder="https://github.com/org/repo.git"
+                  placeholder={uiText("https://github.com/org/repo.git")}
                   className="w-full bg-slate-50/50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition font-mono"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">
-                    Default Branch
-                  </label>
+                  <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">{uiText("Default Branch")}</label>
                   <input
                     type="text"
                     value={editBranch}
@@ -677,24 +664,20 @@ export const ProjectsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">
-                    Status
-                  </label>
+                  <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">{uiText("Status")}</label>
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value)}
                     className="w-full bg-slate-50/50 border border-slate-200 rounded px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
                   >
-                    <option value="active">ACTIVE</option>
-                    <option value="archived">ARCHIVED</option>
+                    <option value="active">{uiText("ACTIVE")}</option>
+                    <option value="archived">{uiText("ARCHIVED")}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">
-                  Description
-                </label>
+                <label className="block text-[11px] font-medium text-slate-600 uppercase tracking-wide mb-1">{uiText("Description")}</label>
                 <textarea
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
@@ -708,15 +691,13 @@ export const ProjectsPage: React.FC = () => {
                   type="button"
                   onClick={() => setEditingProject(null)}
                   className="px-3 py-1.5 rounded bg-slate-100 text-slate-600 text-xs font-medium hover:bg-slate-200 transition"
-                >
-                  Cancel
-                </button>
+                >{uiText("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={savingEdit || !editName.trim()}
                   className="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition disabled:opacity-50"
                 >
-                  {savingEdit ? "Saving..." : "Save Changes"}
+                  {savingEdit ? uiText("Saving...") : uiText("Save Changes")}
                 </button>
               </div>
             </form>
@@ -733,18 +714,14 @@ export const ProjectsPage: React.FC = () => {
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
-                  Delete Project Workspace?
-                </h3>
+                <h3 className="text-sm font-semibold text-slate-900">{uiText("Delete Project Workspace?")}</h3>
                 <p className="text-xs text-slate-500 font-mono mt-0.5">
                   {projectToDelete.name} ({projectToDelete.slug})
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded border border-slate-200/80">
-              Are you sure you want to permanently delete this project? This will remove all associated database records and cannot be undone.
-            </p>
+            <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded border border-slate-200/80">{uiText("Are you sure you want to permanently delete this project? This will remove all associated database records and cannot be undone.")}</p>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
               <button
@@ -752,9 +729,7 @@ export const ProjectsPage: React.FC = () => {
                 disabled={deleting}
                 onClick={() => setProjectToDelete(null)}
                 className="px-3 py-1.5 rounded bg-slate-100 text-slate-600 text-xs font-medium hover:bg-slate-200 transition disabled:opacity-50"
-              >
-                Cancel
-              </button>
+              >{uiText("Cancel")}</button>
               <button
                 type="button"
                 disabled={deleting}
@@ -762,7 +737,7 @@ export const ProjectsPage: React.FC = () => {
                 className="px-3.5 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium transition disabled:opacity-50 flex items-center gap-1.5"
               >
                 {deleting && <RefreshCw className="w-3 h-3 animate-spin" />}
-                {deleting ? "Deleting..." : "Permanently Delete"}
+                {deleting ? uiText("Deleting...") : uiText("Permanently Delete")}
               </button>
             </div>
           </div>

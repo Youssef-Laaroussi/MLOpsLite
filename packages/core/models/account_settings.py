@@ -33,6 +33,7 @@ class AccountSettings(Base, TimestampMixin):
     notification_cursor_id: Mapped[str] = mapped_column(String(36), default="", nullable=False)
     next_digest_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notifications_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    alerts_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AccountSecurity(Base, TimestampMixin):

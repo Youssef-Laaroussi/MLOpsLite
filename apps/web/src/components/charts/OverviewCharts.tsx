@@ -1,3 +1,5 @@
+import { chartAxisStyle, chartGridStyle } from "./axisStyle";
+import { uiText, useUiLanguage } from "../../i18n";
 import { ChartTooltip as Tooltip } from "./ChartTooltip";
 import { resourceLabel } from "../../utils/resourceNames";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
@@ -9,6 +11,7 @@ const colors = ["#00823b", "#59bd75", "#98dba6", "#287a65"];
 const axis = { fontSize: 11, fill: "#64748b" };
 
 export function ModelScoreChart({ versions }: { versions: NonNullable<SystemStats["benchmarks"]> }) {
+  useUiLanguage();
   const recorded = versions.map(version => ({
     ...version,
     values: displayMetrics(version.metrics ?? { accuracy: version.accuracy, f1: version.f1, auc: version.auc }),
@@ -17,15 +20,15 @@ export function ModelScoreChart({ versions }: { versions: NonNullable<SystemStat
   return <div style={{ maxHeight: 420, overflowY: "auto", minWidth: 0 }}>
     {keys.map((key, index) => {
       const rows = recorded.filter(version => key in version.values).map(version => ({ model: version.model, value: version.values[key] }));
-      return <section key={key} style={{ marginTop: 12 }} aria-label={`${metricLabel(key)} comparison`}>
+      return <section key={key} style={{ marginTop: 12 }} aria-label={uiText(`${metricLabel(key)} comparison`)}>
         <h4 style={{ fontSize: 12, fontWeight: 650, color: "#263249" }}>{metricLabel(key)}</h4>
         <div style={{ height: 235, minWidth: 0 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ top: 25, right: 20, bottom: 35, left: 10 }} maxBarSize={48}>
-              <CartesianGrid vertical={false} stroke="#edf0f2" />
-              <XAxis type="category" dataKey="model" tick={axis} axisLine={false} tickLine={false} height={55} interval={0}
-                tickFormatter={(name: string) => resourceLabel(name, true)} />
-              <YAxis type="number" domain={["auto", "auto"]} tick={axis} axisLine={false} tickLine={false} tickFormatter={formatMetric} width={65} />
+              <CartesianGrid {...chartGridStyle} />
+              <XAxis type="category" dataKey="model" height={55} interval={0}
+                tickFormatter={(name: string) => resourceLabel(name, true)} {...chartAxisStyle} />
+              <YAxis type="number" domain={["auto", "auto"]} tickFormatter={formatMetric} width={65} {...chartAxisStyle} />
               <Tooltip valueFormatter={formatMetric} />
               <Bar dataKey="value" name={metricLabel(key)} fill={colors[index % colors.length]} radius={[3, 3, 0, 0]} isAnimationActive={false}>
                 <LabelList dataKey="value" position="top" formatter={formatMetric} style={{ fontSize: 10, fill: "#263249" }} />
@@ -40,6 +43,7 @@ export function ModelScoreChart({ versions }: { versions: NonNullable<SystemStat
 }
 
 export function ServiceResponseChart({ services }: { services: SubsystemService[] }) {
+  useUiLanguage();
   const data = services.map((service) => ({
     name: service.name.startsWith("Database") ? "Database" : service.name.startsWith("MLflow") ? "MLflow" : service.name.startsWith("MinIO") ? "MinIO" : service.name.includes("Docker") ? "Docker" : service.name,
     fullName: service.name,
@@ -50,14 +54,14 @@ export function ServiceResponseChart({ services }: { services: SubsystemService[
     <>
       <div className="mb-3 flex items-baseline gap-2">
         <span className="text-2xl font-semibold tabular-nums text-slate-900">{services.filter((s) => s.status === "online").length}<span className="text-base text-slate-400"> / {services.length}</span></span>
-        <span className="text-xs text-slate-500">services reachable</span>
+        <span className="text-xs text-slate-500">{uiText("services reachable")}</span>
       </div>
-      <div className="h-64 min-w-0" role="img" aria-label="Latest service probe response times in milliseconds">
+      <div className="h-64 min-w-0" role="img" aria-label={uiText("Latest service probe response times in milliseconds")}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart layout="vertical" data={data} margin={{ top: 4, right: 65, bottom: 14, left: 0 }} barSize={18}>
-            <CartesianGrid horizontal={false} stroke="#e2e8f0" strokeDasharray="3 4" />
-            <XAxis type="number" domain={[0, "auto"]} tick={axis} axisLine={false} tickLine={false} unit=" ms" />
-            <YAxis type="category" dataKey="name" width={72} tick={axis} axisLine={false} tickLine={false} />
+            <CartesianGrid {...chartGridStyle} />
+            <XAxis type="number" domain={[0, "auto"]} unit=" ms" {...chartAxisStyle} />
+            <YAxis type="category" dataKey="name" width={72} {...chartAxisStyle} />
             <Tooltip cursor={{ fill: "#f1f5f9" }} valueFormatter={value => `${value.toFixed(1)} ms`} />
             <Bar dataKey="ms" name="Probe round-trip" fill="#287A65" radius={[0, 4, 4, 0]} isAnimationActive={false}>
               <LabelList dataKey="ms" position="right" formatter={(value: number | null) => value == null ? "" : `${value.toFixed(1)} ms`} style={{ fontSize: 11, fill: "#334155", fontFamily: "monospace" }} />
@@ -66,9 +70,9 @@ export function ServiceResponseChart({ services }: { services: SubsystemService[
         </ResponsiveContainer>
       </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-3">
-        {data.map((service) => <span key={service.fullName} title={service.fullName} className="flex items-center gap-1.5 text-xs text-slate-600">
+        {data.map((service) => <span key={service.fullName} title={uiText(service.fullName)} className="flex items-center gap-1.5 text-xs text-slate-600">
           <span className={`h-2 w-2 rounded-full ${service.status === "online" ? "bg-emerald-500" : "bg-rose-500"}`} />
-          {service.name} · {service.status === "online" ? "Online" : "Offline"}
+          {service.name} · {service.status === "online" ? uiText("Online") : uiText("Offline")}
         </span>)}
       </div>
     </>

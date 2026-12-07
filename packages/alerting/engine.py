@@ -33,6 +33,7 @@ class AlertEngine:
         event_type: str,
         model_name: str | None = None,
         deployment_id: str | None = None,
+        rule_id: str | None = None,
     ) -> bool:
         """Check if an identical alert was recently created within the cooldown window."""
         cutoff = datetime.now(UTC) - timedelta(seconds=self.cooldown_seconds)
@@ -46,10 +47,12 @@ class AlertEngine:
             conditions.append(Alert.model_name == model_name)
         if deployment_id:
             conditions.append(Alert.deployment_id == deployment_id)
+        if rule_id:
+            conditions.append(Alert.details_json["rule_id"].as_string() == rule_id)
 
-        query = select(Alert).where(and_(*conditions))
+        query = select(Alert).where(and_(*conditions)).limit(1)
         result = await self.session.execute(query)
-        recent_alert = result.scalar_one_or_none()
+        recent_alert = result.scalars().first()
         return recent_alert is not None
 
     async def trigger_alert(
@@ -65,7 +68,7 @@ class AlertEngine:
     ) -> Alert | None:
         """Evaluate cooldown, persist alert, and broadcast to notification channels."""
         # 1. Cooldown / deduplication check
-        if await self.is_in_cooldown(event_type, model_name, deployment_id):
+        if await self.is_in_cooldown(event_type, model_name, deployment_id, (details or {}).get("rule_id")):
             logger.info("Alert suppressed by cooldown: %s for model=%s", event_type, model_name)
             return None
 
@@ -106,7 +109,8 @@ class AlertEngine:
             account = await self.session.get(AccountSettings, owner_id) if owner_id else None
             # Once personal delivery is configured, its durable worker owns
             # channel switches, category filtering and digests. Avoid duplicates.
-            if not isinstance(account, AccountSettings) or not account.notifications:
+            explicit_destinations = details is not None and "notification_channel_ids" in details
+            if explicit_destinations or not isinstance(account, AccountSettings) or not account.notifications:
                 await self.notifier.broadcast_alert(alert)
         except Exception as exc:
             logger.warning("Notification broadcast failed: %s", exc)

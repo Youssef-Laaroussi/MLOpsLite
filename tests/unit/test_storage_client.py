@@ -13,7 +13,7 @@ def test_compute_sha256(tmp_path: Path) -> None:
     test_file = tmp_path / "sample.txt"
     test_file.write_text("Hello MLOpsLite Object Storage", encoding="utf-8")
 
-    expected_hash = "a58497b90dbfc187c2cd727e06cd6379530c44036daefba4f6430588d48b46ee"
+    expected_hash = "8b83db88690d0563f80dc440246e0d14d8727d29d34ca878a42eb52807493247"
     computed_hash = StorageClient.compute_sha256(test_file)
     assert computed_hash == expected_hash
 

@@ -67,9 +67,9 @@
 .services-ring svg { margin-bottom:3px; color:#008b21; }
 .services-ring strong { font-size:21px; line-height:1.13; }
 .services-gauges .services-ring { width:min(100%,134px); }
-.services-gauges .services-ring > div { width:83%; height:83%; color:#10141d; font-size:clamp(11px,1.3cqw,16px); }
-.services-gauges .services-ring strong { font-size:clamp(19px,2.3cqw,26px); font-weight:800; }
-.services-gauges .services-ring svg { width:clamp(16px,2.3cqw,25px); height:auto; margin-bottom:8px; color:#289c08; }
+.services-gauges .services-ring > div { width:83%; height:83%; color:#10141d; font-size:clamp(10px,1.1cqw,14px); }
+.services-gauges .services-ring strong { font-size:clamp(17px,2cqw,23px); font-weight:800; }
+.services-gauges .services-ring svg { width:clamp(16px,2.3cqw,25px); height:auto; margin-bottom:4px; color:#289c08; }
 .services-distribution { display:grid; grid-template-columns:minmax(0,min(40%,154px)) minmax(0,1fr); align-items:center; gap:clamp(10px,1.3cqw,18px); min-height:162px; }
 .services-distribution .services-ring { width:100%; }
 .services-distribution .services-ring > div { width:69%; height:69%; color:#10141d; font-size:13px; font-weight:600; }
@@ -83,6 +83,15 @@
 .services-empty { padding:16px 5px; }
 
 .services-scroll { overflow-x:auto; }
+.services-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-top:12px; margin-top:8px; border-top:1px solid var(--ui-border,#e2e8f0); color:var(--ui-muted,#52617a); font-size:11px; }
+.services-pagination > div { display:flex; flex-wrap:wrap; gap:5px; }
+.services-pagination button { min-width:28px; min-height:27px; padding:4px 9px; border:1px solid #e2e8ef; border-radius:6px; background:#fff; color:#17213a; font:inherit; font-weight:600; box-shadow:0 1px 2px #17213a08; }
+.services-pagination button:not(:disabled) { border-color:#078225; background:linear-gradient(#1bb443,#08782b); color:#fff; }
+.services-pagination button:not(:disabled):hover { border-color:#06651f; background:linear-gradient(#16a33b,#06651f); color:#fff; }
+.services-pagination button:first-child:not(:disabled) { border-color:#dce2e9; background:#fff; color:#17213a; }
+.services-pagination button:first-child:not(:disabled):hover { border-color:#00843d; background:#fff; color:#007535; }
+.services-pagination button:focus-visible { outline:2px solid #00843d; outline-offset:2px; }
+.services-pagination button:disabled { background:#f8fafc; color:#9ca3af; border-color:#eef1f5; box-shadow:none; cursor:not-allowed; }
 .services-dashboard .services-table { font-size:12px; }
 .services-dashboard .services-table :is(th,td) { padding:3px 7px; height:29px; white-space:nowrap; }
 .services-dashboard .services-table thead th { padding-block:4px; color:#141f33; background:#f9fafb; font-size:10px; font-weight:700; }
@@ -93,6 +102,7 @@
 .services-selected-count { margin-left:auto; color:#087527; font-size:11px; }
 .services-inline svg { flex:none; color:#087c27; }
 .services-table .services-inline { gap:9px; }
+.services-table td:nth-child(2),.services-table td:nth-child(4) { white-space:normal; overflow-wrap:anywhere; }
 .services-table .services-inline[data-type="API"] svg { color:#10141d; }
 .services-table .services-inline[data-type="Experiment"] svg { color:#0679d8; }
 .services-table .services-inline[data-type="Database"] svg { color:#24638d; }
@@ -146,7 +156,9 @@
 .services-dialog dl > div { display:flex; justify-content:space-between; gap:7px; padding:6px 0; border-bottom:1px solid #edf0f3; }
 
 .services-overlay { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:15px; background:#12213b66; }
-.services-dialog { display:grid; gap:9px; width:min(100%,450px); }
+.services-dialog { display:grid; gap:9px; width:min(100%,450px); max-height:calc(100dvh - 30px); overflow-y:auto; }
+.services-dialog dt { flex-shrink:0; color:var(--ui-muted,#52617a); }
+.services-dialog dd { min-width:0; margin:0; text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .services-dialog header { display:flex; justify-content:space-between; align-items:center; }
 .services-dialog h2 { font-family:inherit; font-size:17px; font-weight:750; }
 .services-dialog a { justify-self:end; }

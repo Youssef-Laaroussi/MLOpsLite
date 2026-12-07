@@ -29,8 +29,11 @@ class NotificationManager:
     async def broadcast_alert(self, alert: Alert) -> list[bool]:
         """Deliver alert to all configured channels with exponential backoff retry."""
         results = []
+        destinations = (alert.details_json or {}).get("notification_channel_ids")
         for dispatcher in self.dispatchers:
             if getattr(dispatcher, "workspace_owner_id", None) != alert.owner_id:
+                continue
+            if destinations is not None and getattr(dispatcher, "channel_id", None) not in destinations:
                 continue
             delivered = False
             for attempt in range(1, self.max_retries + 1):

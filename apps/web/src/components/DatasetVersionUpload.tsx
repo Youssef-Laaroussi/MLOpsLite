@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { useRef, useState } from "react";
 import { LoaderCircle, Upload } from "lucide-react";
 import { uploadDatasetFile } from "../api/client";
@@ -7,6 +8,7 @@ import { predictionError } from "../utils/prediction";
 export function DatasetVersionUpload({ datasetId, format, onUploaded }: {
   datasetId: string; format: string; onUploaded: (version: DatasetVersion) => Promise<void>;
 }) {
+  useUiLanguage();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -31,11 +33,11 @@ export function DatasetVersionUpload({ datasetId, format, onUploaded }: {
   }
 
   return <div className="dataset-version-upload">
-    <input ref={input} type="file" hidden accept={extensions.join(",")} aria-label="New dataset version file" disabled={busy}
+    <input ref={input} type="file" hidden accept={extensions.join(",")} aria-label={uiText("New dataset version file")} disabled={busy}
       onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(file); }} />
     <button type="button" className="primary-action" disabled={busy} onClick={() => input.current?.click()}>
       {busy ? <LoaderCircle size={14} className="animate-spin" aria-hidden="true" /> : <Upload size={14} aria-hidden="true" />}
-      {busy ? "Uploading…" : "Upload new version"}
+      {busy ? uiText("Uploading…") : uiText("Upload new version")}
     </button>
     {error && <p role="alert">{error}</p>}
   </div>;

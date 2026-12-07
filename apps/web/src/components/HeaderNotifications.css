@@ -1,0 +1,18 @@
+.header-notification-count { position:absolute; top:-6px; right:-7px; display:flex; align-items:center; justify-content:center; min-width:19px; height:19px; padding:0 4px; box-sizing:border-box; border:2px solid #fff; border-radius:10px; background:#be123c; color:#fff; font:700 10px/1 Arial,Helvetica,sans-serif; }
+.header-alert-inbox { position:absolute; right:0; top:calc(100% + 8px); z-index:50; width:min(400px,calc(100vw - 32px)); overflow:hidden; border:1px solid var(--ui-border,#dce2e9); border-radius:14px; background:var(--ui-surface,#fff); color:var(--ui-text,#17213a); box-shadow:0 12px 32px #17213a24; }
+.header-alert-inbox .header-alert-link { color:#007535; font-size:12px; font-weight:650; }
+.header-alert-link:hover { text-decoration:underline; }
+.header-alert-list { max-height:min(400px,calc(100dvh - 190px)); overflow-y:auto; overscroll-behavior:contain; }
+.header-alert-item { display:flex; align-items:flex-start; gap:10px; width:100%; padding:11px 14px; border-bottom:1px solid var(--ui-border,#e2e8f0); background:var(--ui-surface,#fff); color:inherit; text-align:left; }
+.header-alert-item:last-child { border-bottom:0; }
+.header-alert-item[data-unread="true"] { background:#effaf3; box-shadow:inset 3px 0 #00843d; }
+.header-alert-item:hover { background:#f1f5f9; }
+.header-alert-item:focus-visible { outline:2px solid #00843d; outline-offset:-3px; }
+.header-alert-title { margin:0; color:var(--ui-text,#17213a); font-size:13px; font-weight:700; line-height:1.5; overflow-wrap:anywhere; }
+.header-alert-message { margin:3px 0 0; color:#475569; font-size:12px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.header-alert-time { display:block; margin-top:5px; color:#52617a; font-size:11px; line-height:1.4; }
+.header-alert-unread-dot { display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:#00843d; vertical-align:middle; }
+html[data-theme="dark"] .header-alert-item[data-unread="true"] { background:#153626; }
+html[data-theme="dark"] .header-alert-item:hover { background:var(--ui-raised); }
+html[data-theme="dark"] .header-alert-inbox :is(.header-alert-message,.header-alert-time) { color:#cbd5e1; }
+html[data-theme="dark"] .header-alert-inbox .header-alert-link { color:#86efac; }

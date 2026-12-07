@@ -1,0 +1,149 @@
+/* Workspace filter bars share the dimensions and typography of Experiments. */
+:is(.projects-dashboard,.datasets-dashboard,.deployment-dashboard,.models-dashboard,.settings-activity) {
+  container-type:inline-size;
+}
+
+:root .workspace-toolbar[role="group"] {
+  --toolbar-height:clamp(31px,2.3cqw,42px);
+  --toolbar-gap:clamp(8px,.9cqw,17px);
+  display:grid;
+  grid-template-columns:minmax(0,1.66fr) repeat(4,minmax(0,1fr)) auto;
+  align-items:center;
+  gap:var(--toolbar-gap);
+  min-width:0;
+  color:#101728;
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:clamp(11px,.84cqw,15px);
+  line-height:normal;
+}
+
+:root .workspace-toolbar[role="group"] > :is(label,.project-filter) {
+  position:relative;
+  display:flex;
+  align-items:center;
+  flex:none;
+  gap:clamp(8px,1cqw,16px);
+  width:100%;
+  min-width:0;
+  max-width:none;
+  height:var(--toolbar-height);
+  min-height:var(--toolbar-height);
+  padding:0 clamp(9px,1cqw,17px);
+  border:1px solid #dfe5eb;
+  border-radius:10px;
+  background:linear-gradient(#fff,#f8fafb);
+  color:inherit;
+  font:inherit;
+}
+
+:root .workspace-toolbar[role="group"] > :is(label,.project-filter) > svg:first-child {
+  position:static;
+  flex:none;
+  width:15px;
+  height:15px;
+  transform:none;
+}
+
+/* Projects already supplies a chevron; all bars use the same single indicator. */
+:root .workspace-toolbar[role="group"] .project-filter > svg:last-child {
+  display:none;
+}
+
+:root .workspace-toolbar[role="group"] :is(input,select) {
+  appearance:none;
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  height:auto;
+  min-height:0;
+  padding:4px 0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  text-overflow:ellipsis;
+  box-shadow:none;
+}
+
+:root .workspace-toolbar[role="group"] input::placeholder { color:#98a2b3; opacity:1; }
+:root .workspace-toolbar[role="group"] select { padding-right:15px; cursor:pointer; font-weight:700; }
+:root .workspace-toolbar[role="group"] > label > b { flex:none; font:inherit; font-weight:700; white-space:nowrap; }
+:root .workspace-toolbar[role="group"] :is(label,.project-filter):has(select)::after {
+  position:absolute;
+  top:50%;
+  right:12px;
+  width:7px;
+  height:7px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:translateY(-70%) rotate(45deg);
+  content:"";
+  pointer-events:none;
+}
+
+:root .workspace-toolbar[role="group"] > :is(.projects-actions,.models-toolbar-actions,.deployment-actions) {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:var(--toolbar-gap);
+  min-width:0;
+  margin-left:0;
+}
+
+:root .workspace-toolbar[role="group"] :is(.primary-action,.secondary-action,.range-button,.overview-refresh) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  justify-self:stretch;
+  gap:9px;
+  min-width:0;
+  min-height:var(--toolbar-height);
+  padding:5px clamp(10px,1.3cqw,23px);
+  border:1px solid #dfe5eb;
+  border-radius:10px;
+  font-family:inherit;
+  font-size:clamp(11px,.9cqw,16px);
+  font-weight:750;
+  line-height:normal;
+  white-space:nowrap;
+}
+:root .workspace-toolbar[role="group"] :is(.secondary-action,.range-button,.overview-refresh) { background:#fbfcfd; color:#111a2d; }
+:root .workspace-toolbar[role="group"] .primary-action { border-color:#08782b; background:linear-gradient(#1bb443,#08782b); color:#fff; }
+:root .workspace-toolbar[role="group"] :is(.primary-action,.secondary-action) > svg { flex:none; width:15px; height:15px; }
+:root .workspace-toolbar[role="group"] :is(input,select):focus-visible { outline:none; }
+:root .workspace-toolbar[role="group"] > :is(label,.project-filter):focus-within,
+:root .workspace-toolbar[role="group"] :is(button,a):focus-visible { outline:2px solid #148b3b; outline-offset:2px; }
+:root .workspace-toolbar[role="group"] :disabled { cursor:not-allowed; opacity:.6; }
+
+:root .experiments-toolbar.workspace-toolbar { grid-template-columns:minmax(0,1.66fr) minmax(0,1.12fr) minmax(0,1.16fr) minmax(0,1.02fr) minmax(0,.97fr) auto auto; }
+:root .projects-toolbar.workspace-toolbar:not(.dataset-toolbar) { grid-template-columns:minmax(0,1.66fr) repeat(2,minmax(0,1.12fr)) auto; }
+:root .services-toolbar.workspace-toolbar { grid-template-columns:minmax(0,1.66fr) repeat(3,minmax(0,1.12fr)) auto auto; }
+:root .monitoring-toolbar.workspace-toolbar { grid-template-columns:repeat(4,minmax(0,1fr)) auto; }
+:root .audit-controls.workspace-toolbar { grid-template-columns:minmax(0,1.66fr) minmax(160px,1fr); }
+:root .overview-toolbar.workspace-toolbar { display:flex; justify-content:space-between; }
+
+@supports (appearance:base-select) {
+  :root .workspace-toolbar[role="group"] select { appearance:base-select; }
+  :root .workspace-toolbar[role="group"] select::picker-icon { display:none; }
+}
+
+@container (max-width:1050px) {
+  :root .workspace-toolbar[role="group"]:not(.overview-toolbar):not(.audit-controls) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  :root .workspace-toolbar[role="group"] > :is(.projects-actions,.models-toolbar-actions,.deployment-actions) { grid-column:span 2; }
+}
+@container (max-width:700px) {
+  :root .workspace-toolbar[role="group"]:not(.overview-toolbar) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  :root .workspace-toolbar[role="group"] > label:first-child { grid-column:1/-1; }
+  :root .workspace-toolbar[role="group"] > :is(.projects-actions,.models-toolbar-actions,.deployment-actions) { grid-column:1/-1; justify-content:flex-start; }
+}
+@container (max-width:390px) {
+  :root .workspace-toolbar[role="group"] { gap:7px; }
+  :root .workspace-toolbar[role="group"] :is(.primary-action,.secondary-action) { padding-inline:5px; }
+}
+
+html[data-theme="dark"] .workspace-toolbar[role="group"] { color:var(--ui-text); }
+html[data-theme="dark"] .workspace-toolbar[role="group"] > :is(label,.project-filter),
+html[data-theme="dark"] .workspace-toolbar[role="group"] :is(.secondary-action,.range-button,.overview-refresh) { border-color:var(--ui-border); background:var(--ui-raised); color:var(--ui-text); }

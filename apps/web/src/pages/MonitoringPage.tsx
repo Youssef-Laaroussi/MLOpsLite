@@ -1,7 +1,10 @@
+import { chartAxisStyle, chartDateAxisStyle, chartGridStyle } from "../components/charts/axisStyle";
+import { uiText, useUiLanguage } from "../i18n";
 import { useRefreshInterval } from "../context/AccountSettings";
 import { FeatureDriftHeatmap, driftFeatures as features, driftValue } from "../components/FeatureDriftHeatmap";
 import { OnlineMonitoringPanel } from "../components/OnlineMonitoringPanel";
 import { predictionError } from "../utils/prediction";
+import { driftDatasetIssue } from "../utils/driftValidation";
 import { boundedScore, performanceMetrics, performanceTime, trendDayValue, trendPoints } from "../utils/performanceTrend";
 import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
@@ -15,7 +18,7 @@ import {
   Database, Download, FileText, FolderGit2, Gauge, HardDrive, Heart, Info, Layers, MemoryStick, Monitor, RefreshCw,
   Network, Server, Settings, ShieldCheck, Timer, Workflow, X,
 } from "lucide-react";
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis, type LabelProps } from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import {
   api, fetchAlerts, fetchAlertRules, fetchDatasets, fetchDeployments, fetchModels, fetchMonitoringSummary,
   fetchProjects, fetchSystemServices, fetchSystemStats, triggerDriftCheck,
@@ -43,6 +46,7 @@ const metricLabels: Record<string, string> = { auc: "AUC", roc_auc: "AUC", f1: "
 const ruleMetrics = {
   drift_share: { label: "Drift share", Icon: Layers, format: (value: number) => `${numeric(value * 100)}%` },
   latency_p95_ms: { label: "p95 latency", Icon: Timer, format: (value: number) => `${numeric(value)} ms` },
+  error_rate: { label: "Inference error rate", Icon: AlertCircle, format: (value: number) => `${numeric(value * 100)}%` },
   failed_deployments: { label: "Failed deployments", Icon: AlertTriangle, format: (value: number) => numeric(value) },
 } satisfies Record<AlertRule["metric"], { label: string; Icon: typeof Timer; format: (value: number) => string }>;
 const severityStyles = {
@@ -67,24 +71,28 @@ function relativeTime(value: string) {
 }
 
 function Panel({ title, children, id, action }: { title: string; children: ReactNode; id?: string; action?: ReactNode }) {
+  useUiLanguage();
   return <section className="overview-card monitoring-panel" id={id}>
-    <h2>{title}<Info size={14} aria-hidden="true" />{action}</h2>{children}
+    <h2>{uiText(title)}<Info size={14} aria-hidden="true" />{action}</h2>{children}
   </section>;
 }
 
 function Table({ headings, children }: { headings: string[]; children: ReactNode }) {
+  useUiLanguage();
   return <div className="monitoring-scroll"><table className="overview-table monitoring-table">
-    <thead><tr>{headings.map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead><tbody>{children}</tbody>
+    <thead><tr>{headings.map(heading => <th key={heading} scope="col">{uiText(heading)}</th>)}</tr></thead><tbody>{children}</tbody>
   </table></div>;
 }
 
 function Badge({ label, tone = "neutral", icon: Icon }: { label: string; tone?: "good" | "warning" | "danger" | "neutral"; icon?: typeof Info }) {
+  useUiLanguage();
   return <span className={`monitoring-badge monitoring-badge-${tone}`}>
-    {Icon ? <Icon size={12} aria-hidden="true" /> : <i aria-hidden="true" />}{label}
+    {Icon ? <Icon size={12} aria-hidden="true" /> : <i aria-hidden="true" />}{uiText(label)}
   </span>;
 }
 
 function ChartKeyItem({ label, color }: { label: string; color?: string }) {
+  useUiLanguage();
   return <span>
     {color ? <i className="monitoring-key-line" style={{ color }} aria-hidden="true" /> : <i className="monitoring-key-bars" aria-hidden="true" />}
     {resourceLabel(label)}
@@ -92,6 +100,7 @@ function ChartKeyItem({ label, color }: { label: string; color?: string }) {
 }
 
 function Trend({ values }: { values: (number | null)[] }) {
+  useUiLanguage();
   const numbers = values.filter((value): value is number => value !== null);
   if (numbers.length < 2) return null;
   const min = Math.min(...numbers);
@@ -106,37 +115,37 @@ type PerformanceSample = { model_name: string; model_version?: number | null; da
 export function MonitoringTrafficPanel({ traffic, loading = false, error = false }: {
   traffic: TrafficHistory["series"]; loading?: boolean; error?: boolean;
 }) {
+  useUiLanguage();
   const requestGradient = useId();
+  const [trafficMetric, setTrafficMetric] = useState<"requests" | "p95" | "rate">("requests");
+  const trafficMetricLabel = trafficMetric === "requests" ? "Request Volume" : trafficMetric === "p95" ? "p95 Latency (ms)" : "Error Rate (%)";
   const requestScale = traffic.some(day => (day.requests ?? 0) >= 1000) ? 1000 : 1;
   const requestLabel = requestScale === 1000 ? "Requests (k)" : "Requests";
   const noData = (text: string) => <p className="monitoring-empty">{text}</p>;
-  return (<Panel id="monitoring-traffic" title="Traffic, Latency & Error Rate">
+  return (<Panel id="monitoring-traffic" title={uiText("Traffic, Latency & Error Rate")} action={<label className="monitoring-metric">
+        <span>{uiText("Metric:")}</span><select aria-label={uiText("Traffic metric")} value={trafficMetric} onChange={event => setTrafficMetric(event.target.value as typeof trafficMetric)}>
+          <option value="requests">{uiText("Request Volume")}</option>
+          <option value="p95">{uiText("p95 Latency (ms)")}</option>
+          <option value="rate">{uiText("Error Rate (%)")}</option>
+        </select>
+      </label>}>
         <div className="monitoring-chart-key">
-          <ChartKeyItem label="Request Volume" />
-          <ChartKeyItem label="p95 Latency (ms)" color={trafficLatencyColor} />
-          <ChartKeyItem label="Error Rate (%)" color={trafficErrorColor} />
+          <ChartKeyItem label={uiText(trafficMetricLabel)} color={trafficMetric === "requests" ? undefined : trafficMetric === "p95" ? trafficLatencyColor : trafficErrorColor} />
         </div>
-        {traffic.some(day => day.requests !== null) && !error ? <div className="monitoring-chart monitoring-traffic-chart"><ResponsiveContainer width="100%" height="100%">
+        {traffic.some(day => day[trafficMetric] != null) && !error ? <div className="monitoring-chart monitoring-traffic-chart"><ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={traffic} margin={{ top: 8, left: 0, right: 5, bottom: 0 }}>
             <defs><linearGradient id={requestGradient} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#d1f8d3" /><stop offset="100%" stopColor="#9ae99f" />
             </linearGradient></defs>
-            <CartesianGrid vertical={false} stroke="#edf0f3" />
-            <XAxis dataKey="date" height={23} minTickGap={6} tickLine={false} axisLine={chartAxis} tick={chartTick} />
-            <YAxis yAxisId="requests" width={53} tickLine={false} axisLine={chartAxis} tick={chartTick} tickFormatter={value => axisNumber(value / requestScale)}
-              label={{ value: requestLabel, angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
-            <YAxis yAxisId="latency" width={47} orientation="right" unit=" ms" tickLine={false} axisLine={false} tick={chartTick} tickFormatter={axisNumber} />
-            <YAxis yAxisId="error" width={68} orientation="right" unit="%" tickLine={false} axisLine={chartAxis} tick={chartTick} tickFormatter={axisNumber}
-              label={{ content: ({ viewBox }: LabelProps) => {
-                const box = viewBox as { x: number; y: number; width: number; height: number };
-                if (!box?.height) return null;
-                const x = box.x + box.width - 10, y = box.y + box.height / 2;
-                return <text x={x} y={y} transform={`rotate(-90 ${x} ${y})`} textAnchor="middle" dominantBaseline="middle" fontSize={10} fontWeight={600} fill={chartTick.fill}>Latency (ms) / Error Rate (%)</text>;
-              } }} />
+            <CartesianGrid {...chartGridStyle} />
+            <XAxis dataKey="date" {...chartAxisStyle} {...chartDateAxisStyle} />
+            <YAxis width={76} orientation={trafficMetric === "requests" ? "left" : "right"}
+              tickFormatter={value => axisNumber(trafficMetric === "requests" ? value / requestScale : value)}
+              label={{ value: uiText(trafficMetric === "requests" ? requestLabel : trafficMetricLabel), angle: -90, position: trafficMetric === "requests" ? "insideLeft" : "insideRight", offset: 4, fontSize: 10, fill: chartTick.fill }} {...chartAxisStyle} />
             <Tooltip content={<BiTooltip valueFormatter={(value, name) => name === "Request Volume" ? value.toLocaleString("en-US") : `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })}${name.includes("p95") ? " ms" : " %"}`} />} cursor={{ fill: "#edf7ef" }} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
-            <Bar yAxisId="requests" dataKey="requests" name="Request Volume" fill={`url(#${requestGradient})`} maxBarSize={28} isAnimationActive={false} />
-            <Line yAxisId="latency" dataKey="p95" name="p95 Latency (ms)" stroke={trafficLatencyColor} strokeWidth={2} dot={{ r: 2.8, fill: trafficLatencyColor }} isAnimationActive={false} />
-            <Line yAxisId="error" dataKey="rate" name="Error Rate (%)" stroke={trafficErrorColor} strokeWidth={2} dot={{ r: 2.8, fill: "#fff" }} isAnimationActive={false} />
+            {trafficMetric === "requests" && <Bar dataKey="requests" name="Request Volume" fill={`url(#${requestGradient})`} maxBarSize={28} isAnimationActive={false} />}
+            {trafficMetric === "p95" && <Line connectNulls={false} dataKey="p95" name="p95 Latency (ms)" stroke={trafficLatencyColor} strokeWidth={2} dot={{ r: 2.8, fill: trafficLatencyColor }} isAnimationActive={false} />}
+            {trafficMetric === "rate" && <Line connectNulls={false} dataKey="rate" name="Error Rate (%)" stroke={trafficErrorColor} strokeWidth={2} dot={{ r: 2.8, fill: "#fff" }} isAnimationActive={false} />}
           </ComposedChart>
         </ResponsiveContainer></div> : noData(loading ? "Loading recorded traffic…" : error ? "Telemetry unavailable. Retry using Refresh." : "No recorded telemetry in this period.")}
       </Panel>);
@@ -146,23 +155,24 @@ export function ModelPerformancePanel({ performance, series, activeMetric, metri
   performance: { date: string; [key: string]: string | number | null }[]; series: string[]; activeMetric?: string;
   metricOptions: string[]; onMetricChange: (metric: string) => void; loading?: boolean; error?: boolean;
 }) {
+  useUiLanguage();
   const performanceLabel = activeMetric ? metricLabel(activeMetric) : "";
   const unitScale = Boolean(activeMetric && boundedScore(activeMetric));
   const noData = (text: string) => <p className="monitoring-empty">{text}</p>;
-  return (<Panel id="monitoring-performance" title="Model Performance Trends" action={<label className="monitoring-metric">
-        <span>Metric:</span><select aria-label="Performance metric" value={activeMetric ?? ""} disabled={!metricOptions.length} onChange={event => onMetricChange(event.target.value)}>
+  return (<Panel id="monitoring-performance" title={uiText("Model Performance Trends")} action={<label className="monitoring-metric">
+        <span>{uiText("Metric:")}</span><select aria-label={uiText("Performance metric")} value={activeMetric ?? ""} disabled={!metricOptions.length} onChange={event => onMetricChange(event.target.value)}>
           {!activeMetric && <option value="">—</option>}{metricOptions.map(key => <option key={key} value={key}>{metricLabel(key)}</option>)}
         </select>
       </label>}>
         {!loading && !error && series.length ? <>
-          <div className="monitoring-chart-key">{series.map((name, index) => <ChartKeyItem key={name} label={name} color={colors[index % colors.length]} />)}</div>
+          <div className="monitoring-chart-key">{series.map((name, index) => <ChartKeyItem key={name} label={uiText(name)} color={colors[index % colors.length]} />)}</div>
           <div className="monitoring-chart monitoring-performance-chart"><ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={performance} margin={{ top: 8, left: 0, right: 9, bottom: 0 }}>
-              <CartesianGrid vertical={false} stroke="#edf0f3" />
-              <XAxis dataKey="date" height={23} minTickGap={6} tickLine={false} axisLine={chartAxis} tick={chartTick} />
-              <YAxis width={57} domain={unitScale ? [0, 1] : ["auto", "auto"]} ticks={unitScale ? [0, 0.25, 0.5, 0.75, 1] : undefined} allowDataOverflow={unitScale} tickCount={5} tick={chartTick} tickLine={false} axisLine={chartAxis}
+              <CartesianGrid {...chartGridStyle} />
+              <XAxis dataKey="date" {...chartAxisStyle} {...chartDateAxisStyle} />
+              <YAxis width={57} domain={unitScale ? [0, 1] : ["auto", "auto"]} ticks={unitScale ? [0, 0.25, 0.5, 0.75, 1] : undefined} allowDataOverflow={unitScale}
                 tickFormatter={value => unitScale ? value.toFixed(2) : numeric(value)}
-                label={{ value: performanceLabel, angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
+                label={{ value: performanceLabel, angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} {...chartAxisStyle} />
               <Tooltip content={<BiTooltip valueFormatter={numeric} />} cursor={chartAxis} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
               {series.map((name, index) => <Line key={name} dataKey={`series${index}`} name={resourceLabel(name)} stroke={colors[index % colors.length]} strokeWidth={2}
                 dot={{ r: 2.5, fill: "#fff" }} connectNulls={false} isAnimationActive={false} />)}
@@ -173,6 +183,7 @@ export function ModelPerformancePanel({ performance, series, activeMetric, metri
 }
 
 function DockerIcon() {
+  useUiLanguage();
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
     <path d="M2 12h16c2 0 3-1 4-3 1 5-3 11-10 11-6 0-9-3-10-8Z" />
     <path d="M4 8h4v4H4zM9 8h4v4H9zM14 8h4v4h-4zM9 3h4v4H9zM14 3h4v4h-4z" />
@@ -180,6 +191,7 @@ function DockerIcon() {
 }
 
 function StorageBucketIcon() {
+  useUiLanguage();
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
     <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="m4 5 2 15c2 3 10 3 12 0l2-15" />
   </svg>;
@@ -188,7 +200,8 @@ function StorageBucketIcon() {
 export function ServiceHealthPanel({ services, loading = false, error = false }: {
   services: SubsystemService[]; loading?: boolean; error?: boolean;
 }) {
-  return <Panel id="monitoring-services" title="Service Health">
+  useUiLanguage();
+  return <Panel id="monitoring-services" title={uiText("Service Health")}>
     {!error && services.length ? <Table headings={["Service", "Status", "p95 Response Time"]}>
       {services.map(service => {
         const name = serviceLabel(service.name);
@@ -197,41 +210,42 @@ export function ServiceHealthPanel({ services, loading = false, error = false }:
           online: { label: "Healthy", tone: "good" }, offline: { label: "Offline", tone: "danger" },
           degraded: { label: "Degraded", tone: "warning" }, unavailable: { label: "Unavailable", tone: "neutral" },
         }[service.status] as { label: string; tone: "good" | "danger" | "warning" | "neutral" };
-        return <tr key={service.name}><td><span className="monitoring-inline" title={service.name}>
-          {name === "MLflow" ? <span className="monitoring-mlflow-icon" aria-hidden="true">ml</span>
+        return <tr key={service.name}><td><span className="monitoring-inline" title={uiText(service.name)}>
+          {name === "MLflow" ? <span className="monitoring-mlflow-icon" aria-hidden="true">{uiText("ml")}</span>
             : name === "Docker" ? <DockerIcon /> : name === "MinIO" ? <StorageBucketIcon /> : <Icon size={21} aria-hidden="true" />}{name}
         </span></td>
-          <td><Badge label={status.label} tone={status.tone} /></td>
+          <td><Badge label={uiText(status.label)} tone={status.tone} /></td>
           <td>{service.status === "online" && typeof service.p95_response_time_ms === "number"
             ? `${service.p95_response_time_ms.toLocaleString("en-US", { maximumFractionDigits: 1 })} ms` : "—"}</td>
         </tr>;
       })}
-    </Table> : <p className="monitoring-empty">{loading ? "Checking services…" : "Service health unavailable."}</p>}
+    </Table> : <p className="monitoring-empty">{loading ? uiText("Checking services…") : uiText("Service health unavailable.")}</p>}
   </Panel>;
 }
 
 export function DataFreshnessPanel({ data, loading = false, error = false }: { data?: DataHealth; loading?: boolean; error?: boolean }) {
+  useUiLanguage();
   const freshness = (error ? [] : data?.series ?? []).map(day => ({ date: dateLabel(new Date(`${day.date}T12:00:00`)), age: day.freshness_minutes }));
-  return <Panel id="monitoring-freshness" title="Data Freshness & Validation">
+  return <Panel id="monitoring-freshness" title={uiText("Data Freshness & Validation")}>
     <div className="monitoring-freshness">
       <div>
-        <div className="monitoring-chart-key"><ChartKeyItem label="Freshness (min)" color="#088b21" /></div>
+        <div className="monitoring-chart-key"><ChartKeyItem label={uiText("Freshness (min)")} color="#088b21" /></div>
         {freshness.some(day => day.age !== null) ? <div className="monitoring-chart monitoring-freshness-chart"><ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={freshness} margin={{ top: 8, left: 0, right: 14, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="#edf0f3" />
-            <XAxis dataKey="date" height={23} tick={chartTick} minTickGap={8} tickLine={false} axisLine={chartAxis} />
-            <YAxis width={64} tickCount={5} domain={[0, "auto"]} tick={chartTick} tickLine={false} axisLine={chartAxis} tickFormatter={numeric}
-              label={{ value: "Freshness (min)", angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} />
+            <CartesianGrid {...chartGridStyle} />
+            <XAxis dataKey="date" minTickGap={8} {...chartAxisStyle} {...chartDateAxisStyle} />
+            <YAxis width={64} domain={[0, "auto"]} tickFormatter={numeric}
+              label={{ value: "Freshness (min)", angle: -90, position: "insideLeft", offset: 4, fontSize: 10, fill: chartTick.fill }} {...chartAxisStyle} />
             <Tooltip content={<BiTooltip valueFormatter={value => `${Math.round(value).toLocaleString()} min`} />} />
             <Line dataKey="age" name="Freshness (min)" stroke="#088b21" strokeWidth={2} dot={{ r: 3, fill: "#fff" }} connectNulls={false} isAnimationActive={false} />
           </ComposedChart>
-        </ResponsiveContainer></div> : <p className="monitoring-empty">{loading ? "Loading dataset history…" : error ? "Dataset history unavailable." : "No dataset version history in this period."}</p>}
+        </ResponsiveContainer></div> : <p className="monitoring-empty">{loading ? uiText("Loading dataset history…") : error ? uiText("Dataset history unavailable.") : uiText("No dataset version history in this period.")}</p>}
       </div>
       <Table headings={["Dataset", "Validation Pass Rate"]}>
         {!error && data?.datasets.length ? data.datasets.map(dataset => <tr key={dataset.dataset_id}>
           <td><ResourceName name={dataset.name} /></td><td>{dataset.validation_pass_rate !== null
-            ? <Badge label={`${dataset.validation_pass_rate.toFixed(2)}%`} tone={dataset.validation_status === "PASS" ? "good" : dataset.validation_status === "FAIL" ? "danger" : "warning"} /> : "—"}</td>
-        </tr>) : <tr><td colSpan={2} className="monitoring-validation-empty">{loading ? "Loading validation…" : error ? "Validation unavailable." : "No datasets in this project."}</td></tr>}
+            ? <Badge label={uiText(`${dataset.validation_pass_rate.toFixed(2)}%`)} tone={dataset.validation_status === "PASS" ? "good" : dataset.validation_status === "FAIL" ? "danger" : "warning"} /> : "—"}</td>
+        </tr>) : <tr><td colSpan={2} className="monitoring-validation-empty">{loading ? uiText("Loading validation…") : error ? uiText("Validation unavailable.") : uiText("No datasets in this project.")}</td></tr>}
       </Table>
     </div>
   </Panel>;
@@ -242,23 +256,25 @@ export function MonitoringFilters({ filters, options, onChange, onRefresh, refre
   filters: MonitoringFilterValues; options: { projects: { id: string; name: string }[]; environments: string[]; models: string[] };
   onChange: (value: MonitoringFilterValues) => void; onRefresh: () => void; refreshing?: boolean;
 }) {
+  useUiLanguage();
   const { project, env, model, days } = filters;
-  return (<div className="monitoring-toolbar" role="group" aria-label="Monitoring filters" aria-busy={refreshing}>
-      <label><FolderGit2 size={15} /><b>Project:</b><select aria-label="Project" value={project} onChange={event => {
+  return (<div className="monitoring-toolbar workspace-toolbar" role="group" aria-label={uiText("Monitoring filters")} aria-busy={refreshing}>
+      <label><FolderGit2 size={15} /><b>{uiText("Project:")}</b><select aria-label={uiText("Project")} value={project} onChange={event => {
         onChange({ ...filters, project: event.target.value, env: "", model: "" });
-      }}><option value="">All Projects</option>{options.projects.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}</select></label>
-      <label><Layers size={15} /><b>Environment:</b><select aria-label="Environment" value={env} onChange={event => {
+      }}><option value="">{uiText("All Projects")}</option>{options.projects.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}</select></label>
+      <label><Layers size={15} /><b>{uiText("Environment:")}</b><select aria-label={uiText("Environment")} value={env} onChange={event => {
         onChange({ ...filters, env: event.target.value, model: "" });
-      }}><option value="">All Environments</option>{options.environments.map(item => <option key={item} value={item}>{titleCase(item)}</option>)}<option value="unassigned">Unassigned</option></select></label>
-      <label><Box size={15} /><b>Model:</b><select aria-label="Model" value={model} onChange={event => onChange({ ...filters, model: event.target.value })}>
-        <option value="">All Models</option>{options.models.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
-      <label><CalendarDays size={15} /><b>Time Range:</b><select aria-label="Time Range" value={days} onChange={event => onChange({ ...filters, days: Number(event.target.value) })}>
-        {[7, 14, 30, 90].map(value => <option key={value} value={value}>Last {value} days</option>)}</select></label>
-      <button className="primary-action" disabled={refreshing} onClick={() => onRefresh()}><RefreshCw size={15} aria-hidden="true" />{refreshing ? "Refreshing…" : "Refresh Metrics"}</button>
+      }}><option value="">{uiText("All Environments")}</option>{options.environments.map(item => <option key={item} value={item}>{titleCase(item)}</option>)}<option value="unassigned">{uiText("Unassigned")}</option></select></label>
+      <label><Box size={15} /><b>{uiText("Model:")}</b><select aria-label={uiText("Model")} value={model} onChange={event => onChange({ ...filters, model: event.target.value })}>
+        <option value="">{uiText("All Models")}</option>{options.models.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
+      <label><CalendarDays size={15} /><b>{uiText("Time Range:")}</b><select aria-label={uiText("Time Range")} value={days} onChange={event => onChange({ ...filters, days: Number(event.target.value) })}>
+        {[7, 14, 30, 90].map(value => <option key={value} value={value}>{uiText("Last ")}{value}{uiText(" days")}</option>)}</select></label>
+      <button className="primary-action" disabled={refreshing} onClick={() => onRefresh()}><RefreshCw size={15} aria-hidden="true" />{refreshing ? uiText("Refreshing…") : uiText("Refresh Metrics")}</button>
     </div>);
 }
 
 export function MonitoringPage() {
+  useUiLanguage();
   const { user } = useAuth();
   const refreshInterval = useRefreshInterval();
   const [project, setProject] = useState("");
@@ -441,6 +457,7 @@ export function MonitoringPage() {
   async function evaluate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!evaluationModel || !reference || !current || evaluating) return;
+    if (evaluationIssue) { setMessage(evaluationIssue); return; }
     setEvaluating(true);
     setMessage("");
     try {
@@ -477,16 +494,21 @@ export function MonitoringPage() {
 
   const noData = (text: string) => <p className="monitoring-empty">{text}</p>;
   const evaluatedDatasets = dataScope.filter(dataset => dataset.latest_version || dataset.version_num);
+  const evaluationIssue = driftDatasetIssue(
+    evaluatedDatasets.find(dataset => dataset.id === reference),
+    evaluatedDatasets.find(dataset => dataset.id === current),
+    featureSelection,
+  );
 
   return <div className="monitoring-dashboard">
     <header className="overview-hero monitoring-hero">
-      <div><h1>Monitoring</h1><p>Observe model health, latency, drift, data quality, and service reliability across your ML workloads.</p></div>
+      <div><h1>{uiText("Monitoring")}</h1><p>{uiText("Observe model health, latency, drift, data quality, and service reliability across your ML workloads.")}</p></div>
       <div className="monitoring-lifecycle" aria-hidden="true">{lifecycle.map(([Icon, label], index) => <div key={label}>
         <span className="monitoring-stage-icon">
           <Icon size={38} strokeWidth={1.5} />
           {label === "Observe" && <Activity className="monitoring-screen-trend" size={21} strokeWidth={1.8} />}
         </span>
-        <strong>{label}</strong>
+        <strong>{uiText(label)}</strong>
         {index < lifecycle.length - 1 && <ArrowRight className="monitoring-arrow" size={22} />}
       </div>)}</div>
     </header>
@@ -496,7 +518,7 @@ export function MonitoringPage() {
 
     <div className="overview-kpis monitoring-kpis">{kpis.map(([label, value, Icon, anchor, trend]) => <a className="overview-card kpi" href={`#${anchor}`} key={label}
       title={label === "Uptime (30d)" ? "30-day uptime history is unavailable" : undefined}>
-      <span><Icon size={18} /><strong>{label}</strong></span><b>{value}<ChevronRight size={15} /></b>{trend && <Trend values={trend} />}
+      <span><Icon size={18} /><strong>{uiText(label)}</strong></span><b>{value}<ChevronRight size={15} /></b>{trend && <Trend values={trend} />}
     </a>)}</div>
     {(message || registry.isError || deployments.isError) && <p role="status" className="monitoring-message">{message || `Could not load ${registry.isError ? "the model registry" : "deployments"}${selectedProject ? ` for ${selectedProject.name}` : ""}.`}</p>}
 
@@ -508,10 +530,10 @@ export function MonitoringPage() {
 
       <ServiceHealthPanel services={services.data ?? []} loading={services.isPending} error={services.isError} />
 
-      <Panel id="monitoring-endpoints" title="Endpoint Health">
+      <Panel id="monitoring-endpoints" title={uiText("Endpoint Health")}>
         <div className="monitoring-health">
           <div className="monitoring-ring" style={{ backgroundImage: healthSlices.length ? `conic-gradient(${healthSlices.join(", ")})` : undefined }}>
-            <div><strong>{deployments.isSuccess ? running.length : "—"}</strong><small>Endpoints</small></div>
+            <div><strong>{deployments.isSuccess ? running.length : "—"}</strong><small>{uiText("Endpoints")}</small></div>
           </div>
           <dl>{health.filter(item => item.name !== "Unknown" || item.count).map(item => <div key={item.name}>
             <dt><i aria-hidden="true" style={{ background: item.count || item.name !== "Unhealthy" ? item.color : healthColors.Unknown }} />
@@ -524,13 +546,13 @@ export function MonitoringPage() {
 
       <DataFreshnessPanel data={dataHealth.data} loading={dataHealth.isPending} error={dataHealth.isError} />
 
-      <Panel id="monitoring-drift" title="Feature Drift Heatmap" action={canEvaluate && <button onClick={openEvaluation}>Run Evaluation <ChevronRight size={13} /></button>}>
+      <Panel id="monitoring-drift" title={uiText("Feature Drift Heatmap")} action={canEvaluate && <button onClick={openEvaluation}>{uiText("Run Evaluation ")}<ChevronRight size={13} /></button>}>
         {!model && reportModel && <p className="monitoring-caption">{resourceLabel(reportModel)}</p>}
         <FeatureDriftHeatmap reports={reports} period={period} onReport={setReport} loading={summary.isFetching} error={summary.isError} truncated={summary.data?.drift_history_truncated} />
-        {summary.data?.latest_drift && <button className="monitoring-text-action" onClick={() => setReport(summary.data!.latest_drift!)}>View latest drift report <ChevronRight size={12} /></button>}
+        {summary.data?.latest_drift && <button className="monitoring-text-action" onClick={() => setReport(summary.data!.latest_drift!)}>{uiText("View latest drift report ")}<ChevronRight size={12} /></button>}
       </Panel>
 
-      <Panel id="monitoring-rules" title="Monitoring Rules Status">
+      <Panel id="monitoring-rules" title={uiText("Monitoring Rules Status")}>
         {rulesInScope.length ? <Table headings={["Rule", "Type", "Threshold", "Status"]}>
           {rulesInScope.slice(0, 5).map(rule => {
             const metric = ruleMetrics[rule.metric];
@@ -545,14 +567,14 @@ export function MonitoringPage() {
         </Table> : noData(rules.isPending ? "Loading rules…" : rules.isError ? "Monitoring rules unavailable." : "No monitoring rules configured.")}
       </Panel>
 
-      <Panel id="monitoring-incidents" title="Recent Alerts & Incidents">
+      <Panel id="monitoring-incidents" title={uiText("Recent Alerts & Incidents")}>
         {incidentScope.length ? <Table headings={["Severity", "Model / Endpoint", "Description", "Status", "Time"]}>
           {incidentScope.slice(0, 4).map(alert => {
             const severity = severityStyles[alert.severity];
             return <tr key={alert.id}>
               <td><Badge label={titleCase(alert.severity)} tone={severity?.tone} icon={severity?.Icon} /></td>
               <td><strong>{alert.model_name ?? scope.find(item => item.id === alert.deployment_id)?.model_name ?? "—"}</strong></td>
-              <td className="monitoring-ellipsis" title={alert.title}>{alert.title}</td>
+              <td className="monitoring-ellipsis" title={uiText(alert.title)}>{alert.title}</td>
               <td><Badge label={titleCase(alert.status)} tone={alert.status === "RESOLVED" ? "good" : "warning"} /></td>
               <td><time dateTime={alert.created_at}>{relativeTime(alert.created_at)}</time></td>
             </tr>;
@@ -560,22 +582,22 @@ export function MonitoringPage() {
         </Table> : noData(alerts.isPending ? "Loading incidents…" : alerts.isError ? "Alert history unavailable." : "No recorded incidents in this period.")}
       </Panel>
 
-      <Panel id="monitoring-resources" title="Resource Utilization">
+      <Panel id="monitoring-resources" title={uiText("Resource Utilization")}>
         <div className="monitoring-resources">{([["CPU", "cpu", Cpu], ["Memory", "memory", MemoryStick], ["Storage", "storage", Database], ["GPU", null, CircuitBoard]] as const).map(([label, key, Icon]) => {
           const reading = key ? stats.data?.infrastructure?.[key] : null;
           const percent = typeof reading === "number" && Number.isFinite(reading) ? Math.min(100, Math.max(0, reading)) : null;
           return <div key={label}>
             <Icon size={20} aria-hidden="true" />
-            <span>{label}<strong>{percent === null ? <span aria-label={key && stats.isPending ? "Loading" : "Unavailable"}>—</span> : `${Math.round(percent)}%`}</strong></span>
+            <span>{uiText(label)}<strong>{percent === null ? <span aria-label={key && stats.isPending ? "Loading" : "Unavailable"}>—</span> : `${Math.round(percent)}%`}</strong></span>
             {percent === null ? <span className="monitoring-resource-track" aria-hidden="true" /> :
-              <span className="monitoring-resource-track" role="meter" aria-label={`${label} utilization`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+              <span className="monitoring-resource-track" role="meter" aria-label={uiText(`${label} utilization`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                 <i style={{ width: `${percent}%` }} />
               </span>}
           </div>;
         })}</div>
       </Panel>
 
-      <Panel id="monitoring-models" title="Monitored Models">
+      <Panel id="monitoring-models" title={uiText("Monitored Models")}>
         {latest.length ? <Table headings={["Model", "Stage", "Registry Metric", "Drifted Features", "Endpoint Status", "Last Evaluated"]}>
           {latest.slice(0, 5).map((item, index) => {
             const driftSource = latestModelDrifts[index];
@@ -592,17 +614,17 @@ export function MonitoringPage() {
             return <tr key={item.name}><td><span className="monitoring-inline"><Box size={17} aria-hidden="true" /><ResourceName name={item.name} /></span></td>
               <td><Badge label={titleCase(item.stage)} tone={item.stage === "PRODUCTION" ? "good" : "neutral"} /></td>
               <td>{currentMetric ? `${metricLabel(currentMetric[0])}: ${numeric(currentMetric[1])}` : "—"}</td>
-              <td>{points ? <span title="Share of evaluated features drifting; this is not a PSI score or accuracy loss">{(points.drift_share * 100).toFixed(1)}%</span> : <span title={driftSource.isError ? "Drift history unavailable" : driftSource.isPending ? "Loading drift history" : "No evaluation in this period"}>—</span>}</td>
-              <td><Badge label={status} tone={status === "Healthy" ? "good" : status === "Degraded" ? "warning" : status === "Unhealthy" ? "danger" : "neutral"}
+              <td>{points ? <span title={uiText("Share of evaluated features drifting; this is not a PSI score or accuracy loss")}>{(points.drift_share * 100).toFixed(1)}%</span> : <span title={driftSource.isError ? "Drift history unavailable" : driftSource.isPending ? "Loading drift history" : "No evaluation in this period"}>—</span>}</td>
+              <td><Badge label={uiText(status)} tone={status === "Healthy" ? "good" : status === "Degraded" ? "warning" : status === "Unhealthy" ? "danger" : "neutral"}
                 icon={status === "Degraded" ? AlertTriangle : status === "Unhealthy" ? AlertCircle : undefined} /></td>
               <td>{points ? <time dateTime={points.created_at}>{relativeTime(points.created_at)}</time> : "—"}</td></tr>;
           })}
         </Table> : noData(registry.isPending ? "Loading models…" : registry.isError ? "Model registry unavailable." : "No models match this selection.")}
       </Panel>
 
-      <Panel id="monitoring-activity" title="Recent Monitoring Activity" action={activity.length > 4 &&
+      <Panel id="monitoring-activity" title={uiText("Recent Monitoring Activity")} action={activity.length > 4 &&
         <button type="button" aria-expanded={showAllActivity} aria-controls="monitoring-activity-list" onClick={() => setShowAllActivity(expanded => !expanded)}>
-          {showAllActivity ? "Show Less" : "View All Activity"} <ChevronRight size={14} aria-hidden="true" />
+          {showAllActivity ? uiText("Show Less") : uiText("View All Activity")} <ChevronRight size={14} aria-hidden="true" />
         </button>}>
         {activity.length ? <ul className="monitoring-activity" id="monitoring-activity-list">{(showAllActivity ? activity : activity.slice(0, 4)).map(item => <li key={item.id}>
           <span className={`monitoring-activity-icon${item.Icon === Check ? " monitoring-activity-check" : ""}`}><item.Icon size={14} aria-hidden="true" /></span>
@@ -614,36 +636,63 @@ export function MonitoringPage() {
       <OnlineMonitoringPanel deployments={scope} datasets={dataScope} canWrite={canEvaluate} onReport={setReport} />
     </div>
 
-    {showEvaluation && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog" role="dialog" aria-modal="true" aria-label="Run Drift Evaluation">
-      <header><h2>Run Drift Evaluation</h2><button aria-label="Close" disabled={evaluating} onClick={() => setShowEvaluation(false)}><X size={18} /></button></header>
+    {showEvaluation && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog drift-evaluation-dialog" role="dialog" aria-modal="true" aria-label={uiText("Run Drift Evaluation")}>
+      <header><h2><Activity size={20} aria-hidden="true" />{uiText("Run Drift Evaluation")}</h2><button type="button" aria-label={uiText("Close")} disabled={evaluating} onClick={() => setShowEvaluation(false)}><X size={18} /></button></header>
       <form onSubmit={evaluate}>
-        <label>Model<select value={evaluationModel} required onChange={event => setEvaluationModel(event.target.value)}><option value="">Select a model</option>{modelNames.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
-        <label>Reference dataset<select value={reference} required onChange={event => setReference(event.target.value)}><option value="">Select a dataset (latest version)</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} >{resourceLabel(dataset.name)}</option>)}</select></label>
-        <label>Current dataset<select value={current} required onChange={event => setCurrent(event.target.value)}><option value="">Select a dataset (latest version)</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id} >{resourceLabel(dataset.name)}</option>)}</select></label>
-        <p>Compare a training/reference dataset with a current dataset. Both use their latest uploaded version; exact version IDs and SHA-256 hashes are recorded in the report. Choose the same dataset to check a stable baseline.</p>
-        <label>Feature columns (optional, comma-separated)<input value={featureSelection} onChange={event => setFeatureSelection(event.target.value)} placeholder="Use the registered model input signature" /></label>
-        <p>Leave blank to use the model's recorded input signature. Without a recorded signature, all shared columns are compared; explicitly omit target/label columns when testing input drift.</p>
-        <label>Dataset drift threshold (share of features)<input type="number" min="0.01" max="1" step="0.01" value={driftThreshold} onChange={event => setDriftThreshold(Number(event.target.value))} required /></label>
-        <p>This threshold controls Evidently's dataset-level decision. Each feature has its own statistical test and threshold.</p>
-        {datasets.isError && <p role="alert">Could not load the datasets.</p>}
-        {message && <p role="alert">{message}</p>}
-        <button className="primary-action" disabled={evaluating || !evaluationModel || !reference || !current}>{evaluating ? "Evaluating…" : "Run Drift Evaluation"}</button>
+        <div className="drift-evaluation-body">
+          <label>{uiText("Model")}<select value={evaluationModel} required onChange={event => setEvaluationModel(event.target.value)}><option value="">{uiText("Select a model")}</option>{modelNames.map(name => <option key={name} value={name}>{resourceLabel(name)}</option>)}</select></label>
+          <fieldset className="drift-evaluation-group">
+            <legend><Database size={15} aria-hidden="true" />{uiText("Data comparison")}</legend>
+            <div className="drift-evaluation-datasets">
+              <label>{uiText("Reference dataset")}<select value={reference} required onChange={event => { setReference(event.target.value); setMessage(""); }}><option value="">{uiText("Select a dataset")}</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id}>{resourceLabel(dataset.name)}</option>)}</select></label>
+              <label>{uiText("Current dataset")}<select value={current} required onChange={event => { setCurrent(event.target.value); setMessage(""); }}><option value="">{uiText("Select a dataset")}</option>{evaluatedDatasets.map(dataset => <option key={dataset.id} value={dataset.id}>{resourceLabel(dataset.name)}</option>)}</select></label>
+            </div>
+            <p className="drift-evaluation-hint">{uiText("Uses the latest uploaded versions.")}</p>
+          </fieldset>
+          <fieldset className="drift-evaluation-group">
+            <legend><Settings size={15} aria-hidden="true" />{uiText("Evaluation settings")}</legend>
+            <div className="drift-evaluation-settings">
+              <div className="drift-evaluation-field">
+                <label><span>{uiText("Feature columns ")}<small>{uiText("(optional)")}</small></span><input value={featureSelection} onChange={event => { setFeatureSelection(event.target.value); setMessage(""); }} placeholder={uiText("Automatic from model signature")} aria-describedby="drift-evaluation-features-hint" spellCheck={false} /></label>
+                <p className="drift-evaluation-hint" id="drift-evaluation-features-hint">{uiText("Comma-separated. Exclude labels and IDs.")}</p>
+              </div>
+              <div className="drift-evaluation-field">
+                <label>{uiText("Drift share threshold")}<input type="number" min="0.01" max="1" step="0.01" value={driftThreshold} onChange={event => setDriftThreshold(Number(event.target.value))} aria-describedby="drift-evaluation-threshold-hint" required /></label>
+                <p className="drift-evaluation-hint" id="drift-evaluation-threshold-hint">{uiText("0.2 = 20% of features.")}</p>
+              </div>
+            </div>
+          </fieldset>
+          <details className="drift-evaluation-help">
+            <summary>{uiText("How it works")}</summary>
+            <ul>
+              <li>{uiText("Version IDs and SHA-256 hashes are saved in the report. Select the same dataset to check a stable baseline.")}</li>
+              <li>{uiText("Empty features use the model signature, or all shared columns if unavailable. Exclude labels from input drift.")}</li>
+              <li>{uiText("Evidently uses this share threshold for dataset drift. Each feature has its own test and threshold.")}</li>
+            </ul>
+          </details>
+          {datasets.isError && <p role="alert">{uiText("Could not load the datasets.")}</p>}
+          {(evaluationIssue || message) && <p className="drift-evaluation-error" role="alert"><AlertCircle size={15} aria-hidden="true" />{evaluationIssue || uiText(message)}</p>}
+        </div>
+        <footer className="drift-evaluation-actions">
+          <button type="button" className="secondary-action" disabled={evaluating} onClick={() => setShowEvaluation(false)}>{uiText("Cancel")}</button>
+          <button type="submit" className="primary-action" disabled={evaluating || !evaluationModel || !reference || !current || Boolean(evaluationIssue)}>{evaluating ? <RefreshCw size={15} className="animate-spin" aria-hidden="true" /> : <Activity size={15} aria-hidden="true" />}{evaluating ? uiText("Evaluating…") : uiText("Run Evaluation")}</button>
+        </footer>
       </form>
     </section></div>}
 
-    {report && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog monitoring-report-dialog" role="dialog" aria-modal="true" aria-label="Drift Report">
-      <header><h2>Drift Report · {resourceLabel(report.model_name)}</h2><button aria-label="Close" onClick={() => setReport(undefined)}><X size={18} /></button></header>
-      <p>{new Date(report.created_at).toLocaleString()} · {(report.drift_share * 100).toFixed(1)}% drift share</p>
-      <p>Engine: {report.metrics?.mlite_engine ?? "Not recorded"} {report.metrics?.mlite_engine_version ?? ""}. A p-value below its threshold indicates drift; distance scores use the test’s own rule. Decisions below are returned by the engine.</p>
-      {report.metrics?.mlite_context && <details><summary>Datasets, versions and evaluated features</summary><pre className="drift-context">{JSON.stringify(report.metrics.mlite_context, null, 2)}</pre></details>}
-      {report.metrics?.mlite_summary && <p>Dataset decision: {report.metrics.mlite_summary.dataset_drift ? "Drift detected" : "No dataset drift detected"} · threshold {(report.metrics.mlite_summary.dataset_threshold * 100).toFixed(1)}% · rows {report.metrics.mlite_summary.reference_rows} reference / {report.metrics.mlite_summary.current_rows} current</p>}
+    {report && <div className="monitoring-overlay"><section className="overview-card monitoring-dialog monitoring-report-dialog" role="dialog" aria-modal="true" aria-label={uiText("Drift Report")}>
+      <header><h2>{uiText("Drift Report · ")}{resourceLabel(report.model_name)}</h2><button aria-label={uiText("Close")} onClick={() => setReport(undefined)}><X size={18} /></button></header>
+      <p>{new Date(report.created_at).toLocaleString()} · {(report.drift_share * 100).toFixed(1)}{uiText("% drift share")}</p>
+      <p>{uiText("Engine: ")}{report.metrics?.mlite_engine ?? uiText("Not recorded")} {report.metrics?.mlite_engine_version ?? ""}{uiText(". A p-value below its threshold indicates drift; distance scores use the test’s own rule. Decisions below are returned by the engine.")}</p>
+      {report.metrics?.mlite_context && <details><summary>{uiText("Datasets, versions and evaluated features")}</summary><pre className="drift-context">{JSON.stringify(report.metrics.mlite_context, null, 2)}</pre></details>}
+      {report.metrics?.mlite_summary && <p>{uiText("Dataset decision: ")}{report.metrics.mlite_summary.dataset_drift ? uiText("Drift detected") : uiText("No dataset drift detected")}{uiText(" · threshold ")}{(report.metrics.mlite_summary.dataset_threshold * 100).toFixed(1)}{uiText("% · rows ")}{report.metrics.mlite_summary.reference_rows}{uiText(" reference / ")}{report.metrics.mlite_summary.current_rows}{uiText(" current")}</p>}
       <Table headings={["Feature", "Statistical Test", "Measured Score", "Score Type", "Threshold", "Status"]}>
         {Object.entries(features(report)).map(([name, result]) => <tr key={name}><td>{name}</td><td>{result.stat_test ?? result.stattest_name ?? "—"}</td>
           <td>{driftValue(result)}</td><td>{result.score_kind ?? (result.p_value != null ? "p_value" : "Test-specific score")}</td><td>{result.stattest_threshold ?? "—"}</td>
-          <td>{result.drift_detected === true ? "Drift detected" : result.drift_detected === false ? "Stable" : "—"}</td></tr>)}
+          <td>{result.drift_detected === true ? uiText("Drift detected") : result.drift_detected === false ? uiText("Stable") : "—"}</td></tr>)}
       </Table>
-      {message && <p role="status">{message}</p>}
-      <button className="secondary-action" disabled={downloading} onClick={() => void download(report)}><Download size={14} />{downloading ? "Downloading…" : "Download HTML Report"}</button>
+      {message && <p role="status">{uiText(message)}</p>}
+      <button className="secondary-action" disabled={downloading} onClick={() => void download(report)}><Download size={14} />{downloading ? uiText("Downloading…") : uiText("Download HTML Report")}</button>
     </section></div>}
   </div>;
 }

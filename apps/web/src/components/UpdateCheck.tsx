@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { useAccountSettings, useFormatters } from "../context/AccountSettings";
@@ -16,13 +17,15 @@ function newer(tag: string) {
   return false;
 }
 export function UpdateNotice() {
+  useUiLanguage();
   const check = useUpdateCheck();
-  return check.data?.latest_version && newer(check.data.latest_version) ? <aside className="profile-card settings-update-notice" role="status">MLOpsLite {check.data.latest_version} is available. <a href={check.data.url} target="_blank" rel="noreferrer">View release</a></aside> : null;
+  return check.data?.latest_version && newer(check.data.latest_version) ? <aside className="profile-card settings-update-notice" role="status">{uiText("MLOpsLite ")}{check.data.latest_version}{uiText(" is available. ")}<a href={check.data.url} target="_blank" rel="noreferrer">{uiText("View release")}</a></aside> : null;
 }
 export function UpdateCheck() {
+  useUiLanguage();
   const check = useUpdateCheck(); const format = useFormatters();
-  return <div className="settings-update-check"><button type="button" disabled={check.isFetching} onClick={() => void check.refetch()}>{check.isFetching ? "Checking…" : "Check for updates"}</button>
-    {check.isError && <p role="alert">Could not check the release registry. Retry the check.</p>}
-    {check.data && <p role="status">{check.data.message ?? (newer(check.data.latest_version ?? "") ? `New release: ${check.data.latest_version}` : `Latest published release: ${check.data.latest_version}`)} · Checked {format.dateTime(check.data.checked_at)} <a href={check.data.url} target="_blank" rel="noreferrer">View releases</a></p>}
+  return <div className="settings-update-check"><button type="button" disabled={check.isFetching} onClick={() => void check.refetch()}>{check.isFetching ? uiText("Checking…") : uiText("Check for updates")}</button>
+    {check.isError && <p role="alert">{uiText("Could not check the release registry. Retry the check.")}</p>}
+    {check.data && <p role="status">{check.data.message ?? (newer(check.data.latest_version ?? "") ? `New release: ${check.data.latest_version}` : `Latest published release: ${check.data.latest_version}`)}{uiText(" · Checked ")}{format.dateTime(check.data.checked_at)} <a href={check.data.url} target="_blank" rel="noreferrer">{uiText("View releases")}</a></p>}
   </div>;
 }

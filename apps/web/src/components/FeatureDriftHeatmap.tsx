@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { useState } from "react";
 import type { DriftEvaluationItem } from "../api/types";
 
@@ -22,6 +23,7 @@ export function FeatureDriftHeatmap({ reports, period, onReport, loading, error,
   onReport: (report: DriftEvaluationItem) => void; loading?: boolean; error?: boolean;
   truncated?: boolean;
 }) {
+  useUiLanguage();
   const [showAllDays, setShowAllDays] = useState(false);
   const visiblePeriod = showAllDays ? period : period.slice(-7);
   const byDay = new Map<string, { report: DriftEvaluationItem; features: Record<string, DriftFeature> }>();
@@ -33,31 +35,30 @@ export function FeatureDriftHeatmap({ reports, period, onReport, loading, error,
   const latest = [...byDay.values()][0]?.report;
   return <div className="drift-heatmap-content">
     <div className="drift-compact-summary">
-      <div className="drift-legend" aria-label="Heatmap legend"><span><i className="monitoring-cell-stable" />Stable</span><span><i className="monitoring-cell-drift" />Drift detected</span><span><i className="monitoring-cell-unknown" />No evaluation</span></div>
-      {latest && !error && <span className={`monitoring-badge monitoring-badge-${latest.drift_share > 0 ? "warning" : "good"}`} title={`Latest evaluation: ${new Date(latest.created_at).toLocaleString()}`}>
-        {(latest.drift_share * 100).toFixed(1)}% features drifting
-      </span>}
+      <div className="drift-legend" aria-label={uiText("Heatmap legend")}><span><i className="monitoring-cell-stable" />{uiText("Stable")}</span><span><i className="monitoring-cell-drift" />{uiText("Drift detected")}</span><span><i className="monitoring-cell-unknown" />{uiText("No evaluation")}</span></div>
+      {latest && !error && <span className={`monitoring-badge monitoring-badge-${latest.drift_share > 0 ? "warning" : "good"}`} title={uiText(`Latest evaluation: ${new Date(latest.created_at).toLocaleString()}`)}>
+        {(latest.drift_share * 100).toFixed(1)}{uiText("% features drifting")}</span>}
     </div>
-    {error ? <p role="alert">Drift history could not be loaded. Refresh to retry.</p> : !latest && <p className="monitoring-empty">{loading ? "Loading drift evaluations…" : "No drift evaluation in this period. Run Evaluation or choose a longer time range."}</p>}
-    {truncated && <p role="status" className="monitoring-caption">Latest 1,000 evaluations shown. Choose a shorter period to see its full history.</p>}
+    {error ? <p role="alert">{uiText("Drift history could not be loaded. Refresh to retry.")}</p> : !latest && <p className="monitoring-empty">{loading ? uiText("Loading drift evaluations…") : uiText("No drift evaluation in this period. Run Evaluation or choose a longer time range.")}</p>}
+    {truncated && <p role="status" className="monitoring-caption">{uiText("Latest 1,000 evaluations shown. Choose a shorter period to see its full history.")}</p>}
     {columns.length > 0 && !error && <div className="monitoring-scroll"><table className="overview-table monitoring-table monitoring-heatmap" style={showAllDays ? { minWidth: 112 + period.length * 58 } : undefined}>
-      <thead><tr><th scope="col">Feature</th>{[...visiblePeriod].reverse().map(day => <th key={day.key} scope="col">{day.date}</th>)}</tr></thead>
+      <thead><tr><th scope="col">{uiText("Feature")}</th>{[...visiblePeriod].reverse().map(day => <th key={day.key} scope="col">{day.date}</th>)}</tr></thead>
       <tbody>{columns.map(name => <tr key={name}><th scope="row">{name}</th>{[...visiblePeriod].reverse().map(day => {
         const entry = byDay.get(day.key);
         const feature = entry?.features[name];
         const state = feature?.drift_detected === true ? "drift" : feature?.drift_detected === false ? "stable" : "unknown";
         const label = feature ? `${name}, ${day.date}: ${state}; ${feature.stattest_name ?? feature.stat_test ?? "test"}; score ${driftValue(feature)}; threshold ${feature.stattest_threshold ?? "not recorded"}. Open report` : `${name}, ${day.date}: No evaluation`;
-        return <td key={day.key}>{entry && feature ? <button type="button" className={`monitoring-cell monitoring-cell-${state}`} title={label} aria-label={label} onClick={() => onReport(entry.report)}>{driftValue(feature)}</button>
-          : <span className="monitoring-cell monitoring-cell-unknown" title={label} aria-label={label}>—</span>}</td>;
+        return <td key={day.key}>{entry && feature ? <button type="button" className={`monitoring-cell monitoring-cell-${state}`} title={uiText(label)} aria-label={uiText(label)} onClick={() => onReport(entry.report)}>{driftValue(feature)}</button>
+          : <span className="monitoring-cell monitoring-cell-unknown" title={uiText(label)} aria-label={uiText(label)}>—</span>}</td>;
       })}</tr>)}</tbody>
     </table></div>}
     <div className="drift-compact-footer">
-      <details className="drift-help"><summary>How to read this heatmap</summary>
-        <p className="monitoring-caption">Each cell shows a statistical score, not a percentage. Click a measured cell to open its report and test threshold. Gray means no measurement in the loaded history.</p>
-        <p className="monitoring-caption">Evidently compares reference and current data. Use Run Evaluation for datasets, or Automatic Monitoring for captured predictions.</p>
-        {latest && <p className="monitoring-caption">Last evaluation: {new Date(latest.created_at).toLocaleString()} · {latest.metrics?.mlite_engine ?? "Engine not recorded"} {latest.metrics?.mlite_engine_version ?? ""}</p>}
+      <details className="drift-help"><summary>{uiText("How to read this heatmap")}</summary>
+        <p className="monitoring-caption">{uiText("Each cell shows a statistical score, not a percentage. Click a measured cell to open its report and test threshold. Gray means no measurement in the loaded history.")}</p>
+        <p className="monitoring-caption">{uiText("Evidently compares reference and current data. Use Run Evaluation for datasets, or Automatic Monitoring for captured predictions.")}</p>
+        {latest && <p className="monitoring-caption">{uiText("Last evaluation: ")}{new Date(latest.created_at).toLocaleString()} · {latest.metrics?.mlite_engine ?? uiText("Engine not recorded")} {latest.metrics?.mlite_engine_version ?? ""}</p>}
       </details>
-      {period.length > 7 && <button type="button" className="monitoring-text-action" onClick={() => setShowAllDays(value => !value)}>{showAllDays ? "Show latest 7 days" : `Show all ${period.length} days`}</button>}
+      {period.length > 7 && <button type="button" className="monitoring-text-action" onClick={() => setShowAllDays(value => !value)}>{showAllDays ? uiText("Show latest 7 days") : `Show all ${period.length} days`}</button>}
     </div>
   </div>;
 }

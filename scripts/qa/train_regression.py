@@ -41,6 +41,12 @@ with mlflow.start_run(run_name="qa-ridge-real-continuous-target") as run:
     mlflow.log_params(model.get_params(deep=False))
     mlflow.log_param("split_random_state", 42)
     mlflow.log_metrics(metrics)
+    mlflow.log_text(json.dumps({
+        "intended_use": "Disposable QA continuous-target regression validation only.",
+        "training_data": "Public scikit-learn Diabetes benchmark, 442 observations with a separate holdout.",
+        "evaluation": "Holdout RMSE, MAE, MSE and R2 are logged for this run.",
+        "limitations": "Engineering demonstration, not validated for clinical use or real decisions.",
+    }), "model_card.json")
     mlflow.set_tags({"mlite.project": payload["prefix"], "qa.validation": "real-regression"})
     mlflow.sklearn.log_model(
         model,

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Play, RefreshCw } from "lucide-react";
 import { deploymentPredictionUrl, fetchDeploymentTestInput, runDeploymentPrediction } from "../api/client";
@@ -8,6 +9,7 @@ import { CopyButton } from "./CopyButton";
 const scalarTypes = ["double", "float", "integer", "long", "boolean", "string", "datetime"];
 
 export function PredictionTester({ deployment }: { deployment: Deployment }) {
+  useUiLanguage();
   const [contract, setContract] = useState<DeploymentInputContract>();
   const [loading, setLoading] = useState(true);
   const [contractError, setContractError] = useState("");
@@ -102,53 +104,52 @@ export function PredictionTester({ deployment }: { deployment: Deployment }) {
   }
 
   return <section className="deployment-detail-card prediction-tester" aria-labelledby="prediction-test-title">
-    <h3 id="prediction-test-title" tabIndex={-1} ref={heading}>Test prediction</h3>
-    <p>Send data to this deployed version using your current session. No token needs to be pasted here.</p>
-    <p className="prediction-notice">This sends real inference requests and updates Monitoring counters. It tests this version directly, outside shared Canary routing.</p>
-    {loading && <p role="status">Loading the model schema and logged example…</p>}
-    {contractError && <div className="prediction-notice"><p>{contractError}</p><button type="button" className="secondary-action" disabled={loading || running} onClick={() => setRevision(value => value + 1)}><RefreshCw size={14} />Retry schema</button><p>You can still enter JSON data below.</p></div>}
+    <h3 id="prediction-test-title" tabIndex={-1} ref={heading}>{uiText("Test prediction")}</h3>
+    <p>{uiText("Send data to this deployed version using your current session. No token needs to be pasted here.")}</p>
+    <p className="prediction-notice">{uiText("This sends real inference requests and updates Monitoring counters. It tests this version directly, outside shared Canary routing.")}</p>
+    {loading && <p role="status">{uiText("Loading the model schema and logged example…")}</p>}
+    {contractError && <div className="prediction-notice"><p>{contractError}</p><button type="button" className="secondary-action" disabled={loading || running} onClick={() => setRevision(value => value + 1)}><RefreshCw size={14} />{uiText("Retry schema")}</button><p>{uiText("You can still enter JSON data below.")}</p></div>}
     {contract && <>
       <p>{contract.example_message}</p>
       {contract.input_example && <button type="button" className="secondary-action" disabled={running} onClick={() => {
         edited.current = true; setText(JSON.stringify(contract.input_example, null, 2)); setMode("json"); setError("");
-      }}>Load model example</button>}
-      <details className="prediction-schema"><summary>Expected model schema</summary>
-        <p>{contract.framework}{contract.task ? ` · ${contract.task}` : " · Task not declared"}</p>
-        <pre>{contract.input_schema.length ? JSON.stringify(contract.input_schema, null, 2) : "No input signature was logged. Enter data accepted by your model."}</pre>
+      }}>{uiText("Load model example")}</button>}
+      <details className="prediction-schema"><summary>{uiText("Expected model schema")}</summary>
+        <p>{contract.framework}{contract.task ? ` · ${contract.task}` : uiText(" · Task not declared")}</p>
+        <pre>{contract.input_schema.length ? JSON.stringify(contract.input_schema, null, 2) : uiText("No input signature was logged. Enter data accepted by your model.")}</pre>
       </details>
     </>}
     <form onSubmit={event => { event.preventDefault(); void run(); }}>
       <fieldset disabled={running}>
-        {formAvailable && <div className="prediction-modes" role="group" aria-label="Input mode">
-          <button type="button" className="secondary-action" aria-pressed={mode === "form"} onClick={() => changeMode("form")}>Form (one row)</button>
-          <button type="button" className="secondary-action" aria-pressed={mode === "json"} onClick={() => changeMode("json")}>JSON / batch</button>
+        {formAvailable && <div className="prediction-modes" role="group" aria-label={uiText("Input mode")}>
+          <button type="button" className="secondary-action" aria-pressed={mode === "form"} onClick={() => changeMode("form")}>{uiText("Form (one row)")}</button>
+          <button type="button" className="secondary-action" aria-pressed={mode === "json"} onClick={() => changeMode("json")}>{uiText("JSON / batch")}</button>
         </div>}
         {mode === "form" && formAvailable ? <div className="prediction-fields">{fields.map(field => <label key={field.name}>
-          {field.name} <small>{field.dtype} · {field.required ? "required" : "optional"}</small>
-          {field.dtype === "boolean" ? <select aria-label={field.name} value={values[field.name] ?? ""} onChange={event => { edited.current = true; setValues(current => ({ ...current, [field.name]: event.target.value })); }}><option value="">Choose a value</option><option value="true">true</option><option value="false">false</option></select>
-            : <input aria-label={field.name} type="text" inputMode={["double", "float", "long", "integer"].includes(field.dtype) ? "decimal" : "text"} value={values[field.name] ?? ""} onChange={event => { edited.current = true; setValues(current => ({ ...current, [field.name]: event.target.value })); }} />}
-        </label>)}</div> : <label className="prediction-json">Request JSON
-          <textarea spellCheck={false} rows={10} value={text} placeholder="Paste your model's JSON payload or load its logged example." onChange={event => { edited.current = true; setText(event.target.value); setError(""); }} aria-describedby="prediction-format-help" />
+          {field.name} <small>{field.dtype} · {field.required ? uiText("required") : uiText("optional")}</small>
+          {field.dtype === "boolean" ? <select aria-label={uiText(field.name)} value={values[field.name] ?? ""} onChange={event => { edited.current = true; setValues(current => ({ ...current, [field.name]: event.target.value })); }}><option value="">{uiText("Choose a value")}</option><option value="true">{uiText("true")}</option><option value="false">{uiText("false")}</option></select>
+            : <input aria-label={uiText(field.name)} type="text" inputMode={["double", "float", "long", "integer"].includes(field.dtype) ? "decimal" : "text"} value={values[field.name] ?? ""} onChange={event => { edited.current = true; setValues(current => ({ ...current, [field.name]: event.target.value })); }} />}
+        </label>)}</div> : <label className="prediction-json">{uiText("Request JSON")}<textarea spellCheck={false} rows={10} value={text} placeholder={uiText("Paste your model's JSON payload or load its logged example.")} onChange={event => { edited.current = true; setText(event.target.value); setError(""); }} aria-describedby="prediction-format-help" />
         </label>}
-        <p id="prediction-format-help">Supported formats: inputs, dataframe_records, dataframe_split. Interactive limit: 100 rows and 64 KB.</p>
+        <p id="prediction-format-help">{uiText("Supported formats: inputs, dataframe_records, dataframe_split. Interactive limit: 100 rows and 64 KB.")}</p>
         {validationError && text && <p className="prediction-validation">{validationError}</p>}
-        <button type="submit" className="primary-action" disabled={!payload || deployment.status !== "RUNNING"}><Play size={14} />{running ? "Running prediction…" : "Run prediction"}</button>
+        <button type="submit" className="primary-action" disabled={!payload || deployment.status !== "RUNNING"}><Play size={14} />{running ? uiText("Running prediction…") : uiText("Run prediction")}</button>
       </fieldset>
     </form>
-    {deployment.status !== "RUNNING" && <p role="alert">This deployment is stopped. Start a deployment to run predictions.</p>}
-    {running && <p role="status">Waiting for this model's response…</p>}
+    {deployment.status !== "RUNNING" && <p role="alert">{uiText("This deployment is stopped. Start a deployment to run predictions.")}</p>}
+    {running && <p role="status">{uiText("Waiting for this model's response…")}</p>}
     {error && <p className="deployment-detail-error" role="alert">{error}</p>}
     {result && <div className="prediction-result">
-      <p role="status">Prediction completed · HTTP {result.status}</p>
-      <dl><div><dt>Model</dt><dd>{result.data.model} · v{result.data.version}</dd></div><div><dt>Model computation</dt><dd>{result.data.latency_ms} ms</dd></div><div><dt>Total round-trip</dt><dd>{result.roundTripMs} ms</dd></div></dl>
-      <CopyButton text={JSON.stringify(result.data, null, 2)} label="Copy prediction result" />
-      <pre aria-label="Prediction response">{JSON.stringify(result.data, null, 2)}</pre>
-      <details><summary>Submitted request</summary><pre>{submitted}</pre></details>
+      <p role="status">{uiText("Prediction completed · HTTP ")}{uiText(result.status)}</p>
+      <dl><div><dt>{uiText("Model")}</dt><dd>{result.data.model} · v{result.data.version}</dd></div><div><dt>{uiText("Model computation")}</dt><dd>{result.data.latency_ms}{uiText(" ms")}</dd></div><div><dt>{uiText("Total round-trip")}</dt><dd>{result.roundTripMs}{uiText(" ms")}</dd></div></dl>
+      <CopyButton text={JSON.stringify(result.data, null, 2)} label={uiText("Copy prediction result")} />
+      <pre aria-label={uiText("Prediction response")}>{JSON.stringify(result.data, null, 2)}</pre>
+      <details><summary>{uiText("Submitted request")}</summary><pre>{submitted}</pre></details>
     </div>}
-    {snippets && <details className="prediction-integration"><summary>Use from an application · cURL / Python</summary>
-      <p>Set MLITE_API_KEY to an API key from your account's Settings. These examples contain no session token. A Bearer token is also supported.</p>
-      <h4>cURL</h4><CopyButton text={snippets.curl} label="Copy cURL example" /><pre>{snippets.curl}</pre>
-      <h4>Python · requests</h4><CopyButton text={snippets.python} label="Copy Python example" /><pre>{snippets.python}</pre>
+    {snippets && <details className="prediction-integration"><summary>{uiText("Use from an application · cURL / Python")}</summary>
+      <p>{uiText("Set MLITE_API_KEY to an API key from your account's Settings. These examples contain no session token. A Bearer token is also supported.")}</p>
+      <h4>{uiText("cURL")}</h4><CopyButton text={snippets.curl} label={uiText("Copy cURL example")} /><pre>{snippets.curl}</pre>
+      <h4>{uiText("Python · requests")}</h4><CopyButton text={snippets.python} label={uiText("Copy Python example")} /><pre>{snippets.python}</pre>
     </details>}
   </section>;
 }

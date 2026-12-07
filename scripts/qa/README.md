@@ -63,6 +63,44 @@ La phase `monitor` refuse l’évaluation globale si des canaux externes ou des
 règles déjà actives existent. Utiliser une installation QA isolée dans ce cas ;
 ne pas désactiver les intégrations de quelqu’un d’autre pour passer le test.
 
+## Contrôles complémentaires du dashboard
+
+Après les phases précédentes et `serve`, exécuter ces contrôles dans le même
+répertoire QA, **l’un après l’autre** :
+
+```bash
+python scripts/qa/dashboard_review.py dashboard
+python scripts/qa/dashboard_review.py dvc
+python scripts/qa/dashboard_review.py online
+python scripts/qa/dashboard_review.py isolation
+python scripts/qa/dashboard_review.py rollout
+```
+
+`dashboard` vérifie les 16 lectures Copilot et les réglages du seul compte QA,
+en restaurant son champ de profil après le test. `dvc` pousse puis restaure
+réellement la version de référence. `online` attend une fenêtre réelle de 60
+secondes et désactive ensuite ce monitoring QA. `isolation` conserve un second
+compte USER privé et vérifie ses refus d’accès aux ressources du premier.
+`rollout` démarre un candidat QA, vérifie le routage puis le fallback après son
+arrêt, et restaure la route Stable.
+
+Les vérifications administrateur sont déclarées `BLOCKED` lorsque le fichier
+privé fourni contient des identifiants refusés. Aucun mot de passe personnel
+n’est réinitialisé pour faire passer ces contrôles.
+
+`copilot_live_review.py` est un contrôle **externe optionnel**, à exécuter dans
+l’environnement de l’API avec son accès DB et son coffre de credentials. Il
+nécessite une autorisation explicite d’envoyer les questions et métadonnées QA
+au fournisseur configuré ; il peut consommer du crédit. Il ne doit pas être
+ajouté à une CI par défaut. Les trois cas sont une salutation, une demande
+multiple sur les modèles et une question sur des coûts absents des données.
+Il n’exporte pas la clé et n’envoie aucun dataset brut. Une reprise opérateur
+doit rester identifiable dans le rapport ; un résultat final réussi ne doit
+pas effacer un incident initial.
+
+Le rapport du 6 décembre décrit le périmètre et les limites de cette campagne :
+[production-review-2026-12-06.md](../../docs/qa/production-review-2026-12-06.md).
+
 Chaque contrôle imprime `PASS` ou `FAIL`. Une phase termine avec un code non nul
 si le manifeste contient encore un échec. Relancer la phase concernée remplace
 le résultat du contrôle et conserve les ressources nécessaires aux suivantes.

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, Copy } from "lucide-react";
 
@@ -8,6 +9,7 @@ export function CopyButton({ text, label, className = "secondary-action", iconSi
   iconSize?: number;
   idleText?: string;
 }) {
+  useUiLanguage();
   const [status, setStatus] = useState<"idle" | "copying" | "copied" | "error">("idle");
   const request = useRef(0);
 
@@ -38,7 +40,7 @@ export function CopyButton({ text, label, className = "secondary-action", iconSi
     : status === "copying" ? "Copying…" : "";
 
   return <button type="button" className={className} title={message || label}
-    aria-label={label} disabled={status === "copying"} onClick={() => void copy()}>
+    aria-label={uiText(label)} disabled={status === "copying"} onClick={() => void copy()}>
     {status === "copied" ? <Check size={iconSize} aria-hidden="true" />
       : status === "error" ? <AlertTriangle size={iconSize} aria-hidden="true" />
       : <Copy size={iconSize} aria-hidden="true" />}

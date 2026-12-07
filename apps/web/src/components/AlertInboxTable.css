@@ -1,0 +1,25 @@
+.alert-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px; padding-top:10px; border-top:1px solid var(--ui-border); font-size:11px; color:var(--ui-muted); }
+.alert-pagination label { display:flex; align-items:center; gap:8px; }
+.alert-pagination select { padding:4px 7px; border:1px solid var(--ui-border); border-radius:7px; background:var(--ui-surface); color:var(--ui-text); }
+.alert-pagination nav,.alert-pagination nav > span { display:flex; align-items:center; gap:4px; }
+.alert-pagination button { display:grid; place-items:center; min-width:28px; height:28px; padding:3px; border:1px solid var(--ui-border); border-radius:7px; color:var(--ui-text); background:var(--ui-surface); }
+.alert-pagination button[aria-current="page"] { color:#00752c; background:#e7f8ec; border-color:#16ad43; font-weight:700; }
+.alert-pagination button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:600px) { .alert-pagination { justify-content:center; } }
+.alerts-detail > header { align-items:flex-start; }
+.alerts-detail > header h2 { min-width:0; overflow-wrap:anywhere; line-height:1.4; }
+.alerts-detail > header button { flex:none; }
+.alert-detail-summary { margin:2px 0; color:var(--ui-text); line-height:1.5; overflow-wrap:anywhere; }
+.alert-detail-message { padding:11px 0; border-block:1px solid var(--ui-border); }
+.alert-detail-message h3 { margin:0 0 6px; color:#00843d; font-size:12px; font-weight:650; }
+.alert-detail-message .alert-detail-summary { white-space:pre-wrap; }
+.alert-detail-explanation { margin:7px 0 0; color:var(--ui-muted); font-size:11px; line-height:1.5; }
+.alert-detail-info { display:grid; gap:0; margin:0; }
+.alert-detail-info > div { display:grid; grid-template-columns:minmax(100px,.7fr) minmax(0,1.5fr); gap:12px; padding:9px 0; border-bottom:1px solid var(--ui-border); }
+.alert-detail-info > div:last-child { border-bottom:0; }
+.alert-detail-info dt { color:var(--ui-muted); font-size:11px; }
+.alert-detail-info dd { margin:0; overflow-wrap:anywhere; font-weight:600; }
+.alert-detail-dates { margin-top:4px; padding-top:10px; border-top:1px solid var(--ui-border); }
+.alert-detail-technical { padding-top:10px; border-top:1px solid var(--ui-border); }
+.alert-detail-technical summary { width:fit-content; cursor:pointer; color:#00843d; font-size:11px; font-weight:650; }
+.alert-detail-technical code { font-size:10px; font-weight:400; }

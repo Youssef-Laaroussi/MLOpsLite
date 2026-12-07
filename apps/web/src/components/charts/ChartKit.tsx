@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../../i18n";
 import React from "react";
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -86,7 +87,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   footer,
   className = "",
   children,
-}) => (
+}) => { useUiLanguage(); return ((
   <div
     className={`group relative bg-white border border-slate-200/75 rounded-2xl shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-300 flex flex-col ${className}`}
   >
@@ -98,7 +99,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
               <Icon className="w-5 h-5 text-slate-700" />
             </span>
           )}
-          <h3 className="text-base font-semibold text-slate-900 tracking-tight truncate">{title}</h3>
+          <h3 className="text-base font-semibold text-slate-900 tracking-tight truncate">{uiText(title)}</h3>
           {badge}
         </div>
         {subtitle && <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">{subtitle}</p>}
@@ -112,7 +113,7 @@ export const ChartCard: React.FC<ChartCardProps> = ({
       </div>
     )}
   </div>
-);
+)); };
 
 /* ── Badge ───────────────────────────────────────────────────────────────── */
 type Tone = "emerald" | "blue" | "amber" | "rose" | "slate" | "violet";
@@ -129,14 +130,14 @@ export const Pill: React.FC<{ tone?: Tone; children: React.ReactNode; dot?: bool
   tone = "emerald",
   children,
   dot,
-}) => (
+}) => { useUiLanguage(); return ((
   <span
     className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ${TONES[tone]}`}
   >
     {dot && <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />}
     {children}
   </span>
-);
+)); };
 
 /* ── KPI Strip (headline numbers above a chart) ──────────────────────────── */
 export interface KpiItem {
@@ -147,7 +148,7 @@ export interface KpiItem {
   color?: string;
 }
 
-export const KpiStrip: React.FC<{ items: KpiItem[] }> = ({ items }) => (
+export const KpiStrip: React.FC<{ items: KpiItem[] }> = ({ items }) => { useUiLanguage(); return ((
   <div
     className="grid gap-px bg-slate-200 border border-slate-200 rounded-xl overflow-hidden mb-6 shadow-sm"
     style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
@@ -156,7 +157,7 @@ export const KpiStrip: React.FC<{ items: KpiItem[] }> = ({ items }) => (
       <div key={k.label} className="bg-white px-5 py-4">
         <div className="flex items-center gap-2 text-xs font-medium text-slate-500 tracking-wide">
           {k.color && <span className="w-2.5 h-2.5 rounded-sm" style={{ background: k.color }} />}
-          <span className="truncate">{k.label}</span>
+          <span className="truncate">{uiText(k.label)}</span>
         </div>
         <div className="flex items-baseline gap-2.5 mt-2">
           <span className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">{k.value}</span>
@@ -173,7 +174,7 @@ export const KpiStrip: React.FC<{ items: KpiItem[] }> = ({ items }) => (
       </div>
     ))}
   </div>
-);
+)); };
 
 /* ── Segmented Control ───────────────────────────────────────────────────── */
 export function Segmented<T extends string>({
@@ -185,6 +186,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
 }) {
+  useUiLanguage();
   return (
     <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-xl text-[11px] font-bold">
       {options.map((o) => (
@@ -195,7 +197,7 @@ export function Segmented<T extends string>({
             value === o.value ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
           }`}
         >
-          {o.label}
+          {uiText(o.label)}
         </button>
       ))}
     </div>
@@ -207,7 +209,7 @@ export const LegendToggle: React.FC<{
   items: { key: string; label: string; color: string; dashed?: boolean }[];
   hidden: Record<string, boolean>;
   onToggle: (key: string) => void;
-}> = ({ items, hidden, onToggle }) => (
+}> = ({ items, hidden, onToggle }) => { useUiLanguage(); return ((
   <div className="flex flex-wrap items-center gap-1.5">
     {items.map((it) => (
       <button
@@ -228,11 +230,11 @@ export const LegendToggle: React.FC<{
             opacity: hidden[it.key] ? 0.35 : 1,
           }}
         />
-        {it.label}
+        {uiText(it.label)}
       </button>
     ))}
   </div>
-);
+)); };
 
 /* ── Power BI–style Tooltip (pass as `content={<BiTooltip />}`) ──────────── */
 interface BiTooltipProps {
@@ -256,6 +258,7 @@ export const BiTooltip: React.FC<BiTooltipProps> = ({
   valueFormatter,
   showTotal,
 }) => {
+  useUiLanguage();
   if (!active || !payload || payload.length === 0) return null;
   const rows = payload.filter((p) => p.value !== undefined && p.value !== null);
   const total = rows.reduce((s, p) => s + (typeof p.value === "number" ? p.value : 0), 0);
@@ -266,7 +269,7 @@ export const BiTooltip: React.FC<BiTooltipProps> = ({
     <div className="bi-tooltip min-w-[190px] rounded-md bg-white border border-slate-200 shadow-md text-slate-800 overflow-hidden text-xs">
       {label !== undefined && label !== "" && (
         <div className="px-3 py-2 font-medium text-slate-500 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
-          <span>{labelPrefix}{labelFormatter ? labelFormatter(label, rows) : label}</span>
+          <span>{labelPrefix}{labelFormatter ? labelFormatter(label, rows) : uiText(label)}</span>
         </div>
       )}
       <div className="px-3 py-2.5 space-y-1.5">
@@ -285,7 +288,7 @@ export const BiTooltip: React.FC<BiTooltipProps> = ({
       </div>
       {showTotal && rows.length > 1 && (
         <div className="px-3 py-2 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between text-xs">
-          <span className="text-slate-500 font-medium">Total</span>
+          <span className="text-slate-500 font-medium">{uiText("Total")}</span>
           <span className="font-bold font-mono tabular-nums text-slate-900">{fmt(total, "Total")}</span>
         </div>
       )}
@@ -294,8 +297,8 @@ export const BiTooltip: React.FC<BiTooltipProps> = ({
 };
 
 /* ── Mini progress bar used inside legends/tables ───────────────────────── */
-export const MiniBar: React.FC<{ pct: number; color: string }> = ({ pct, color }) => (
+export const MiniBar: React.FC<{ pct: number; color: string }> = ({ pct, color }) => { useUiLanguage(); return ((
   <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
     <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.min(100, pct)}%`, background: color }} />
   </div>
-);
+)); };

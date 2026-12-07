@@ -257,6 +257,15 @@ export interface SubsystemService {
   window_seconds?: number;
 }
 
+export interface ServiceRuntime {
+  uptime_seconds?: number;
+  uptime_text?: string;
+  uptime_note?: string;
+  cpu_percent?: number | null;
+  memory_mb?: number | null;
+  resources_text?: string;
+}
+
 export interface ExperimentRun {
   run_id: string;
   run_name?: string;
@@ -277,6 +286,7 @@ export interface ExperimentArtifact {
 export interface Experiment {
   experiment_id: string;
   name: string;
+  project_id?: string | null;
   artifact_location?: string;
   lifecycle_stage?: string;
   tags?: Record<string, string>;
@@ -355,18 +365,37 @@ export interface Alert {
   acknowledged_by?: string | null;
   created_at: string;
   resolved_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface AlertRule {
   id: string;
   name: string;
-  metric: "drift_share" | "latency_p95_ms" | "failed_deployments";
+  metric: "drift_share" | "latency_p95_ms" | "failed_deployments" | "error_rate";
+  deployment_id?: string | null;
+  window_seconds?: number | null;
+  min_requests?: number;
+  automatic?: boolean;
   operator: ">" | ">=" | "<" | "<=";
   threshold: number;
   model_name?: string | null;
   severity: AlertSeverity;
   enabled: boolean;
+  notification_channel_ids?: string[] | null;
   created_at: string;
+}
+
+export interface AlertFeed {
+  items: Alert[]; total: number; page: number; page_size: number;
+}
+
+export interface AlertRulePreview {
+  metric: AlertRule["metric"];
+  observations: Record<string, number>;
+  points: { model_name: string; timestamp: string; value: number }[];
+  snapshot: boolean;
+  history_truncated: boolean;
+  evaluation_interval_seconds: number;
 }
 
 export interface NotificationChannel {
@@ -378,6 +407,9 @@ export interface NotificationChannel {
   last_test_at?: string | null;
   last_test_ok?: boolean | null;
   created_at: string;
+  has_headers?: boolean;
+  payload_fields?: string[] | null;
+  custom_fields?: Record<string, unknown> | null;
 }
 
 export interface AlertSummary {

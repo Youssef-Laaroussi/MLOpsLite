@@ -273,6 +273,16 @@ async def check_services(
     return await collect_service_health(settings, db)
 
 
+@router.get("/health/services/runtime")
+async def service_runtime(
+    settings: Settings = Depends(get_app_settings),
+    db: AsyncSession = Depends(get_workspace_db),
+) -> dict[str, Any]:
+    """Container uptime and resources for the platform and owned deployments."""
+    from packages.monitoring.service_runtime import collect_service_runtime
+    return await collect_service_runtime(settings, db)
+
+
 @router.get("/ready")
 async def readiness_check(
     settings: Settings = Depends(get_app_settings),

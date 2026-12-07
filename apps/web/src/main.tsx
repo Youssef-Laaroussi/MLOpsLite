@@ -4,6 +4,7 @@ import { App } from "./App";
 import "./index.css";
 import "./theme.css";
 import "./table-headers.css";
+import "./workspace-toolbar.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

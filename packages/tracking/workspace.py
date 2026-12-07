@@ -3,6 +3,7 @@
 import asyncio
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from apps.api.errors import NotFoundError
 from packages.core.models.project import Project
@@ -50,8 +51,22 @@ async def authorize_experiment(client, session, user_id, experiment_id, experime
         raise NotFoundError("Experiment", identifier)
     record = WorkspaceExperiment(experiment_id=identifier, owner_id=user_id,
                                  project_id=project.id, name=experiment.name)
-    session.add(record)
-    await session.flush()
+    try:
+        # Overview/experiment listing and model registration can import the same
+        # MLflow experiment concurrently. A savepoint preserves the caller's
+        # transaction if another request wins the immutable ownership claim.
+        async with session.begin_nested():
+            session.add(record)
+            await session.flush()
+    except IntegrityError:
+        existing = await session.scalar(select(WorkspaceExperiment).where(
+            WorkspaceExperiment.experiment_id == identifier,
+        ).execution_options(workspace_unscoped=True))
+        if existing is None:
+            raise
+        if existing.owner_id != user_id:
+            raise NotFoundError("Experiment", identifier) from None
+        return existing
     return record
 
 

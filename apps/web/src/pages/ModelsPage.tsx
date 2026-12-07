@@ -1,3 +1,5 @@
+import { chartAxisStyle, chartDateAxisStyle, chartGridStyle } from "../components/charts/axisStyle";
+import { uiText, useUiLanguage } from "../i18n";
 import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
 import { ResourceName } from "../components/ResourceName";
@@ -74,36 +76,41 @@ function errorMessage(error: unknown, fallback: string) {
 
 
 function MiniTrend({ values, label }: { values: number[]; label: string }) {
+  useUiLanguage();
   const max = Math.max(1, ...values);
   const points = values.map((value, index) =>
     `${index * 78 / (values.length - 1) + 1},${18 - 15 * value / max}`).join(" ");
-  return <svg className="models-kpi-trend" viewBox="0 0 80 22" role="img" aria-label={label}>
-    <title>{label}</title>
+  return <svg className="models-kpi-trend" viewBox="0 0 80 22" role="img" aria-label={uiText(label)}>
+    <title>{uiText(label)}</title>
     <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" />
   </svg>;
 }
 
 function Panel({ title, children, action, id }: { title: string; children: ReactNode; action?: ReactNode; id?: string }) {
+  useUiLanguage();
   return <section className="overview-card models-panel" id={id}>
-    <h3>{title}<Info aria-hidden="true" />{action}</h3>
+    <h3>{uiText(title)}<Info aria-hidden="true" />{action}</h3>
     {children}
   </section>;
 }
 
 function RegistryTable({ headings, children }: { headings: ReactNode[]; children: ReactNode }) {
+  useUiLanguage();
   return <div className="models-table-scroll"><table className="overview-table models-table">
-    <thead><tr>{headings.map((heading, index) => <th key={index} scope="col">{heading}</th>)}</tr></thead>
+    <thead><tr>{headings.map((heading, index) => <th key={index} scope="col">{uiText(heading)}</th>)}</tr></thead>
     <tbody>{children}</tbody>
   </table></div>;
 }
 
 function StagePill({ stage }: { stage: string }) {
+  useUiLanguage();
   return <span className={`health-pill models-stage stage-${stage.toLowerCase()}`}>
     <i aria-hidden="true" />{stageName(stage)}
   </span>;
 }
 
 function Dialog({ title, onClose, children, creation = false, danger = false, wide = false }: { title: string; onClose: () => void; children: ReactNode; creation?: boolean; danger?: boolean; wide?: boolean }) {
+  useUiLanguage();
   return <div className="models-dialog-backdrop" onKeyDown={event => {
     if (event.key === "Escape") onClose();
     if ((danger || wide) && event.key === "Tab") {
@@ -113,8 +120,8 @@ function Dialog({ title, onClose, children, creation = false, danger = false, wi
       if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
   }}>
-    <section className={`overview-card models-dialog${creation ? " creation-dialog" : ""}${danger ? " models-danger-dialog" : ""}${wide ? " models-detail-dialog" : ""}`} role={danger ? "alertdialog" : "dialog"} aria-modal="true" aria-label={title}>
-      <div className="models-dialog-header"><div className="models-dialog-heading">{wide && <span className="models-dialog-model-icon"><Box size={23} /></span>}<div>{wide && <span className="models-detail-eyebrow">Model details</span>}<h2>{title}</h2></div></div><button type="button" aria-label="Close" onClick={onClose}><X size={19} /></button></div>
+    <section className={`overview-card models-dialog${creation ? " creation-dialog" : ""}${danger ? " models-danger-dialog" : ""}${wide ? " models-detail-dialog" : ""}`} role={danger ? "alertdialog" : "dialog"} aria-modal="true" aria-label={uiText(title)}>
+      <div className="models-dialog-header"><div className="models-dialog-heading">{wide && <span className="models-dialog-model-icon"><Box size={23} /></span>}<div>{wide && <span className="models-detail-eyebrow">{uiText("Model details")}</span>}<h2>{uiText(title)}</h2></div></div><button type="button" aria-label={uiText("Close")} onClick={onClose}><X size={19} /></button></div>
       {children}
     </section>
   </div>;
@@ -138,6 +145,7 @@ type Lineage = {
 };
 
 export function ModelsPage() {
+  useUiLanguage();
   const { user } = useAuth();
   const { showSuccess } = useActionFeedback();
   const [params, setParams] = useSearchParams();
@@ -430,7 +438,7 @@ export function ModelsPage() {
   const detailMetrics = Object.entries(displayMetrics(detail?.metrics));
   const runtimeMetrics = new Set(["size_mb", "p95_latency_ms"]);
 
-  const empty = <p className="models-empty">{registry.isPending ? "Loading models…" : "No models match this selection."}</p>;
+  const empty = <p className="models-empty">{registry.isPending ? uiText("Loading models…") : uiText("No models match this selection.")}</p>;
   const summary = [
     ["Registered Models", visible.length, Box, "model-registry", trendByDay(visibleVersions.filter(model => model.version === 1).map(model => model.created_at)), "Model registrations per day"],
     ["Model Versions", visibleVersions.length, Layers, "model-versions", timeline.map(day => day.versions), "Versions created per day"],
@@ -442,89 +450,88 @@ export function ModelsPage() {
 
   return <div className="models-dashboard">
     <div className="overview-hero models-hero">
-      <div><h1>Models</h1><p>Manage registered models, versions, stages, signatures, metrics, and promotion workflows across your ML pipelines.</p></div>
+      <div><h1>{uiText("Models")}</h1><p>{uiText("Manage registered models, versions, stages, signatures, metrics, and promotion workflows across your ML pipelines.")}</p></div>
       <div className="models-lifecycle" aria-hidden="true">{lifecycle.map(([Icon, label], index) => (
         <div key={label} className={`models-lifecycle-${label.toLowerCase()}`}>
           {label === "Register"
             ? <span className="models-lifecycle-icon iso-cube"><i /><b /><em /></span>
             : <span className="models-lifecycle-icon"><Icon size={30} strokeWidth={1.8} /></span>}
-          <strong>{label}</strong>
+          <strong>{uiText(label)}</strong>
           {index < lifecycle.length - 1 && <ArrowRight className="models-lifecycle-arrow" size={16} />}
         </div>
       ))}</div>
     </div>
 
-    <div className="models-toolbar">
-      <label><Search size={15} /><input aria-label="Search models" placeholder="Search models…" value={search} onChange={event => setFilter("search", event.target.value)} /></label>
-      <label><FolderGit2 size={15} /><select aria-label="Project" value={project} onChange={event => setFilter("project", event.target.value)}>
-        <option value="">All Projects</option>
+    <div className="models-toolbar workspace-toolbar" role="group" aria-label={uiText("Model filters")}>
+      <label><Search size={15} /><input aria-label={uiText("Search models")} placeholder={uiText("Search models…")} value={search} onChange={event => setFilter("search", event.target.value)} /></label>
+      <label><FolderGit2 size={15} /><select aria-label={uiText("Project")} value={project} onChange={event => setFilter("project", event.target.value)}>
+        <option value="">{uiText("All Projects")}</option>
         {project && !projects.data?.some(item => item.slug === project || item.id === project) && <option value={project}>{project}</option>}
         {projects.data?.map(item => <option key={item.id} value={item.id === project ? item.id : item.slug}>{resourceLabel(item.name)}</option>)}
       </select></label>
-      <label><Layers size={15} /><select aria-label="Stage" value={stageFilter} onChange={event => setStageFilter(event.target.value)}>
-        <option value="">All Stages</option>{stages.map(stage => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
+      <label><Layers size={15} /><select aria-label={uiText("Stage")} value={stageFilter} onChange={event => setStageFilter(event.target.value)}>
+        <option value="">{uiText("All Stages")}</option>{stages.map(stage => <option key={stage.value} value={stage.value}>{uiText(stage.label)}</option>)}
       </select></label>
-      <label><Workflow size={15} /><select aria-label="Framework" value={frameworkFilter} onChange={event => setFrameworkFilter(event.target.value)}>
-        <option value="">All Frameworks</option>{frameworks.map(framework => <option key={framework} value={framework}>{framework}</option>)}
-        <option value="unknown">Unknown framework</option>
+      <label><Workflow size={15} /><select aria-label={uiText("Framework")} value={frameworkFilter} onChange={event => setFrameworkFilter(event.target.value)}>
+        <option value="">{uiText("All Frameworks")}</option>{frameworks.map(framework => <option key={framework} value={framework}>{framework}</option>)}
+        <option value="unknown">{uiText("Unknown framework")}</option>
       </select></label>
-      <label><CalendarDays size={15} /><select aria-label="Activity date range" value={days} onChange={event => setDays(Number(event.target.value))}>
-        {[7, 30, 90].map(count => <option key={count} value={count}>Last {count} days</option>)}
+      <label><CalendarDays size={15} /><select aria-label={uiText("Activity date range")} value={days} onChange={event => setDays(Number(event.target.value))}>
+        {[7, 30, 90].map(count => <option key={count} value={count}>{uiText("Last ")}{count}{uiText(" days")}</option>)}
       </select></label>
       <div className="models-toolbar-actions">
         <button className="secondary-action" type="button" disabled={registry.isFetching || syncing}
           onClick={() => canRegister ? void syncMetrics() : void Promise.all([registry.refetch(), deployments.refetch()])}>
-          <RefreshCw size={14} />{syncing ? "Syncing…" : canRegister ? "Sync Metrics" : "Refresh Registry"}
+          <RefreshCw size={14} />{syncing ? uiText("Syncing…") : canRegister ? uiText("Sync Metrics") : uiText("Refresh Registry")}
         </button>
-        {canRegister && <button className="primary-action" type="button" onClick={() => { setFormError(undefined); setRegistering(true); }}><Plus size={16} />Register Model</button>}
+        {canRegister && <button className="primary-action" type="button" onClick={() => { setFormError(undefined); setRegistering(true); }}><Plus size={16} />{uiText("Register Model")}</button>}
       </div>
     </div>
     <div className="overview-kpis models-kpis">
       {summary.map(([label, value, Icon, anchor, trend, trendLabel]) => <a className="overview-card kpi" href={`#${anchor}`} key={label}>
-        <span><Icon size={18} /><strong>{label}</strong></span><b>{registry.isPending ? "—" : value}<ChevronRight size={16} /></b>
-        {registry.isSuccess && trend && <MiniTrend values={trend} label={trendLabel} />}
+        <span><Icon size={18} /><strong>{uiText(label)}</strong></span><b>{registry.isPending ? "—" : value}<ChevronRight size={16} /></b>
+        {registry.isSuccess && trend && <MiniTrend values={trend} label={uiText(trendLabel)} />}
       </a>)}
     </div>
-    {registry.isError && <p role="alert" className="models-error">Could not load the model registry.</p>}
-    {message && <p role="status">{message}</p>}
+    {registry.isError && <p role="alert" className="models-error">{uiText("Could not load the model registry.")}</p>}
+    {message && <p role="status">{uiText(message)}</p>}
 
-    <Panel id="model-registry" title={`Model Registry (${visible.length})`} action={<button className="models-panel-action" onClick={() => setShowAll(current => !current)}>{showAll ? "Show Fewer" : "View All Models"} <ChevronRight size={14} /></button>}>
+    <Panel id="model-registry" title={uiText(`Model Registry (${visible.length})`)} action={<button className="models-panel-action" onClick={() => setShowAll(current => !current)}>{showAll ? uiText("Show Fewer") : uiText("View All Models")} <ChevronRight size={14} /></button>}>
       {rows.length ? <RegistryTable headings={[
-        <input type="checkbox" aria-label="Select visible models" checked={allChecked} onChange={() => setSelected(current => allChecked ? current.filter(name => !rows.some(row => row.name === name)) : [...new Set([...current, ...rows.map(row => row.name)])])} />,
+        <input type="checkbox" aria-label={uiText("Select visible models")} checked={allChecked} onChange={() => setSelected(current => allChecked ? current.filter(name => !rows.some(row => row.name === name)) : [...new Set([...current, ...rows.map(row => row.name)])])} />,
         "Model", stageFilter || frameworkFilter ? "Latest Matching Version" : "Latest Version", "Stage", "Framework", "Primary Metric", "Owner", "Last Updated", "Action",
       ]}>
         {rows.map(model => {
           const primary = primaryMetric(model);
           return <tr key={model.name}>
-            <td><input type="checkbox" aria-label={`Select ${model.name}`} checked={selected.includes(model.name)} onChange={() => setSelected(current => current.includes(model.name) ? current.filter(name => name !== model.name) : [...current, model.name])} /></td>
+            <td><input type="checkbox" aria-label={uiText(`Select ${model.name}`)} checked={selected.includes(model.name)} onChange={() => setSelected(current => current.includes(model.name) ? current.filter(name => name !== model.name) : [...current, model.name])} /></td>
             <td><button type="button" className="models-name" onClick={() => openModel(model)}><Box size={17} /><span><strong><ResourceName name={model.name} /></strong><small title={modelDescription(model)}>{modelDescription(model)}</small></span></button></td>
             <td><span className="health-pill">v{model.version}</span></td><td><StagePill stage={model.stage} /></td>
             <td>{model.framework ? <span className="models-framework" data-framework={model.framework.toLowerCase()}>{model.framework}</span> : "—"}</td>
-            <td>{primary ? <span className="health-pill models-primary-metric" title={`${metricLabel(primary[0])}: ${primary[1]}`}>{metricLabel(primary[0])}: {metricValue(primary[1])}</span> : "Not evaluated"}</td>
+            <td>{primary ? <span className="health-pill models-primary-metric" title={uiText(`${metricLabel(primary[0])}: ${primary[1]}`)}>{metricLabel(primary[0])}: {metricValue(primary[1])}</span> : uiText("Not evaluated")}</td>
             <td>{model.owner ? <span className="models-inline models-owner"><i aria-hidden="true">{model.owner.trim().slice(0, 1).toUpperCase()}</i>{model.owner}</span> : "—"}</td>
             <td>{model.updated_at ? <span className="models-inline models-updated"><Clock size={12} />{relativeTime(model.updated_at)}</span> : "—"}</td>
-            <td><button type="button" className="secondary-action" onClick={() => openModel(model)}>View Model <ArrowUpRight size={12} /></button></td>
+            <td><button type="button" className="secondary-action" onClick={() => openModel(model)}>{uiText("View Model ")}<ArrowUpRight size={12} /></button></td>
           </tr>;
         })}
       </RegistryTable> : empty}
     </Panel>
 
     <div className="models-panel-grid">
-      <Panel id="model-versions" title={`Version Activity (${days} days)`}>
+      <Panel id="model-versions" title={uiText(`Version Activity (${days} days)`)}>
         <div className="models-chart-key">
-          <span><i />Versions Created</span>
+          <span><i />{uiText("Versions Created")}</span>
           <span className={hasPromotionHistory ? undefined : "models-chart-key-unavailable"}
-            title={hasPromotionHistory ? undefined : "Promotion history unavailable"}><i />Stage Promotions</span>
+            title={hasPromotionHistory ? undefined : "Promotion history unavailable"}><i />{uiText("Stage Promotions")}</span>
         </div>
         <div className="models-version-chart"><ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={timeline} barCategoryGap="23%" margin={{ top: 12, right: 16, left: 0, bottom: 4 }}>
             <defs><linearGradient id="models-version-fill" x1="0" y1="0" x2="0" y2="100%">
               <stop offset="0%" stopColor="#d4f9d7" /><stop offset="100%" stopColor="#45ce64" />
             </linearGradient></defs>
-            <CartesianGrid vertical={false} stroke="#edf0f3" />
-            <XAxis dataKey="date" ticks={activityDateTicks} minTickGap={22} interval="preserveStartEnd" height={26} tickMargin={8} tickLine={false} axisLine={{ stroke: "#dfe5eb" }} tick={{ fontSize: 10, fill: "#8795aa" }} />
-            <YAxis allowDecimals={false} width={30} domain={[0, activityTop]} ticks={activityTicks} interval={0}
-              axisLine={{ stroke: "#dfe5eb" }} tickLine={false} tickMargin={9} tick={{ fontSize: 10, fill: "#8795aa" }} />
+            <CartesianGrid {...chartGridStyle} />
+            <XAxis dataKey="date" ticks={activityDateTicks} minTickGap={22} {...chartAxisStyle} {...chartDateAxisStyle} {...{ interval: 0 }} />
+            <YAxis allowDecimals={false} width={30} domain={[0, activityTop]} ticks={activityTicks} interval={0} {...chartAxisStyle} />
             <Tooltip content={<BiTooltip />} cursor={{ fill: "#087d3b", fillOpacity: 0.04 }} isAnimationActive={false} wrapperStyle={{ zIndex: 50, pointerEvents: "none" }} />
             <Bar dataKey="versions" name="Versions Created" fill="url(#models-version-fill)" maxBarSize={20} isAnimationActive={false} />
             {hasPromotionHistory && <Line dataKey="promotions" name="Stage Promotions" stroke="#087b30" strokeWidth={2}
@@ -532,8 +539,8 @@ export function ModelsPage() {
           </ComposedChart>
         </ResponsiveContainer></div>
       </Panel>
-      <Panel id="model-performance" title="Performance Comparison">
-        {performance.length ? <RegistryTable headings={["Model", <span className="sr-only">Value</span>, <span className="sr-only">Relative value</span>, <span className="sr-only">Displayed value</span>]}>
+      <Panel id="model-performance" title={uiText("Performance Comparison")}>
+        {performance.length ? <RegistryTable headings={["Model", <span className="sr-only">{uiText("Value")}</span>, <span className="sr-only">{uiText("Relative value")}</span>, <span className="sr-only">{uiText("Displayed value")}</span>]}>
           {performance.map(metric => {
             const peers = performance.filter(item => item.key === metric.key).map(item => item.value);
             const bounded = boundedMetrics.has(metric.key) && peers.every(value => value >= 0 && value <= 1);
@@ -542,22 +549,22 @@ export function ModelsPage() {
             const lowerIsBetter = metricDirection(metric.key) === "min";
             const scaleDescription = `${bounded ? "Scale: 0–1" : `Scale: 0–${metricValue(maximum)} for ${metric.label} only`}. ${lowerIsBetter ? "Lower is better" : "Higher is better"}. Different metrics are not directly comparable.`;
             const value = metricValue(metric.value);
-            return <tr key={`${metric.name}:${metric.version}:${metric.key}`}><td><strong><ResourceName name={metric.name} /></strong> <small>({metric.label})</small></td><td>{value}</td>
-              <td>{fill === null ? "—" : <div className="models-metric-bar" data-direction={lowerIsBetter ? "min" : "max"} title={scaleDescription} role="img" aria-label={`${metric.label}: ${value}. ${scaleDescription}`}><i style={{ width: `${fill}%` }} /></div>}</td>
+            return <tr key={`${metric.name}:${metric.version}:${metric.key}`}><td><strong><ResourceName name={metric.name} /></strong> <small>({uiText(metric.label)})</small></td><td>{value}</td>
+              <td>{fill === null ? "—" : <div className="models-metric-bar" data-direction={lowerIsBetter ? "min" : "max"} title={uiText(scaleDescription)} role="img" aria-label={uiText(`${metric.label}: ${value}. ${scaleDescription}`)}><i style={{ width: `${fill}%` }} /></div>}</td>
               <td aria-hidden="true">{fill !== null && value}</td>
             </tr>;
           })}
-        </RegistryTable> : <p className="models-empty">No recorded performance metrics.</p>}
+        </RegistryTable> : <p className="models-empty">{uiText("No recorded performance metrics.")}</p>}
       </Panel>
-      <Panel id="model-stages" title="Registry by Stage">
+      <Panel id="model-stages" title={uiText("Registry by Stage")}>
         <div className="models-stage-chart">
           <div className="models-donut" style={{ background: stageSlices.length ? `conic-gradient(${stageSlices.join(", ")})` : "#e7ebef" }}>
-            <div><strong>{visible.length}</strong><small>Models</small></div>
+            <div><strong>{visible.length}</strong><small>{uiText("Models")}</small></div>
           </div>
-          <dl>{stageCounts.map(stage => <div key={stage.value}><dt><i style={{ background: stage.color }} />{stage.label} ({stage.count})</dt><dd>{visible.length ? `${(stage.count / visible.length * 100).toFixed(1)}%` : "—"}</dd></div>)}</dl>
+          <dl>{stageCounts.map(stage => <div key={stage.value}><dt><i style={{ background: stage.color }} />{uiText(stage.label)} ({stage.count})</dt><dd>{visible.length ? `${(stage.count / visible.length * 100).toFixed(1)}%` : "—"}</dd></div>)}</dl>
         </div>
       </Panel>
-      <Panel id="model-validation" title="Validation & Signature Health">
+      <Panel id="model-validation" title={uiText("Validation & Signature Health")}>
         {rows.length ? <RegistryTable headings={["Model", "Schema Status", "Signature Validation", "Artifact Available", "Model Card"]}>
           {rows.map(model => {
             const stored = validations[modelKey(model)];
@@ -565,34 +572,34 @@ export function ModelsPage() {
             const schemaStatus = validation ? validation.checks.schema_valid ? "Valid" : "Invalid" : "—";
             const query = validationQueries[visible.findIndex(item => modelKey(item) === modelKey(model))];
             const checking = !stored && !query?.isError;
-            const unknown = query?.isError ? <button type="button" className="models-validation-warning" title="The validation service could not complete this check. Click to retry." onClick={() => void query.refetch()}><AlertTriangle size={13} />Retry check</button> : stored?.status === "not_checked" ? "Not checked" : "Checking…";
+            const unknown = query?.isError ? <button type="button" className="models-validation-warning" title={uiText("The validation service could not complete this check. Click to retry.")} onClick={() => void query.refetch()}><AlertTriangle size={13} />{uiText("Retry check")}</button> : stored?.status === "not_checked" ? "Not checked" : "Checking…";
             const verified = validation?.checks.signature_valid;
             return <tr key={model.name}>
-              <td><button className="models-text-action" title="Open model validation" onClick={() => openModel(model)}><ResourceName name={model.name} /></button></td>
+              <td><button className="models-text-action" title={uiText("Open model validation")} onClick={() => openModel(model)}><ResourceName name={model.name} /></button></td>
               <td>{schemaStatus === "Valid"
-                ? <span className="models-validation-ok" title={validation?.check_details.schema_valid}><Check size={14} aria-hidden="true" />Valid</span>
-                : validation ? <span className="models-validation-warning"><AlertTriangle size={13} />{schemaStatus === "—" ? "Missing" : schemaStatus}</span> : unknown}</td>
+                ? <span className="models-validation-ok" title={uiText(validation?.check_details.schema_valid)}><Check size={14} aria-hidden="true" />{uiText("Valid")}</span>
+                : validation ? <span className="models-validation-warning"><AlertTriangle size={13} />{schemaStatus === "—" ? uiText("Missing") : schemaStatus}</span> : unknown}</td>
               <td>{verified
-                ? <span className="models-validation-ok" title={validation?.check_details.signature_valid}><Check size={14} aria-hidden="true" />Verified</span>
-                : validation ? <span className="models-validation-warning"><AlertTriangle size={13} />{validation.signature ? "Invalid" : "Missing"}</span> : unknown}</td>
+                ? <span className="models-validation-ok" title={uiText(validation?.check_details.signature_valid)}><Check size={14} aria-hidden="true" />{uiText("Verified")}</span>
+                : validation ? <span className="models-validation-warning"><AlertTriangle size={13} />{validation.signature ? uiText("Invalid") : uiText("Missing")}</span> : unknown}</td>
               <td>{validation?.artifact_available
-                ? <span className="models-validation-ok"><Check size={14} aria-hidden="true" />Available</span>
-                : validation ? <span className="models-validation-warning"><AlertTriangle size={13} />Unavailable</span> : unknown}</td>
+                ? <span className="models-validation-ok"><Check size={14} aria-hidden="true" />{uiText("Available")}</span>
+                : validation ? <span className="models-validation-warning"><AlertTriangle size={13} />{uiText("Unavailable")}</span> : unknown}</td>
               <td>{validation ? <span className={`health-pill ${validation.model_card.complete ? "models-card-complete" : "models-validation-warning"}`} title={validation.model_card.complete ? "Model-card document includes intended use, training data, evaluation and limitations, with recorded evaluation metrics." : `Missing: ${validation.model_card.missing.join(", ")}`}>
-                {validation.model_card.complete ? <Check size={13} /> : <AlertTriangle size={13} />}{validation.model_card.complete ? "Complete" : "Incomplete"}
-              </span> : checking ? "Checking…" : unknown}</td>
+                {validation.model_card.complete ? <Check size={13} /> : <AlertTriangle size={13} />}{validation.model_card.complete ? uiText("Complete") : uiText("Incomplete")}
+              </span> : checking ? uiText("Checking…") : unknown}</td>
             </tr>;
           })}
         </RegistryTable> : empty}
       </Panel>
-      <Panel id="model-activity" title="Recent Model Activity" action={<Link to="/app/settings?tab=activity">View Activity &amp; Logs <ChevronRight size={14} /></Link>}>
+      <Panel id="model-activity" title={uiText("Recent Model Activity")} action={<Link to="/app/settings?tab=activity">{uiText("View Activity & Logs ")}<ChevronRight size={14} /></Link>}>
         {activity.length ? <RegistryTable headings={["Time", "Activity", "Model", "Details"]}>
-          {activity.map(({ icon: Icon, ...event }) => <tr key={event.id}><td title={new Date(event.date).toLocaleString()}>{relativeTime(event.date)}</td><td><span className={`models-inline${Icon === AlertTriangle ? " models-activity-warning" : ""}`}><Icon size={14} aria-hidden="true" />{event.label}</span></td>
+          {activity.map(({ icon: Icon, ...event }) => <tr key={event.id}><td title={new Date(event.date).toLocaleString()}>{relativeTime(event.date)}</td><td><span className={`models-inline${Icon === AlertTriangle ? " models-activity-warning" : ""}`}><Icon size={14} aria-hidden="true" />{uiText(event.label)}</span></td>
             <td><strong><ResourceName name={event.name} /></strong></td><td title={event.context || undefined}>{event.detail} {event.stage && <>→ <StagePill stage={event.stage} /></>}</td>
           </tr>)}
-        </RegistryTable> : <p className="models-empty">No recorded activity in this period.</p>}
+        </RegistryTable> : <p className="models-empty">{uiText("No recorded activity in this period.")}</p>}
       </Panel>
-      <Panel id="model-promotion" title="Promotion Readiness">
+      <Panel id="model-promotion" title={uiText("Promotion Readiness")}>
         {rows.length ? <RegistryTable headings={["Model", "Current Stage", "Checks (4/4)", "Ready to Promote"]}>
           {rows.map(model => {
             const result = validations[modelKey(model)];
@@ -602,114 +609,112 @@ export function ModelsPage() {
             const checkDetails = result?.check_details ? Object.entries(result.check_details).map(([key, reason]) => `${checkLabels[key as keyof typeof checkLabels]}: ${reason}`).join(" · ") : "Checks not completed";
             return <tr key={model.name}>
               <td><button className="models-text-action" onClick={() => openModel(model)}><ResourceName name={model.name} /></button></td><td><StagePill stage={model.stage} /></td>
-              <td><button type="button" className="models-text-action" onClick={() => openModel(model)} aria-label={`View validation checks for ${resourceLabel(model.name)}`} title={checkDetails}>{passed === null ? checkFailed ? "Check failed" : result?.status === "not_checked" ? "Not checked" : "Checking…" : <span className="models-promotion-checks">
+              <td><button type="button" className="models-text-action" onClick={() => openModel(model)} aria-label={uiText(`View validation checks for ${resourceLabel(model.name)}`)} title={uiText(checkDetails)}>{passed === null ? checkFailed ? uiText("Check failed") : result?.status === "not_checked" ? uiText("Not checked") : uiText("Checking…") : <span className="models-promotion-checks">
                 {passed === 4 ? <Check size={14} aria-hidden="true" /> : <AlertTriangle size={13} aria-hidden="true" />}
                 {passed} / 4
               </span>}</button></td>
               <td>{model.stage === "PRODUCTION" ? "—"
-                : model.stage === "ARCHIVED" ? <span className="health-pill models-promotion-neutral"><Minus size={12} aria-hidden="true" />Not Applicable</span>
-                : passed === 4 ? <span className="health-pill" title={checkDetails}><CircleCheck size={12} aria-hidden="true" />Ready</span>
-                : passed !== null ? <span className="health-pill models-promotion-neutral" title={checkDetails}><CircleX size={12} aria-hidden="true" />Not Ready</span>
-                : checkFailed ? "Check failed" : result?.status === "not_checked" ? "Not checked" : "Checking…"}</td>
+                : model.stage === "ARCHIVED" ? <span className="health-pill models-promotion-neutral"><Minus size={12} aria-hidden="true" />{uiText("Not Applicable")}</span>
+                : passed === 4 ? <span className="health-pill" title={uiText(checkDetails)}><CircleCheck size={12} aria-hidden="true" />{uiText("Ready")}</span>
+                : passed !== null ? <span className="health-pill models-promotion-neutral" title={uiText(checkDetails)}><CircleX size={12} aria-hidden="true" />{uiText("Not Ready")}</span>
+                : checkFailed ? uiText("Check failed") : result?.status === "not_checked" ? uiText("Not checked") : uiText("Checking…")}</td>
             </tr>;
           })}
         </RegistryTable> : empty}
       </Panel>
-      <Panel id="model-deployments" title="Deployment Readiness">
+      <Panel id="model-deployments" title={uiText("Deployment Readiness")}>
         <div className="models-deployment">
           <span aria-hidden="true"><Layers size={24} strokeWidth={2.2} /></span>
-          <strong>{deployments.isError ? "Deployment status unavailable" : deployments.isPending ? "Loading deployments…" : active?.length ? `${active.length} active deployment${active.length === 1 ? "" : "s"}` : "No active deployments"}</strong>
-          {deployments.isSuccess && !active?.length && <p>
-            There are no active deployments for the selected models.
-            {canPromote && <><br />Select a model and version in the registry to deploy it.</>}
+          <strong>{deployments.isError ? uiText("Deployment status unavailable") : deployments.isPending ? uiText("Loading deployments…") : active?.length ? `${active.length} active deployment${active.length === 1 ? "" : "s"}` : uiText("No active deployments")}</strong>
+          {deployments.isSuccess && !active?.length && <p>{uiText("There are no active deployments for the selected models.")}{canPromote && <><br />{uiText("Select a model and version in the registry to deploy it.")}</>}
           </p>}
-          <a className="secondary-action" href="#model-registry"><Rocket size={15} />{canPromote ? "Deploy from Registry" : "View Registry"}</a>
+          <a className="secondary-action" href="#model-registry"><Rocket size={15} />{canPromote ? uiText("Deploy from Registry") : uiText("View Registry")}</a>
         </div>
       </Panel>
     </div>
 
-    {registering && <Dialog creation title="Register Model" onClose={() => { if (!busy) setRegistering(false); }}>
+    {registering && <Dialog creation title={uiText("Register Model")} onClose={() => { if (!busy) setRegistering(false); }}>
       <form className="models-form" onSubmit={submitRegistration}>
-        <label>Model name<input name="name" required maxLength={200} autoFocus /></label>
-        <label>Project<select name="project" defaultValue={project}>
-          <option value="">No project</option>
+        <label>{uiText("Model name")}<input name="name" required maxLength={200} autoFocus /></label>
+        <label>{uiText("Project")}<select name="project" defaultValue={project}>
+          <option value="">{uiText("No project")}</option>
           {project && !projects.data?.some(item => item.slug === project || item.id === project) && <option value={project}>{project}</option>}
           {projects.data?.map(item => <option key={item.id} value={item.id === project ? item.id : item.slug}>{resourceLabel(item.name)}</option>)}
         </select></label>
-        <label>MLflow run ID<input name="run" /></label><label>Artifact path<input name="artifact" /></label>
-        <label>Description<textarea name="description" rows={2} /></label>
+        <label>{uiText("MLflow run ID")}<input name="run" /></label><label>{uiText("Artifact path")}<input name="artifact" /></label>
+        <label>{uiText("Description")}<textarea name="description" rows={2} /></label>
         {formError && <p className="models-error" role="alert">{formError}</p>}
-        <button type="submit" className="primary-action" disabled={busy}>{busy ? "Registering…" : "Register Model"}</button>
+        <button type="submit" className="primary-action" disabled={busy}>{busy ? uiText("Registering…") : uiText("Register Model")}</button>
       </form>
     </Dialog>}
 
     {detail && !forcePromotionOpen && <Dialog wide title={resourceLabel(detail.name)} onClose={() => { if (!busy) setDetail(null); }}>
       <div className="models-detail-body">
         <div className="models-detail-summary">
-          <label>Version<select autoFocus disabled={busy} value={detail.version} onChange={event => {
+          <label>{uiText("Version")}<select autoFocus disabled={busy} value={detail.version} onChange={event => {
             const version = grouped.get(detail.name)?.find(model => model.version === Number(event.target.value));
             if (version) openModel(version);
           }}>{grouped.get(detail.name)?.map(model => <option key={model.version} value={model.version}>v{model.version}</option>)}</select></label>
-          <div><span>Current stage</span><StagePill stage={detail.stage} /></div>
-          <div><span>Framework</span><strong>{detail.framework ?? "Not specified"}</strong></div>
-          {canPromote && <Link className="secondary-action" to={`../deployments?${new URLSearchParams({ model: detail.name, version: String(detail.version) })}`}><Rocket size={15} />Deploy <ArrowUpRight size={12} /></Link>}
+          <div><span>{uiText("Current stage")}</span><StagePill stage={detail.stage} /></div>
+          <div><span>{uiText("Framework")}</span><strong>{detail.framework ?? uiText("Not specified")}</strong></div>
+          {canPromote && <Link className="secondary-action" to={`../deployments?${new URLSearchParams({ model: detail.name, version: String(detail.version) })}`}><Rocket size={15} />{uiText("Deploy ")}<ArrowUpRight size={12} /></Link>}
         </div>
         <div className="models-detail-grid">
-          <section className="models-detail-card" aria-label="Model information">
-            <h3><Info size={17} />Model information</h3>
+          <section className="models-detail-card" aria-label={uiText("Model information")}>
+            <h3><Info size={17} />{uiText("Model information")}</h3>
             <p className="models-detail-description">{modelDescription(detail)}</p>
             <dl className="models-detail-metadata">
-              <div><dt>Technical name</dt><dd className="models-detail-copy"><code title={detail.name}>{detail.name}</code><button type="button" className="secondary-action" aria-label="Copy technical model name" title="Copy technical model name" onClick={() => void navigator.clipboard.writeText(detail.name)}><Copy size={13} /></button></dd></div>
-              <div><dt>MLflow run</dt><dd><code>{detail.mlflow_run_id ?? "Not linked"}</code></dd></div>
-              <div><dt>Owner</dt><dd>{detail.owner ?? "Not assigned"}</dd></div>
-              <div><dt>Registered</dt><dd><time dateTime={detail.created_at} title={new Date(detail.created_at).toLocaleString()}>{new Date(detail.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</time></dd></div>
+              <div><dt>{uiText("Technical name")}</dt><dd className="models-detail-copy"><code title={uiText(detail.name)}>{detail.name}</code><button type="button" className="secondary-action" aria-label={uiText("Copy technical model name")} title={uiText("Copy technical model name")} onClick={() => void navigator.clipboard.writeText(detail.name)}><Copy size={13} /></button></dd></div>
+              <div><dt>{uiText("MLflow run")}</dt><dd><code>{detail.mlflow_run_id ?? uiText("Not linked")}</code></dd></div>
+              <div><dt>{uiText("Owner")}</dt><dd>{detail.owner ?? uiText("Not assigned")}</dd></div>
+              <div><dt>{uiText("Registered")}</dt><dd><time dateTime={detail.created_at} title={new Date(detail.created_at).toLocaleString()}>{new Date(detail.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</time></dd></div>
             </dl>
           </section>
-          <section className="models-detail-card" aria-label="Model metrics">
-            <h3><Activity size={17} />Evaluation metrics</h3>
+          <section className="models-detail-card" aria-label={uiText("Model metrics")}>
+            <h3><Activity size={17} />{uiText("Evaluation metrics")}</h3>
             <div className="models-detail-metric-grid">{detailMetrics.filter(([key]) => !runtimeMetrics.has(key)).map(([key, value]) => <div key={key} className="models-detail-metric"><span>{metricLabel(key)}</span><strong title={String(value)}>{metricValue(value)}</strong></div>)}</div>
-            {!detailMetrics.some(([key]) => !runtimeMetrics.has(key)) && <p className="models-detail-description">No evaluation metrics recorded.</p>}
-            {detailMetrics.some(([key]) => runtimeMetrics.has(key)) && <div className="models-detail-runtime">{detailMetrics.filter(([key]) => runtimeMetrics.has(key)).map(([key, value]) => <div key={key}><span>{key === "size_mb" ? "Model size" : "P95 latency"}</span><strong title={String(value)}>{metricValue(value)} {key === "size_mb" ? "MB" : "ms"}</strong></div>)}</div>}
+            {!detailMetrics.some(([key]) => !runtimeMetrics.has(key)) && <p className="models-detail-description">{uiText("No evaluation metrics recorded.")}</p>}
+            {detailMetrics.some(([key]) => runtimeMetrics.has(key)) && <div className="models-detail-runtime">{detailMetrics.filter(([key]) => runtimeMetrics.has(key)).map(([key, value]) => <div key={key}><span>{key === "size_mb" ? uiText("Model size") : uiText("P95 latency")}</span><strong title={String(value)}>{metricValue(value)} {key === "size_mb" ? uiText("MB") : uiText("ms")}</strong></div>)}</div>}
           </section>
-          <section className="models-detail-card models-detail-checks" aria-label="Validation checks">
-            <div className="models-detail-card-heading"><h3><ShieldCheck size={18} />Validation checks <span className="models-detail-count">{detailReport && detailReport.status !== "not_checked" ? `${detailReport.passed}/4` : "Not checked"}</span></h3>
-              <div className="models-toolbar-actions"><button type="button" className="secondary-action" disabled={busy} onClick={() => void inspect(detail, "lineage")}><Workflow size={14} />View Lineage</button><button type="button" className="primary-action" disabled={busy} onClick={() => void inspect(detail, "validation")}><RefreshCw size={14} />{busy ? "Working…" : "Run Validation"}</button></div>
+          <section className="models-detail-card models-detail-checks" aria-label={uiText("Validation checks")}>
+            <div className="models-detail-card-heading"><h3><ShieldCheck size={18} />{uiText("Validation checks ")}<span className="models-detail-count">{detailReport && detailReport.status !== "not_checked" ? `${detailReport.passed}/4` : uiText("Not checked")}</span></h3>
+              <div className="models-toolbar-actions"><button type="button" className="secondary-action" disabled={busy} onClick={() => void inspect(detail, "lineage")}><Workflow size={14} />{uiText("View Lineage")}</button><button type="button" className="primary-action" disabled={busy} onClick={() => void inspect(detail, "validation")}><RefreshCw size={14} />{busy ? uiText("Working…") : uiText("Run Validation")}</button></div>
             </div>
-            <p className="models-detail-checked-at">{detailReport?.checked_at ? `Last checked: ${new Date(detailReport.checked_at).toLocaleString()}` : "Run validation to check this model before promotion."}</p>
+            <p className="models-detail-checked-at">{detailReport?.checked_at ? `Last checked: ${new Date(detailReport.checked_at).toLocaleString()}` : uiText("Run validation to check this model before promotion.")}</p>
             <ul className="models-detail-check-grid">{Object.entries({ schema_valid: "Input schema", signature_valid: "Prediction & output signature", artifact_available: "Model files & loading", model_card_complete: "Model documentation" }).map(([key, label]) => {
               const passed = detailReport?.checks[key as keyof Validation["checks"]];
               const status = passed === true ? "passed" : passed === false ? "failed" : "pending";
-              return <li key={key} data-result={status}><div className="models-detail-check-title"><span className="models-detail-check-icon">{passed === true ? <Check size={16} /> : passed === false ? <AlertTriangle size={16} /> : <Clock size={16} />}</span><strong>{label}</strong><span className="models-detail-check-status">{passed === true ? "Passed" : passed === false ? "Needs attention" : "Not checked"}</span></div><p>{detailReport?.check_details[key] ?? "Run validation to check this model."}</p></li>;
+              return <li key={key} data-result={status}><div className="models-detail-check-title"><span className="models-detail-check-icon">{passed === true ? <Check size={16} /> : passed === false ? <AlertTriangle size={16} /> : <Clock size={16} />}</span><strong>{uiText(label)}</strong><span className="models-detail-check-status">{passed === true ? uiText("Passed") : passed === false ? uiText("Needs attention") : uiText("Not checked")}</span></div><p>{detailReport?.check_details[key] ?? uiText("Run validation to check this model.")}</p></li>;
             })}</ul>
-            {detail.stage === "PRODUCTION" && detailReport && !detailReport.ready && <p className="models-detail-production-note"><Info size={14} />This model is already in Production. Failed checks do not stop its deployment.</p>}
+            {detail.stage === "PRODUCTION" && detailReport && !detailReport.ready && <p className="models-detail-production-note"><Info size={14} />{uiText("This model is already in Production. Failed checks do not stop its deployment.")}</p>}
           </section>
-          {lineage && <section className="models-detail-card models-detail-lineage"><h3><Workflow size={17} />Training lineage</h3><dl className="models-detail-metadata">
-            <div><dt>Git commit</dt><dd><code>{lineage.git_commit ?? "Not recorded"}</code></dd></div>
-            <div><dt>Dataset SHA-256</dt><dd><code>{lineage.dataset_sha256 ?? "Not recorded"}</code></dd></div>
-            <div><dt>Dataset versions</dt><dd>{lineage.matching_datasets.map(dataset => `${resourceLabel(dataset.name)} · v${dataset.version}`).join(", ") || "None found"}</dd></div>
-            <div><dt>Model artifact</dt><dd>{lineage.model_artifact_present == null ? "Not checked" : lineage.model_artifact_present ? "Found" : "Missing"}</dd></div>
-            <div><dt>Dependencies</dt><dd>{lineage.dependency_files.join(", ") || "Not recorded"}</dd></div>
+          {lineage && <section className="models-detail-card models-detail-lineage"><h3><Workflow size={17} />{uiText("Training lineage")}</h3><dl className="models-detail-metadata">
+            <div><dt>{uiText("Git commit")}</dt><dd><code>{lineage.git_commit ?? uiText("Not recorded")}</code></dd></div>
+            <div><dt>{uiText("Dataset SHA-256")}</dt><dd><code>{lineage.dataset_sha256 ?? uiText("Not recorded")}</code></dd></div>
+            <div><dt>{uiText("Dataset versions")}</dt><dd>{lineage.matching_datasets.map(dataset => `${resourceLabel(dataset.name)} · v${dataset.version}`).join(", ") || uiText("None found")}</dd></div>
+            <div><dt>{uiText("Model artifact")}</dt><dd>{lineage.model_artifact_present == null ? uiText("Not checked") : lineage.model_artifact_present ? uiText("Found") : uiText("Missing")}</dd></div>
+            <div><dt>{uiText("Dependencies")}</dt><dd>{lineage.dependency_files.join(", ") || uiText("Not recorded")}</dd></div>
           </dl></section>}
-          {canPromote && <section className="models-detail-card models-detail-transition"><h3><ArrowUpFromLine size={17} />Stage transition</h3>
+          {canPromote && <section className="models-detail-card models-detail-transition"><h3><ArrowUpFromLine size={17} />{uiText("Stage transition")}</h3>
             <form onSubmit={event => { event.preventDefault(); void promote(detail); }}>
-              <label>Target stage<select disabled={busy} required value={targetStage} onChange={event => setTargetStage(event.target.value)}><option value="">Select a stage</option>{stages.filter(stage => stage.value !== detail.stage).map(stage => <option key={stage.value} value={stage.value}>{stage.label}</option>)}</select></label>
-              <button className="primary-action" disabled={!targetStage || busy}>{targetStage === "PRODUCTION" && !detailReport?.ready ? "Review Risks and Continue" : "Confirm Stage Transition"}</button>
-              {targetStage === "PRODUCTION" && <p>Production requires 4/4 checks by default. A forced promotion requires explicit risk acceptance and a justification.</p>}
+              <label>{uiText("Target stage")}<select disabled={busy} required value={targetStage} onChange={event => setTargetStage(event.target.value)}><option value="">{uiText("Select a stage")}</option>{stages.filter(stage => stage.value !== detail.stage).map(stage => <option key={stage.value} value={stage.value}>{uiText(stage.label)}</option>)}</select></label>
+              <button className="primary-action" disabled={!targetStage || busy}>{targetStage === "PRODUCTION" && !detailReport?.ready ? uiText("Review Risks and Continue") : uiText("Confirm Stage Transition")}</button>
+              {targetStage === "PRODUCTION" && <p>{uiText("Production requires 4/4 checks by default. A forced promotion requires explicit risk acceptance and a justification.")}</p>}
             </form>
           </section>}
         </div>
         {formError && <p className="models-error" role="alert">{formError}</p>}
       </div>
     </Dialog>}
-    {detail && forcePromotionOpen && <Dialog danger title="Force Production Promotion" onClose={() => { if (!busy) setForcePromotionOpen(false); }}>
+    {detail && forcePromotionOpen && <Dialog danger title={uiText("Force Production Promotion")} onClose={() => { if (!busy) setForcePromotionOpen(false); }}>
       <form className="models-form" onSubmit={event => { event.preventDefault(); void promote(detail, true); }}>
-        <p className="models-force-warning"><AlertTriangle size={20} />This model has not passed all required checks. Forcing promotion can cause prediction failures or unreliable results.</p>
-        <p><strong>{resourceLabel(detail.name)} · v{detail.version}</strong> → Production</p>
-        <ul className="models-force-failures">{Object.entries({ schema_valid: "Input schema", signature_valid: "Trial prediction and output signature", artifact_available: "Model files and loading", model_card_complete: "Model documentation" }).filter(([key]) => validations[modelKey(detail)]?.checks[key as keyof Validation["checks"]] !== true).map(([key, label]) => <li key={key}><strong>{label}</strong><span>{validations[modelKey(detail)]?.check_details[key] ?? "Not checked"}</span></li>)}</ul>
-        <p>The backend reruns validation. This override accepts any remaining failed checks and is recorded with your identity and justification. The current Production version of this model, if any, will be archived.</p>
-        <label>Required justification<textarea autoFocus value={forceReason} onChange={event => setForceReason(event.target.value)} minLength={8} maxLength={1000} required disabled={busy} placeholder="Explain why this model must go to Production despite the failed checks." /></label>
-        <label className="models-risk-acceptance"><input type="checkbox" checked={riskAccepted} onChange={event => setRiskAccepted(event.target.checked)} disabled={busy} required />I understand the risks and accept responsibility for this forced promotion.</label>
-        <div className="models-toolbar-actions"><button type="button" className="secondary-action" disabled={busy} onClick={() => setForcePromotionOpen(false)}>Cancel</button><button type="submit" className="models-force-confirm" disabled={busy || !riskAccepted || forceReason.trim().length < 8}>{busy ? "Validating and promoting…" : "Force Promotion to Production"}</button></div>
+        <p className="models-force-warning"><AlertTriangle size={20} />{uiText("This model has not passed all required checks. Forcing promotion can cause prediction failures or unreliable results.")}</p>
+        <p><strong>{resourceLabel(detail.name)} · v{detail.version}</strong>{uiText(" → Production")}</p>
+        <ul className="models-force-failures">{Object.entries({ schema_valid: "Input schema", signature_valid: "Trial prediction and output signature", artifact_available: "Model files and loading", model_card_complete: "Model documentation" }).filter(([key]) => validations[modelKey(detail)]?.checks[key as keyof Validation["checks"]] !== true).map(([key, label]) => <li key={key}><strong>{uiText(label)}</strong><span>{validations[modelKey(detail)]?.check_details[key] ?? uiText("Not checked")}</span></li>)}</ul>
+        <p>{uiText("The backend reruns validation. This override accepts any remaining failed checks and is recorded with your identity and justification. The current Production version of this model, if any, will be archived.")}</p>
+        <label>{uiText("Required justification")}<textarea autoFocus value={forceReason} onChange={event => setForceReason(event.target.value)} minLength={8} maxLength={1000} required disabled={busy} placeholder={uiText("Explain why this model must go to Production despite the failed checks.")} /></label>
+        <label className="models-risk-acceptance"><input type="checkbox" checked={riskAccepted} onChange={event => setRiskAccepted(event.target.checked)} disabled={busy} required />{uiText("I understand the risks and accept responsibility for this forced promotion.")}</label>
+        <div className="models-toolbar-actions"><button type="button" className="secondary-action" disabled={busy} onClick={() => setForcePromotionOpen(false)}>{uiText("Cancel")}</button><button type="submit" className="models-force-confirm" disabled={busy || !riskAccepted || forceReason.trim().length < 8}>{busy ? uiText("Validating and promoting…") : uiText("Force Promotion to Production")}</button></div>
         {formError && <p className="models-error" role="alert">{formError}</p>}
       </form>
     </Dialog>}

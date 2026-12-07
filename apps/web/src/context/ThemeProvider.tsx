@@ -1,6 +1,7 @@
 import { useLayoutEffect, type ReactNode } from "react";
 import { useAuth } from "./AuthContext";
 import { useAccountSettings, PREFERENCES_CHANGED } from "./AccountSettings";
+import { setUiLanguage } from "../i18n";
 
 export { PREFERENCES_CHANGED } from "./AccountSettings";
 type Appearance = "light" | "dark" | "system";
@@ -23,6 +24,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       const editor = account.value.preferences;
+      setUiLanguage(editor.language);
       document.documentElement.dataset.editorTheme = editor.editorTheme;
       document.documentElement.dataset.editorFontCustom = String(editor.fontSize !== "14");
       document.documentElement.style.setProperty("--editor-font-size", `${editor.fontSize}px`);

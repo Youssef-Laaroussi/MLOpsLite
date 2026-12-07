@@ -1,3 +1,5 @@
+import { chartAxisStyle, chartDateAxisStyle, chartGridStyle } from "./charts/axisStyle";
+import { uiText, useUiLanguage } from "../i18n";
 import { ChartTooltip as Tooltip } from "./charts/ChartTooltip";
 import { DatasetFreshness } from "./DatasetFreshness";
 import { resourceLabel } from "../utils/resourceNames";
@@ -60,13 +62,15 @@ function schemaChanges(versions: DatasetVersion[] | undefined) {
 const validationLabels = { PASS: "Healthy", WARN: "Warning", FAIL: "Failed" } as const;
 
 function Panel({ title, action, children, id }: { title: string; action?: ReactNode; children: ReactNode; id?: string }) {
+  useUiLanguage();
   return <section className="overview-card dataset-panel" id={id}>
-    <h3>{title}<Info aria-hidden="true" />{action}</h3>
+    <h3>{uiText(title)}<Info aria-hidden="true" />{action}</h3>
     {children}
   </section>;
 }
 
 export function DatasetDashboard({ datasets, projects, loading, formatBytes, onOpen, onCreate, onDvc, onCopy, copiedHash, onValidated }: Props) {
+  useUiLanguage();
   const [query, setQuery] = useState("");
   const [validating, setValidating] = useState<string | null>(null);
   const [validationError, setValidationError] = useState("");
@@ -160,11 +164,11 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
     ["Storage References", synced ? `${synced} / ${filtered.length}` : "—", Database],
     ["Storage Used", formatBytes(storage), HardDrive],
   ] as const;
-  const empty = <p className="activity-empty">{loading ? "Loading datasets…" : "No recorded data for this selection."}</p>;
+  const empty = <p className="activity-empty">{loading ? uiText("Loading datasets…") : uiText("No recorded data for this selection.")}</p>;
 
   return <>
     <div className="overview-hero projects-hero dataset-hero">
-      <div><h1>Datasets</h1><p>Manage dataset versions, lineage, schema integrity, quality checks, and storage across your ML workflows.</p></div>
+      <div><h1>{uiText("Datasets")}</h1><p>{uiText("Manage dataset versions, lineage, schema integrity, quality checks, and storage across your ML workflows.")}</p></div>
       <div className="projects-art" aria-hidden="true">
         {[
           <Database className="dataset-art-db" size={49} strokeWidth={1.25} />,
@@ -177,98 +181,98 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
         </div>)}
       </div>
     </div>
-    <div className="projects-toolbar dataset-toolbar">
-      <label><Search size={16} /><input aria-label="Search datasets" placeholder="Search datasets…" value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <label><FolderGit2 size={15} /><select aria-label="Project" value={project} onChange={event => setProject(event.target.value)}>
-        <option value="">All Projects</option>{projects.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}
+    <div className="projects-toolbar dataset-toolbar workspace-toolbar" role="group" aria-label={uiText("Dataset filters")}>
+      <label><Search size={16} /><input aria-label={uiText("Search datasets")} placeholder={uiText("Search datasets…")} value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label><FolderGit2 size={15} /><select aria-label={uiText("Project")} value={project} onChange={event => setProject(event.target.value)}>
+        <option value="">{uiText("All Projects")}</option>{projects.map(item => <option key={item.id} value={item.id}>{resourceLabel(item.name)}</option>)}
       </select></label>
-      <label><FileSpreadsheet size={15} /><select aria-label="Format" value={format} onChange={event => setFormat(event.target.value)}>
-        <option value="">All Formats</option>{formats.map(item => <option key={item}>{item}</option>)}
+      <label><FileSpreadsheet size={15} /><select aria-label={uiText("Format")} value={format} onChange={event => setFormat(event.target.value)}>
+        <option value="">{uiText("All Formats")}</option>{formats.map(item => <option key={item}>{item}</option>)}
       </select></label>
-      <label><Award size={15} /><select aria-label="Quality Status" value={qualityFilter} onChange={event => setQualityFilter(event.target.value)}>
-        <option value="">Quality Status</option><option value="scored">Scored</option><option value="unscored">Unscored</option>
+      <label><Award size={15} /><select aria-label={uiText("Quality Status")} value={qualityFilter} onChange={event => setQualityFilter(event.target.value)}>
+        <option value="">{uiText("Quality Status")}</option><option value="scored">{uiText("Scored")}</option><option value="unscored">{uiText("Unscored")}</option>
       </select></label>
-      <label><CalendarDays size={15} /><select aria-label="Date range" value={days} onChange={event => setDays(Number(event.target.value))}>
-        <option value={30}>Last 30 days</option><option value={7}>Last 7 days</option><option value={0}>All time</option>
+      <label><CalendarDays size={15} /><select aria-label={uiText("Date range")} value={days} onChange={event => setDays(Number(event.target.value))}>
+        <option value={30}>{uiText("Last 30 days")}</option><option value={7}>{uiText("Last 7 days")}</option><option value={0}>{uiText("All time")}</option>
       </select></label>
       <div className="projects-actions">
-        <button className="secondary-action" onClick={() => onCreate(true)}><CloudUpload size={16} />Upload Dataset</button>
-        <button className="primary-action" onClick={() => onCreate(false)}><Plus size={16} />New Dataset</button>
+        <button className="secondary-action" onClick={() => onCreate(true)}><CloudUpload size={16} />{uiText("Upload Dataset")}</button>
+        <button className="primary-action" onClick={() => onCreate(false)}><Plus size={16} />{uiText("New Dataset")}</button>
       </div>
     </div>
     <div className="overview-kpis dataset-kpis">{stats.map(([label, value, Icon], index) => (
       <a className="overview-card kpi" key={label} href={index === 3 || index === 4 ? "#dataset-integrations" : index === 2 || index === 5 ? "#dataset-metrics" : "#dataset-catalog"}>
-        <span><Icon size={20} /><strong>{label}</strong></span>
+        <span><Icon size={20} /><strong>{uiText(label)}</strong></span>
         <b>{loading ? "—" : value}{index < 5 && index !== 2 && <ChevronRight size={15} />}</b>
         {index < 5 && <svg className="dataset-kpi-accent" viewBox="0 0 84 25" aria-hidden="true">
           <path d={index % 2 ? "M1 21 C8 21 9 15 15 16 S22 21 28 16 S36 10 42 13 S49 11 54 8 S61 14 67 10 S76 11 83 6" : "M1 21 C8 19 10 22 15 17 S25 20 33 14 S43 15 49 13 S59 11 65 12 S75 5 83 6"} fill="none" stroke="currentColor" strokeWidth="1.5" />
         </svg>}
-        {index === 5 && <span className="dataset-capacity-track" title="Storage capacity unavailable" aria-hidden="true" />}
+        {index === 5 && <span className="dataset-capacity-track" title={uiText("Storage capacity unavailable")} aria-hidden="true" />}
       </a>
     ))}</div>
-    <Panel id="dataset-catalog" title={`Dataset Catalog (${filtered.length})`} action={
-      <button className="dataset-panel-action" onClick={() => setAllRows(value => !value)}>{allRows ? "Show Fewer" : "View All Datasets"} <ChevronRight size={13} /></button>
+    <Panel id="dataset-catalog" title={uiText(`Dataset Catalog (${filtered.length})`)} action={
+      <button className="dataset-panel-action" onClick={() => setAllRows(value => !value)}>{allRows ? uiText("Show Fewer") : uiText("View All Datasets")} <ChevronRight size={13} /></button>
     }>
       {catalog.length ? <div className="dataset-scroll"><table className="overview-table dataset-table dataset-catalog-table">
-        <thead><tr><th><input type="checkbox" aria-label="Select visible datasets" checked={allChecked} onChange={() => setSelected(existing => allChecked ? existing.filter(id => !catalog.some(item => item.id === id)) : [...new Set([...existing, ...catalog.map(item => item.id)])])} /></th>
-          {["Dataset", "Project", "Latest Version", "Format", "Rows", "Columns", "Quality Score", "Downstream Models", "Updated", "Status", ""].map(label => <th key={label} scope="col">{label}</th>)}
+        <thead><tr><th><input type="checkbox" aria-label={uiText("Select visible datasets")} checked={allChecked} onChange={() => setSelected(existing => allChecked ? existing.filter(id => !catalog.some(item => item.id === id)) : [...new Set([...existing, ...catalog.map(item => item.id)])])} /></th>
+          {["Dataset", "Project", "Latest Version", "Format", "Rows", "Columns", "Quality Score", "Downstream Models", "Updated", "Status", ""].map(label => <th key={label} scope="col">{uiText(label)}</th>)}
         </tr></thead>
         <tbody>{catalog.map(item => <tr key={item.id} className={selected.includes(item.id) ? "dataset-row-selected" : undefined}>
-          <td><input type="checkbox" aria-label={`Select ${item.name}`} checked={selected.includes(item.id)} onChange={() => setSelected(existing => existing.includes(item.id) ? existing.filter(id => id !== item.id) : [...existing, item.id])} /></td>
+          <td><input type="checkbox" aria-label={uiText(`Select ${item.name}`)} checked={selected.includes(item.id)} onChange={() => setSelected(existing => existing.includes(item.id) ? existing.filter(id => id !== item.id) : [...existing, item.id])} /></td>
           <td><div className="dataset-name"><Database size={16} /><div><strong><ResourceName name={item.name} /></strong><small>{item.description}</small></div></div></td>
           <td><span className="health-pill">{projectName(item)}</span></td><td>{version(item) ? <span className="health-pill">v{version(item)}</span> : "—"}</td>
           <td><span className="dataset-inline"><FileSpreadsheet size={14} />{({ PARQUET: "Parquet", FEATHER: "Feather" } as Record<string, string>)[item.format.toUpperCase()] ?? item.format}</span></td>
           <td>{count(item.row_count ?? item.latest_version?.row_count)}</td><td>{count(item.column_count ?? item.latest_version?.column_count)}</td>
           <td>{quality(item) === null ? "—" : <span className="health-pill">{quality(item)!.toFixed(1)}%</span>}</td>
-          <td>{item.downstream_models != null ? <span className="dataset-inline" title={item.downstream_models.length ? item.downstream_models.map(name => resourceLabel(name)).join(", ") : "No recorded model links"}><Layers size={13} />{item.downstream_models.length}</span> : <span title="Model lineage could not be loaded">Unavailable</span>}</td>
+          <td>{item.downstream_models != null ? <span className="dataset-inline" title={item.downstream_models.length ? item.downstream_models.map(name => resourceLabel(name)).join(", ") : "No recorded model links"}><Layers size={13} />{item.downstream_models.length}</span> : <span title={uiText("Model lineage could not be loaded")}>{uiText("Unavailable")}</span>}</td>
           <td title={new Date(timestamp(item)).toLocaleString()}>{age(timestamp(item))}</td>
           <td>
-            {minio(item) ? <span className="catalog-status"><CloudUpload size={14} />Linked</span>
-              : version(item) ? <span className="catalog-status"><i />Versioned</span>
-              : <span className="catalog-status is-pending"><TriangleAlert size={13} />Awaiting upload</span>}
+            {minio(item) ? <span className="catalog-status"><CloudUpload size={14} />{uiText("Linked")}</span>
+              : version(item) ? <span className="catalog-status"><i />{uiText("Versioned")}</span>
+              : <span className="catalog-status is-pending"><TriangleAlert size={13} />{uiText("Awaiting upload")}</span>}
           </td>
-          <td><button className="secondary-action" onClick={() => onOpen(item)}>Open Dataset <ArrowUpRight size={12} /></button></td>
+          <td><button className="secondary-action" onClick={() => onOpen(item)}>{uiText("Open Dataset ")}<ArrowUpRight size={12} /></button></td>
         </tr>)}</tbody>
       </table></div> : empty}
     </Panel>
     <div className="dataset-grid dataset-metrics" id="dataset-metrics">
-      <Panel title={`Versioning Activity (${historyDays} days)`}>
-        <div className="dataset-chart-key"><span>Latest versions added</span><span>Profiled versions</span></div>
+      <Panel title={uiText(`Versioning Activity (${historyDays} days)`)}>
+        <div className="dataset-chart-key"><span>{uiText("Latest versions added")}</span><span>{uiText("Profiled versions")}</span></div>
         <div className="dataset-plot"><ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={history} margin={{ top: 5, right: 4, bottom: 0, left: 0 }}>
             <defs><linearGradient id="dataset-profiled-versions-fill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#bff5c5" /><stop offset="100%" stopColor="#7edf87" />
             </linearGradient></defs>
-            <CartesianGrid vertical={false} stroke="#e9eef0" />
-            <XAxis dataKey="date" minTickGap={8} height={18} tick={{ fontSize: 9 }} tickLine={false} axisLine={false} />
-            <YAxis allowDecimals={false} width={26} tick={{ fontSize: 10 }} tickLine={false} axisLine={false} /><Tooltip />
+            <CartesianGrid {...chartGridStyle} />
+            <XAxis dataKey="date" minTickGap={8} {...chartAxisStyle} {...chartDateAxisStyle} />
+            <YAxis allowDecimals={false} width={26} {...chartAxisStyle} /><Tooltip />
             <Bar dataKey="profiled" name="Profiled versions" fill="url(#dataset-profiled-versions-fill)" isAnimationActive={false} />
             <Line dataKey="versions" name="Latest versions added" stroke="#087d31" strokeWidth={2} dot={{ r: 2.5, fill: "white" }} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer></div>
       </Panel>
-      <Panel title="Dataset Quality Scores">
+      <Panel title={uiText("Dataset Quality Scores")}>
         {scored.length ? <div className="dataset-bars dataset-quality-bars">{scored.slice(0, 4).map(item => {
           const score = quality(item)!;
-          return <div key={item.id}><button title={item.name} onClick={() => onOpen(item, "profiling")}><ResourceName name={item.name} /></button><span className="dataset-bar"><i style={{ width: `${score}%` }} /></span><strong>{score.toFixed(1)}%</strong></div>;
+          return <div key={item.id}><button title={uiText(item.name)} onClick={() => onOpen(item, "profiling")}><ResourceName name={item.name} /></button><span className="dataset-bar"><i style={{ width: `${score}%` }} /></span><strong>{score.toFixed(1)}%</strong></div>;
         })}</div> : empty}
       </Panel>
-      <Panel title="Storage Distribution by Dataset">
+      <Panel title={uiText("Storage Distribution by Dataset")}>
         {storage ? <div className="dataset-bars dataset-storage-bars">{largestDatasets.map(item => {
           const share = bytesFor(item) / storage * 100;
           const size = formatBytes(bytesFor(item)).replace(/\.0+(?= )/, "");
           const barStyle = { "--storage-share": `${share}%` } as CSSProperties;
           return <div key={item.id}>
-            <button title={item.name} onClick={() => onOpen(item)}><ResourceName name={item.name} /></button>
-            <span className="dataset-storage-bar" style={barStyle} title={size}><b>{size}</b></span>
+            <button title={uiText(item.name)} onClick={() => onOpen(item)}><ResourceName name={item.name} /></button>
+            <span className="dataset-storage-bar" style={barStyle} title={uiText(size)}><b>{size}</b></span>
             <strong>{share.toFixed(1)}%</strong>
           </div>;
         })}</div> : empty}
       </Panel>
       <DatasetFreshness datasets={filtered} />
       {validationError && <p role="alert">{validationError}</p>}
-      <Panel title="Schema & Null Monitoring" action={<button className="dataset-panel-action" onClick={() => setAllSchema(value => !value)}>{allSchema ? "Show Fewer" : "View Schema Details"} <ChevronRight size={13} /></button>}>
-        {filtered.length ? <div className="dataset-scroll"><table className="overview-table dataset-table"><thead><tr><th>Dataset</th><th>Missing %</th><th>Duplicate %</th><th>Schema Changes</th><th>Status</th></tr></thead><tbody>
+      <Panel title={uiText("Schema & Null Monitoring")} action={<button className="dataset-panel-action" onClick={() => setAllSchema(value => !value)}>{allSchema ? uiText("Show Fewer") : uiText("View Schema Details")} <ChevronRight size={13} /></button>}>
+        {filtered.length ? <div className="dataset-scroll"><table className="overview-table dataset-table"><thead><tr><th>{uiText("Dataset")}</th><th>{uiText("Missing %")}</th><th>{uiText("Duplicate %")}</th><th>{uiText("Schema Changes")}</th><th>{uiText("Status")}</th></tr></thead><tbody>
           {schemaRows.map((item, index) => {
             const report = item.quality_report ?? (validation?.dataset_id === item.id &&
               Date.parse(validation.created_at) >= Date.parse(item.latest_version?.created_at ?? item.created_at)
@@ -276,23 +280,27 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
             const missing = report?.null_percentage;
             const status = report ? validationLabels[report.status] : "Not validated";
             const history = schemaHistories[index];
+            const hasPreviousVersion = (item.versions_count ?? version(item) ?? 0) > 1;
+            const schemaLabel = !hasPreviousVersion
+              ? version(item) ? `Baseline (v${version(item)})` : "No versions"
+              : history.isPending ? "Loading…" : history.isError ? "Unavailable" : schemaChanges(history.data);
             return <tr key={item.id}><td><button onClick={() => onOpen(item, "profiling")}><ResourceName name={item.name} /></button></td>
-              <td>{missing == null ? "Not checked" : `${missing.toFixed(2)}%`}</td>
-              <td>{report ? `${report.duplicate_percentage.toFixed(2)}%` : "Not checked"}</td>
-              <td>{history.isPending ? "Loading…" : history.isError ? "Unavailable" : schemaChanges(history.data)}</td>
+              <td>{missing == null ? uiText("Not checked") : `${missing.toFixed(2)}%`}</td>
+              <td>{report ? `${report.duplicate_percentage.toFixed(2)}%` : uiText("Not checked")}</td>
+              <td>{uiText(schemaLabel)}</td>
               <td><span className={`dataset-quality-status ${report?.status === "PASS" ? "is-healthy" : report?.status === "WARN" ? "is-warning" : report?.status === "FAIL" ? "is-failed" : "is-unchecked"}`}>
-                {report?.status === "PASS" ? <i aria-hidden="true" /> : report && <TriangleAlert size={12} aria-hidden="true" />}{status}
-              </span>{!report && item.latest_version && <button type="button" className="dataset-validate-action" disabled={validating !== null} onClick={() => void validate(item.id)}>{validating === item.id ? "Validating…" : "Validate"}</button>}</td>
+                {report?.status === "PASS" ? <i aria-hidden="true" /> : report && <TriangleAlert size={12} aria-hidden="true" />}{uiText(status)}
+              </span>{!report && item.latest_version && <button type="button" className="dataset-validate-action" disabled={validating !== null} onClick={() => void validate(item.id)}>{validating === item.id ? uiText("Validating…") : uiText("Validate")}</button>}</td>
             </tr>;
           })}
         </tbody></table></div> : empty}
       </Panel>
-      <Panel title="Recent Dataset Activity" action={<button className="dataset-panel-action" onClick={() => setAllActivity(value => !value)}>{allActivity ? "Show Fewer" : "View All Activity"} <ChevronRight size={13} /></button>}>
-        {recentActivity.length ? <div className="dataset-scroll"><table className="overview-table dataset-table"><thead><tr><th>Time</th><th>Event</th><th>Dataset</th><th>Project</th></tr></thead><tbody>
+      <Panel title={uiText("Recent Dataset Activity")} action={<button className="dataset-panel-action" onClick={() => setAllActivity(value => !value)}>{allActivity ? uiText("Show Fewer") : uiText("View All Activity")} <ChevronRight size={13} /></button>}>
+        {recentActivity.length ? <div className="dataset-scroll"><table className="overview-table dataset-table"><thead><tr><th>{uiText("Time")}</th><th>{uiText("Event")}</th><th>{uiText("Dataset")}</th><th>{uiText("Project")}</th></tr></thead><tbody>
           {(allActivity ? recentActivity : recentActivity.slice(0, 4)).map(({ item, date, label, icon: Icon, id }) => (
             <tr key={id}>
               <td title={new Date(date).toLocaleString()}>{age(date)}</td>
-              <td><span className="dataset-inline"><Icon size={15} />{label}</span></td>
+              <td><span className="dataset-inline"><Icon size={15} />{uiText(label)}</span></td>
               <td><button onClick={() => onOpen(item)}><ResourceName name={item.name} /></button></td>
               <td><span className="health-pill">{projectName(item)}</span></td>
             </tr>
@@ -301,29 +309,29 @@ export function DatasetDashboard({ datasets, projects, loading, formatBytes, onO
       </Panel>
     </div>
     <div className="dataset-grid dataset-health">
-      <Panel id="dataset-integrations" title="DVC / MinIO Integration Health" action={onDvc && <button className="dataset-panel-action" onClick={onDvc}>DVC Settings <ChevronRight size={13} /></button>}>
-        {filtered.length ? <div className="dataset-scroll"><table className="overview-table dataset-table"><thead><tr><th>Dataset</th><th>Git Tracked</th><th>DVC Hash</th><th>MinIO Sync</th><th>Checksum Validation</th></tr></thead><tbody>
+      <Panel id="dataset-integrations" title={uiText("DVC / MinIO Integration Health")} action={onDvc && <button className="dataset-panel-action" onClick={onDvc}>{uiText("DVC Settings ")}<ChevronRight size={13} /></button>}>
+        {filtered.length ? <div className="dataset-scroll"><table className="overview-table dataset-table"><thead><tr><th>{uiText("Dataset")}</th><th>{uiText("Git Tracked")}</th><th>{uiText("DVC Hash")}</th><th>{uiText("MinIO Sync")}</th><th>{uiText("Checksum Validation")}</th></tr></thead><tbody>
           {filtered.slice(0, 4).map(item => {
             const hash = hashFor(item);
             return <tr key={item.id}>
               <td><button onClick={() => onOpen(item, "dvc")}><ResourceName name={item.name} /></button></td>
-              <td title={item.dvc?.git_commit ?? "Not tracked with DVC"}>{item.dvc ? "Committed snapshot" : "Not tracked"}</td>
+              <td title={item.dvc?.git_commit ?? "Not tracked with DVC"}>{item.dvc ? uiText("Committed snapshot") : uiText("Not tracked")}</td>
               <td title={item.dvc?.dvc_hash ?? "Track this version with DVC to obtain its content hash"}>{item.dvc ? `${item.dvc.dvc_hash.slice(0, 8)}…` : "—"}</td>
-              <td title="MinIO synchronization status unavailable">{item.dvc ? "DVC pushed" : minio(item) ? "Upload key recorded" : "—"}</td>
+              <td title={uiText("MinIO synchronization status unavailable")}>{item.dvc ? uiText("DVC pushed") : minio(item) ? uiText("Upload key recorded") : "—"}</td>
               <td>{hash && !/^0+$/.test(hash) ? <span className="dataset-inline">
-                <button className="dataset-hash dataset-inline" title="Copy recorded SHA-256 checksum" aria-label={`Copy SHA-256 checksum for ${item.name}`} onClick={() => onCopy(hash)}>
-                  {copiedHash === hash ? "Copied" : `${hash.slice(0, 8)}…`} <Copy size={11} aria-hidden="true" />
+                <button className="dataset-hash dataset-inline" title={uiText("Copy recorded SHA-256 checksum")} aria-label={uiText(`Copy SHA-256 checksum for ${item.name}`)} onClick={() => onCopy(hash)}>
+                  {copiedHash === hash ? uiText("Copied") : `${hash.slice(0, 8)}…`} <Copy size={11} aria-hidden="true" />
                 </button>
-                <span title={item.dvc?.restore_verified_at ? `Verified via independent DVC pull at ${item.dvc.restore_verified_at}` : "No independent restore has been verified"}>{item.dvc?.restore_verified_at ? "DVC restore verified" : "Unverified"}</span>
+                <span title={item.dvc?.restore_verified_at ? `Verified via independent DVC pull at ${item.dvc.restore_verified_at}` : "No independent restore has been verified"}>{item.dvc?.restore_verified_at ? uiText("DVC restore verified") : uiText("Unverified")}</span>
               </span> : "—"}</td>
             </tr>;
           })}
         </tbody></table></div> : empty}
       </Panel>
-      <Panel title="Dataset Consumers">
+      <Panel title={uiText("Dataset Consumers")}>
         {filtered.some(item => item.downstream_models?.length) ? <div className="dataset-consumers-list">{filtered.filter(item => item.downstream_models?.length).map(item => (
           <button key={item.id} onClick={() => onOpen(item)}><ResourceName name={item.name} /><span>{item.downstream_models!.map(name => resourceLabel(name)).join(", ")}</span></button>
-        ))}</div> : <div className="dataset-consumers-empty"><span><Layers size={29} /></span><strong>{loading ? "Loading model links…" : !filtered.length ? "No datasets in this view" : filtered.some(item => item.downstream_models == null) ? "Model lineage unavailable" : "No recorded consumers"}</strong><small>{filtered.some(item => item.downstream_models == null) ? "Some model links could not be loaded. Refresh to try again." : "Only model links recorded during training are shown here."}</small></div>}
+        ))}</div> : <div className="dataset-consumers-empty"><span><Layers size={29} /></span><strong>{loading ? uiText("Loading model links…") : !filtered.length ? uiText("No datasets in this view") : filtered.some(item => item.downstream_models == null) ? uiText("Model lineage unavailable") : uiText("No recorded consumers")}</strong><small>{filtered.some(item => item.downstream_models == null) ? uiText("Some model links could not be loaded. Refresh to try again.") : uiText("Only model links recorded during training are shown here.")}</small></div>}
       </Panel>
     </div>
   </>;

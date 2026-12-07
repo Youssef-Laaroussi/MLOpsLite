@@ -28,7 +28,7 @@ router = APIRouter(prefix="/api/v1/settings/connections", tags=["Account Integra
 @router.get("")
 async def list_connections(db=Depends(get_db), user: User = Depends(get_current_user)):
     rows = (
-        await db.scalars(select(AccountConnection).where(AccountConnection.user_id == user.id))
+        await db.scalars(select(AccountConnection).where(AccountConnection.user_id == user.id, AccountConnection.kind.in_(KINDS)))
     ).all()
     libraries = {}
     for name in ("dvc", "evidently"):

@@ -1,4 +1,6 @@
+import { uiText, useUiLanguage } from "../i18n";
 import React, { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Key,
@@ -9,6 +11,7 @@ import {
   Settings,
   Search,
   Bell,
+  Bot,
   Plus,
   FolderGit2,
   Database,
@@ -26,9 +29,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { ApiKeysModal } from "./ApiKeysModal";
-import { UserRole, Alert } from "../api/types";
-import { fetchAlerts } from "../api/client";
+import { UserRole } from "../api/types";
+import { fetchAlertInbox, markAlertInboxRead } from "../api/client";
+import { useRefreshInterval } from "../context/AccountSettings";
 import { workspaceFeatures, workspaceSettingsPaths } from "../config/workspace";
+import "./HeaderNotifications.css";
 
 export interface RouteMeta {
   group: string;
@@ -50,6 +55,7 @@ const NAV_TARGETS = [
   { label: "Monitoring", href: "/app/monitoring", icon: LineChart, hint: "Drift & latency" },
   { label: "Alerts", href: "/app/alerts", icon: Bell, hint: "Rules & incidents" },
   { label: "Services", href: "/app/services", icon: Layers, hint: "Platform and deployment health" },
+  { label: "MLOps Copilot", href: "/app/copilot", icon: Bot, hint: "Explain alerts, drift and deployments from recorded evidence" },
   { label: "Settings", href: "/app/settings", icon: Settings, hint: "Profile & API keys" },
 ];
 
@@ -71,33 +77,21 @@ const useClickOutside = (ref: React.RefObject<HTMLElement>, cb: () => void) => {
 };
 
 export const Header: React.FC<HeaderProps> = ({ meta }) => {
+  useUiLanguage();
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [openMenu, setOpenMenu] = useState<null | "user" | "create" | "notif" | "env">(null);
   const [apiKeysModalOpen, setApiKeysModalOpen] = useState(false);
   const [env, setEnv] = useState<"Production" | "Staging" | "Development">("Production");
-  const [realAlerts, setRealAlerts] = useState<Alert[]>([]);
-  const [unread, setUnread] = useState(0);
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    let mounted = true;
-    fetchAlerts({ status: "OPEN", limit: 5 })
-      .then((items) => {
-        if (!mounted) return;
-        setRealAlerts(items);
-        setUnread(items.length);
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setRealAlerts([]);
-        setUnread(0);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [isAuthenticated, location.pathname]);
+  const client = useQueryClient();
+  const refreshInterval = useRefreshInterval();
+  const inboxKey = ["alert-inbox", user?.id];
+  const inbox = useQuery({ queryKey: inboxKey, queryFn: fetchAlertInbox, enabled: Boolean(user?.id), refetchInterval: refreshInterval });
+  const readInbox = useMutation({ mutationFn: markAlertInboxRead,
+    onSuccess: () => client.invalidateQueries({ queryKey: inboxKey }) });
+  const realAlerts = inbox.data?.alerts ?? [];
+  const unread = inbox.data?.unread_count ?? 0;
 
   // Command palette
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -158,9 +152,9 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
     <>
       <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-2 border-b border-[#dce5dd] bg-white/95 px-3 backdrop-blur sm:gap-4 sm:px-8">
         <div className="flex min-w-0 items-center gap-5">
-          <Link to="/app" className="flex shrink-0 items-center gap-2 text-xl font-bold"><img src="/logo.png" alt="" className="h-7 w-7 object-contain" />MLOpsLite</Link>
-          <nav aria-label="Main navigation" className="hidden items-center gap-2 2xl:flex">
-            {NAV_TARGETS.filter(item => !["Experiments", "Audit Logs"].includes(item.label)).map(item => <Link key={item.href} to={item.href} className={`rounded-full px-3 py-2 text-xs font-semibold transition ${location.pathname === item.href || (item.href === "/app" && location.pathname === "/app/overview") ? "bg-[#e3f5e8] text-[#007535]" : "text-slate-500 hover:bg-emerald-50"}`}>{item.label === "Model Registry" ? "Models" : item.label}</Link>)}
+          <Link to="/app" className="flex shrink-0 items-center gap-2 text-xl font-bold"><img src="/logo.png" alt={uiText("")} className="h-7 w-7 object-contain" />{uiText("MLOpsLite")}</Link>
+          <nav aria-label={uiText("Main navigation")} className="hidden items-center gap-2 2xl:flex">
+            {NAV_TARGETS.filter(item => !["Experiments", "Audit Logs"].includes(item.label)).map(item => <Link key={item.href} to={item.href} className={`rounded-full px-3 py-2 text-xs font-semibold transition ${location.pathname === item.href || (item.href === "/app" && location.pathname === "/app/overview") ? "bg-[#e3f5e8] text-[#007535]" : "text-slate-500 hover:bg-emerald-50"}`}>{item.label === "Model Registry" ? uiText("Models") : uiText(item.label)}</Link>)}
           </nav>
         </div>
 
@@ -168,15 +162,13 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
           {/* Search trigger */}
           <button
             id="header-search"
-            aria-label="Search or jump to a page"
+            aria-label={uiText("Search or jump to a page")}
             onClick={() => setPaletteOpen(true)}
             className="flex h-8 min-w-0 items-center gap-1.5 rounded-full border border-[#dce5dd] bg-white px-2 text-[11px] text-slate-600 transition hover:border-emerald-300 lg:w-52 2xl:w-64"
           >
             <Search className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden min-w-0 flex-1 truncate text-left lg:block">Search projects, datasets, models…</span>
-            <kbd className="hidden shrink-0 rounded border border-[#dce5dd] bg-[#f4f7f5] px-1 py-0.5 font-mono text-[9px] text-slate-500 lg:inline">
-              Ctrl K
-            </kbd>
+            <span className="hidden min-w-0 flex-1 truncate text-left lg:block">{uiText("Search projects, datasets, models…")}</span>
+            <kbd className="hidden shrink-0 rounded border border-[#dce5dd] bg-[#f4f7f5] px-1 py-0.5 font-mono text-[9px] text-slate-500 lg:inline">{uiText("Ctrl K")}</kbd>
           </button>
 
           {/* Notifications */}
@@ -185,37 +177,43 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
               id="header-notifications"
               onClick={() => {
                 toggle("notif");
-                setUnread(0);
               }}
               className="relative grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:border-slate-300 transition"
-              aria-label="Notifications"
+              aria-label={uiText("Notifications")}
+              aria-expanded={openMenu === "notif"}
+              aria-controls="header-alert-inbox"
             >
               <Bell className="w-3.5 h-3.5" />
               {unread > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">
-                  {unread}
+                <span className="header-notification-count" title={String(unread)}>
+                  {unread > 99 ? "99+" : unread}
                 </span>
               )}
             </button>
             {openMenu === "notif" && (
-              <div className="absolute right-0 mt-2 w-[min(17rem,calc(100vw-4rem))] sm:w-80 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 overflow-hidden">
+              <div id="header-alert-inbox" className="header-alert-inbox">
                 <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                  <span className="text-sm font-bold text-slate-900">Active Alerts</span>
-                  <Link to="/app/alerts" onClick={() => setOpenMenu(null)} className="text-[11px] font-semibold text-[#3BB48C] hover:underline">
-                    View all
-                  </Link>
+                  <span className="text-sm font-bold text-slate-900">{uiText("Active Alerts")}</span>
+                  <Link to="/app/alerts" onClick={() => setOpenMenu(null)} className="header-alert-link">{uiText("View all")}</Link>
                 </div>
+                <div className="px-4 py-2 border-b border-slate-100 flex justify-end">
+                  <button type="button" disabled={!unread || readInbox.isPending || !inbox.data}
+                    className="text-[11px] font-semibold text-[#00843d] disabled:opacity-50"
+                    onClick={() => inbox.data && readInbox.mutate(inbox.data.read_through)}>
+                    {readInbox.isPending ? uiText("Saving…") : uiText("Mark all as read")}
+                  </button>
+                </div>
+                {(inbox.isError || readInbox.isError) && <p role="alert" className="px-4 py-2 text-xs text-red-700">{uiText("Could not update notifications. Please retry.")}</p>}
                 {realAlerts.length === 0 ? (
                   <div className="px-4 py-8 text-center text-xs text-slate-400">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-500 mx-auto mb-2 opacity-80" />
-                    No open alerts. All systems healthy.
-                  </div>
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 mx-auto mb-2 opacity-80" />{uiText("No open alerts. All systems healthy.")}</div>
                 ) : (
-                  realAlerts.map((n) => (
+                  <div className="header-alert-list">{realAlerts.map((n) => (
                     <button
                       key={n.id}
                       onClick={() => go("/app/alerts")}
-                      className="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-slate-50 transition border-b border-slate-50 last:border-0"
+                      className="header-alert-item"
+                      data-unread={!n.read}
                     >
                       {n.severity === "CRITICAL" || n.severity === "HIGH" ? (
                         <AlertTriangle className="w-4 h-4 text-rose-500 mt-0.5 shrink-0" />
@@ -223,14 +221,14 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
                         <AlertTriangle className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-slate-800 truncate">{n.title}</p>
-                        <p className="text-[11px] text-slate-500 truncate">{n.message}</p>
+                        <p className="header-alert-title">{!n.read && <span className="header-alert-unread-dot" aria-label={uiText("Unread")} />}{n.title}</p>
+                        <p className="header-alert-message">{n.message}</p>
+                        <time className="header-alert-time" dateTime={n.created_at || undefined}>
+                          {n.created_at ? new Date(n.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}
+                        </time>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-mono">
-                        {n.created_at ? new Date(n.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
-                      </span>
                     </button>
-                  ))
+                  ))}</div>
                 )}
               </div>
             )}
@@ -251,7 +249,7 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
                     }`}
                 >
                   {user.avatar_url ? (
-                    <img src={user.avatar_url} alt="User Avatar" className="w-full h-full object-cover" />
+                    <img src={user.avatar_url} alt={uiText("User Avatar")} className="w-full h-full object-cover" />
                   ) : (
                     user.username.charAt(0).toUpperCase()
                   )}
@@ -270,16 +268,13 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
                         {user.role}
                       </span>}
                       <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Online
-                      </span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />{uiText("Online")}</span>
                     </div>
                   </div>
                   <div className="py-1">
                     {user.role === "ADMIN" && <Link to="/admin/accounts" onClick={() => setOpenMenu(null)}
                       className="w-full px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />Administration
-                    </Link>}
+                      <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />{uiText("Administration")}</Link>}
 
                     <Link
                       to="/app/settings"
@@ -287,10 +282,8 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
                       className="w-full px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between group"
                     >
                       <span className="flex items-center gap-2.5">
-                        <Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#3BB48C] transition" />
-                        Settings & Profile
-                      </span>
-                      <span className="text-[10px] text-slate-400">Manage</span>
+                        <Settings className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#3BB48C] transition" />{uiText("Settings & Profile")}</span>
+                      <span className="text-[10px] text-slate-400">{uiText("Manage")}</span>
                     </Link>
                     <button
                       onClick={() => {
@@ -300,10 +293,8 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
                       className="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center justify-between group"
                     >
                       <span className="flex items-center gap-2.5">
-                        <Key className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#3BB48C] transition" />
-                        API & CLI Keys
-                      </span>
-                      <span className="text-[10px] text-slate-400">Tokens</span>
+                        <Key className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#3BB48C] transition" />{uiText("API & CLI Keys")}</span>
+                      <span className="text-[10px] text-slate-400">{uiText("Tokens")}</span>
                     </button>
                   </div>
                   <div className="pt-1 border-t border-slate-100">
@@ -314,9 +305,7 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
                       }}
                       className="w-full px-4 py-2.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition"
                     >
-                      <LogOut className="w-3.5 h-3.5" />
-                      Sign Out
-                    </button>
+                      <LogOut className="w-3.5 h-3.5" />{uiText("Sign Out")}</button>
                   </div>
                 </div>
               )}
@@ -326,9 +315,7 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
               to="/login"
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0b6636] hover:bg-[#084d2a] text-white font-bold text-xs"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              Sign In
-            </Link>
+              <LogIn className="w-3.5 h-3.5" />{uiText("Sign In")}</Link>
           )}
         </div>
       </header>
@@ -364,14 +351,14 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
                     go(results[cursor].href);
                   }
                 }}
-                placeholder="Jump to a page…"
+                placeholder={uiText("Jump to a page…")}
                 className="flex-1 py-4 text-sm outline-none bg-transparent placeholder:text-slate-400"
               />
-              <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-slate-200 text-slate-400">Esc</kbd>
+              <kbd className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-slate-200 text-slate-400">{uiText("Esc")}</kbd>
             </div>
             <div className="max-h-80 overflow-y-auto p-2">
               {results.length === 0 && (
-                <p className="text-center text-xs text-slate-400 py-8">No results for “{query}”</p>
+                <p className="text-center text-xs text-slate-400 py-8">{uiText("No results for “")}{query}”</p>
               )}
               {results.map((r, i) => (
                 <button
@@ -385,8 +372,8 @@ export const Header: React.FC<HeaderProps> = ({ meta }) => {
                     <r.icon className="w-4 h-4" />
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-semibold text-slate-800">{r.label}</p>
-                    <p className="text-[11px] text-slate-500">{r.hint}</p>
+                    <p className="text-sm font-semibold text-slate-800">{uiText(r.label)}</p>
+                    <p className="text-[11px] text-slate-500">{uiText(r.hint)}</p>
                   </div>
                   {i === cursor && <CornerDownLeft className="w-3.5 h-3.5 text-slate-400" />}
                 </button>

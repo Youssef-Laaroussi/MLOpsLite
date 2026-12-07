@@ -19,7 +19,7 @@ from packages.core.models.account_settings import (
 )
 from packages.core.models.alert import Alert, AlertRule, NotificationChannel
 from packages.core.models.dataset import Dataset, DatasetDvcSnapshot, DatasetVersion
-from packages.core.models.deployment import Deployment, DeploymentMetric
+from packages.core.models.deployment import Deployment, DeploymentMetric, InferenceRequestMetric
 from packages.core.models.model_registry import ModelVersion, RegisteredModel
 from packages.core.models.monitoring import (
     DataQualityReport,
@@ -64,6 +64,7 @@ def restrict_workspace_queries(state):
         )),
         (ModelVersion, ModelVersion.model_id.in_(models)),
         (DeploymentMetric, DeploymentMetric.deployment_id.in_(deployments)),
+        (InferenceRequestMetric, InferenceRequestMetric.deployment_id.in_(deployments)),
         (DataQualityReport, DataQualityReport.dataset_id.in_(datasets)),
         (PredictionFeedback, PredictionFeedback.deployment_id.in_(deployments)),
         (EndpointHealthState, EndpointHealthState.deployment_id.in_(deployments)),

@@ -260,8 +260,10 @@ async def trigger_drift_check(
         if payload.current_dataset_id == payload.reference_dataset_id
         else await _load_dataframe_from_dataset(payload.current_dataset_id, db, limit=payload.sample_limit)
     )
-    if ref_df.empty or curr_df.empty or not set(ref_df.columns).intersection(curr_df.columns):
-        raise HTTPException(422, "Both datasets must contain rows and share at least one column.")
+    if ref_df.empty or curr_df.empty:
+        raise HTTPException(422, "Both datasets must contain rows. Upload non-empty datasets to run drift evaluation.")
+    if not set(ref_df.columns).intersection(curr_df.columns):
+        raise HTTPException(422, "These datasets have no shared columns. Choose reference and current data with the same model input features.")
 
     from packages.core.models.model_registry import ModelValidationReport, ModelVersion
     from packages.monitoring.evidently_engine import DriftEngineUnavailable

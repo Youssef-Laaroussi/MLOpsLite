@@ -86,6 +86,10 @@ class AlertRule(ResourceOwnerMixin, Base, UUIDMixin, TimestampMixin):
     )
     operator: Mapped[str] = mapped_column(String(2), nullable=False, default=">")
     threshold: Mapped[float] = mapped_column(Float, nullable=False)
+    deployment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    window_seconds: Mapped[int | None] = mapped_column(nullable=True)
+    min_requests: Mapped[int] = mapped_column(default=20, nullable=False)
+    automatic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     model_name: Mapped[str | None] = mapped_column(
         String(200), nullable=True, doc="Scope; NULL means all models"
     )
@@ -95,6 +99,10 @@ class AlertRule(ResourceOwnerMixin, Base, UUIDMixin, TimestampMixin):
         nullable=False,
     )
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    notification_channel_ids: Mapped[list[str] | None] = mapped_column(
+        JSON, nullable=True, doc="NULL: account defaults; []: in-app only; IDs: explicit destinations"
+    )
 
 
 class NotificationChannel(ResourceOwnerMixin, Base, UUIDMixin, TimestampMixin):
@@ -108,3 +116,10 @@ class NotificationChannel(ResourceOwnerMixin, Base, UUIDMixin, TimestampMixin):
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_test_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_test_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    encrypted_headers: Mapped[str | None] = mapped_column(Text, nullable=True)
+    payload_fields: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    custom_fields: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+    @property
+    def has_headers(self):
+        return bool(self.encrypted_headers)

@@ -32,7 +32,9 @@ describe("Readable feature drift", () => {
     expect(screen.getByLabelText("amount, Dec 3: No evaluation").textContent).toBe("—");
     fireEvent.click(screen.getByRole("button", { name: /amount, Dec 4: drift/ }));
     expect(onReport).toHaveBeenCalledWith(report);
-    expect(screen.getByText(/50.0% of evaluated features/).textContent).toContain("evidently 0.7.23");
+    expect(screen.getByText("50.0% features drifting")).toBeTruthy();
+    fireEvent.click(screen.getByText("How to read this heatmap"));
+    expect(screen.getByText(/Last evaluation:/).textContent).toContain("evidently 0.7.23");
   });
   it("explains an empty history and does not invent zeros", () => {
     render(<FeatureDriftHeatmap reports={[]} period={period} onReport={vi.fn()} />);

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { useEffect, useState } from "react";
 import { fetchDatasetPreview } from "../api/client";
 import type { DatasetPreview as Preview, DatasetVersion } from "../api/types";
@@ -16,6 +17,7 @@ function fieldType(dtype: string) {
 }
 
 export function DatasetPreview({ datasetId, versions }: { datasetId: string; versions: DatasetVersion[] }) {
+  useUiLanguage();
   const [version, setVersion] = useState(versions[0].version_num);
   const [offset, setOffset] = useState(0);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -36,23 +38,23 @@ export function DatasetPreview({ datasetId, versions }: { datasetId: string; ver
     return () => { active = false; controller.abort(); };
   }, [datasetId, version, offset, attempt]);
 
-  return <section className="dataset-preview" aria-label="Dataset data">
+  return <section className="dataset-preview" aria-label={uiText("Dataset data")}>
     <div className="dataset-preview-toolbar">
-      <label>Version <select aria-label="Dataset version" value={version} onChange={event => {
+      <label>{uiText("Version ")}<select aria-label={uiText("Dataset version")} value={version} onChange={event => {
         setVersion(Number(event.target.value)); setOffset(0);
-      }}>{versions.map(item => <option key={item.id} value={item.version_num}>v{item.version_num} · {item.row_count.toLocaleString()} rows</option>)}</select></label>
-      {preview && <span>{preview.total_rows.toLocaleString()} rows · {preview.columns.length} columns</span>}
+      }}>{versions.map(item => <option key={item.id} value={item.version_num}>v{item.version_num} · {item.row_count.toLocaleString()}{uiText(" rows")}</option>)}</select></label>
+      {preview && <span>{preview.total_rows.toLocaleString()}{uiText(" rows · ")}{preview.columns.length}{uiText(" columns")}</span>}
     </div>
-    {loading && <p role="status" className="dataset-preview-message">Loading dataset rows…</p>}
-    {error && <div role="alert" className="dataset-preview-message"><p>{error}</p><button type="button" className="secondary-action" onClick={() => setAttempt(value => value + 1)}>Try again</button></div>}
+    {loading && <p role="status" className="dataset-preview-message">{uiText("Loading dataset rows…")}</p>}
+    {error && <div role="alert" className="dataset-preview-message"><p>{error}</p><button type="button" className="secondary-action" onClick={() => setAttempt(value => value + 1)}>{uiText("Try again")}</button></div>}
     {!loading && preview && <>
-      {preview.rows.length ? <div className="dataset-preview-scroll" role="region" aria-label="Dataset rows" tabIndex={0}>
+      {preview.rows.length ? <div className="dataset-preview-scroll" role="region" aria-label={uiText("Dataset rows")} tabIndex={0}>
         <table className="overview-table">
-          <caption className="sr-only">Stored dataset rows, version {preview.version_num}</caption>
-          <thead><tr><th scope="col" className="dataset-grid-index" title="Row number">#</th>{preview.columns.map(column => {
+          <caption className="sr-only">{uiText("Stored dataset rows, version ")}{preview.version_num}</caption>
+          <thead><tr><th scope="col" className="dataset-grid-index" title={uiText("Row number")}>#</th>{preview.columns.map(column => {
             const type = fieldType(column.dtype);
-            return <th scope="col" key={column.name} title={`${column.name} · ${column.dtype}`}>
-              <div className="dataset-grid-field-type"><span aria-label={type.label}>{type.symbol}</span><small>{column.dtype}</small></div>
+            return <th scope="col" key={column.name} title={uiText(`${column.name} · ${column.dtype}`)}>
+              <div className="dataset-grid-field-type"><span aria-label={uiText(type.label)}>{type.symbol}</span><small>{column.dtype}</small></div>
               <span className="dataset-grid-field-name">{column.name}</span>
             </th>;
           })}</tr></thead>
@@ -61,11 +63,11 @@ export function DatasetPreview({ datasetId, versions }: { datasetId: string; ver
             {preview.columns.map(column => <td key={column.name} title={displayValue(row[column.name])} className={`${row[column.name] == null ? "dataset-preview-null" : ""} ${/int|float|decimal|numeric/i.test(column.dtype) ? "dataset-grid-number" : ""}`}>{typeof row[column.name] === "number" ? (row[column.name] as number).toLocaleString("en-US", { maximumFractionDigits: 6, useGrouping: true }) : displayValue(row[column.name])}</td>)}
           </tr>)}</tbody>
         </table>
-      </div> : <p className="dataset-preview-message">No rows in this dataset version.</p>}
+      </div> : <p className="dataset-preview-message">{uiText("No rows in this dataset version.")}</p>}
       <footer className="dataset-preview-pagination">
-        <span>{preview.rows.length ? `Rows ${preview.offset + 1}–${preview.offset + preview.rows.length} of ${preview.total_rows.toLocaleString()}` : "0 rows"}</span>
-        <div><button type="button" className="secondary-action" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>Previous</button>
-          <button type="button" className="secondary-action" disabled={preview.offset + preview.rows.length >= preview.total_rows} onClick={() => setOffset(value => value + 50)}>Next</button></div>
+        <span>{preview.rows.length ? `Rows ${preview.offset + 1}–${preview.offset + preview.rows.length} of ${preview.total_rows.toLocaleString()}` : uiText("0 rows")}</span>
+        <div><button type="button" className="secondary-action" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 50))}>{uiText("Previous")}</button>
+          <button type="button" className="secondary-action" disabled={preview.offset + preview.rows.length >= preview.total_rows} onClick={() => setOffset(value => value + 50)}>{uiText("Next")}</button></div>
       </footer>
     </>}
   </section>;

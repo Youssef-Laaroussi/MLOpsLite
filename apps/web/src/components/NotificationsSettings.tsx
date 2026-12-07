@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Bell, CheckCircle2, Clock, Eye, Mail, Send, Settings, Webhook } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -25,7 +26,8 @@ const frequencies: readonly [Frequency,string,string][] = [
   ["daily","Daily summary","Receive a single summary per day."],
   ["weekly","Weekly summary","Receive a summary of key events each week."],
 ];
-function CardTitle({icon,title,description}:{icon:ReactNode;title:string;description:string}){return <header className="notifications-card-title">{icon}<div><h2>{title}</h2><p>{description}</p></div></header>;}
+function CardTitle({icon,title,description}:{icon:ReactNode;title:string;description:string}){
+  useUiLanguage();return <header className="notifications-card-title">{icon}<div><h2>{uiText(title)}</h2><p>{uiText(description)}</p></div></header>;}
 function previewFor(preferences:Preferences){
   if(!Object.values(preferences.channels).some(Boolean)||!Object.values(preferences.events).some(Boolean))return null;
   if(preferences.frequency!=="realtime")return {title:preferences.frequency==="daily"?"Daily Summary":"Weekly Summary",message:preferences.frequency==="daily"?"A summary of your selected MLOps events for the day.":"A summary of your selected MLOps events for the week."};
@@ -41,6 +43,7 @@ function previewFor(preferences:Preferences){
   return examples[kind];
 }
 export function NotificationsSettings(){
+  useUiLanguage();
   const{user}=useAuth();
   const account=useAccountSettings(); const connections=useConnections(); const format=useFormatters();
   const[preferences,setPreferences]=useState<Preferences>(account.value.notifications);const[error,setError]=useState("");const[saved,setSaved]=useState(false);
@@ -70,33 +73,33 @@ export function NotificationsSettings(){
   }
   const preview=previewFor(preferences);
   return <div className="settings-notifications">
-    <p className="notifications-intro">Choose which events you want to be notified about and how you want to receive them.</p>
-    <section className="notifications-banner"><div className="notifications-banner-icon"><Bell size={38}/></div><div className="notifications-banner-copy"><h2>Notifications</h2><p>Stay informed about your MLOps workflow, experiments, deployments, and system events.</p></div><div className="notifications-banner-art" aria-hidden="true"><svg viewBox="0 0 500 120" preserveAspectRatio="none"><path fill="#d4ffdd" d="M0 120Q90 20 180 65T350 35T500 0V120Z"/><path fill="#38f66b" d="M100 120Q220 25 290 65T500 15V120Z"/></svg><span><Bell size={30}/></span></div></section>
-    {account.isError&&<p role="alert">Could not load notification settings.<button type="button" onClick={()=>void account.refetch()}>Retry settings</button></p>}
-    {connections.isError&&<p role="alert">Could not load notification connections.<button type="button" onClick={()=>void connections.refetch()}>Retry connections</button></p>}
+    <p className="notifications-intro">{uiText("Choose which events you want to be notified about and how you want to receive them.")}</p>
+    <section className="notifications-banner"><div className="notifications-banner-icon"><Bell size={38}/></div><div className="notifications-banner-copy"><h2>{uiText("Notifications")}</h2><p>{uiText("Stay informed about your MLOps workflow, experiments, deployments, and system events.")}</p></div><div className="notifications-banner-art" aria-hidden="true"><svg viewBox="0 0 500 120" preserveAspectRatio="none"><path fill="#d4ffdd" d="M0 120Q90 20 180 65T350 35T500 0V120Z"/><path fill="#38f66b" d="M100 120Q220 25 290 65T500 15V120Z"/></svg><span><Bell size={30}/></span></div></section>
+    {account.isError&&<p role="alert">{uiText("Could not load notification settings.")}<button type="button" onClick={()=>void account.refetch()}>{uiText("Retry settings")}</button></p>}
+    {connections.isError&&<p role="alert">{uiText("Could not load notification connections.")}<button type="button" onClick={()=>void connections.refetch()}>{uiText("Retry connections")}</button></p>}
     <fieldset disabled={busy||account.isPending||account.isError} className="settings-editable-fields"><div className="notifications-columns">
-      <section className="profile-card notifications-channels"><CardTitle icon={<Send/>} title="Notification Channels" description="How you want to receive notifications."/>
+      <section className="profile-card notifications-channels"><CardTitle icon={<Send/>} title={uiText("Notification Channels")} description={uiText("How you want to receive notifications.")}/>
         {([
           ["email","Email","Receive important updates in your inbox.",<Mail size={25} aria-hidden="true"/>],
-          ["slack","Slack","Get notifications in your Slack workspace.",<img src="/logos/slack.png" alt="Slack logo" width={26} height={26}/>],
+          ["slack","Slack","Get notifications in your Slack workspace.",<img src="/logos/slack.png" alt={uiText("Slack logo")} width={26} height={26}/>],
           ["webhook","Webhook","Send events to your own endpoint (e.g., CI/CD, n8n).",<Webhook size={25} aria-hidden="true"/>],
-        ] as const).map(([key,title,description,icon])=><div key={key} className="notifications-channel-row">{icon}<div><h3>{title}</h3><p>{description}</p><p>{connections.data?.connections.find(connection=>connection.kind===key)?.status??(key==="email"&&connections.data?.smtp_available?"Installation SMTP configured":"Not configured")}</p><button type="button" onClick={()=>{pendingEnable.current=null;setEditing(key);}}>Configure {title}</button><button type="button" onClick={()=>void test(key)}>Send {title} test</button></div><button type="button" role="switch" aria-label={`${title} notifications`} aria-checked={preferences.channels[key]} className="notifications-switch" onClick={()=>toggle(key)}><span/></button></div>)}
-        <button type="button" className="secondary-action" onClick={()=>void persist({...preferences,channels:{email:false,slack:false,webhook:false}})}>Disable all notifications</button>
+        ] as const).map(([key,title,description,icon])=><div key={key} className="notifications-channel-row">{icon}<div><h3>{uiText(title)}</h3><p>{uiText(description)}</p><p>{connections.data?.connections.find(connection=>connection.kind===key)?.status??(key==="email"&&connections.data?.smtp_available?"Installation SMTP configured":"Not configured")}</p><button type="button" onClick={()=>{pendingEnable.current=null;setEditing(key);}}>{uiText("Configure ")}{uiText(title)}</button><button type="button" onClick={()=>void test(key)}>{uiText("Send ")}{uiText(title)}{uiText(" test")}</button></div><button type="button" role="switch" aria-label={uiText(`${title} notifications`)} aria-checked={preferences.channels[key]} className="notifications-switch" onClick={()=>toggle(key)}><span/></button></div>)}
+        <button type="button" className="secondary-action" onClick={()=>void persist({...preferences,channels:{email:false,slack:false,webhook:false}})}>{uiText("Disable all notifications")}</button>
       </section>
-      <section className="profile-card notifications-events"><CardTitle icon={<Settings/>} title="Notification Preferences" description="Select the events that should trigger a notification."/>
-        <fieldset><legend className="notifications-sr-only">Event categories</legend>{events.map(([key,title,description])=><label key={key}><input type="checkbox" checked={preferences.events[key]} onChange={event=>persist({...preferences,events:{...preferences.events,[key]:event.target.checked}})}/><strong>{title}</strong><span>{description}</span></label>)}</fieldset>
+      <section className="profile-card notifications-events"><CardTitle icon={<Settings/>} title={uiText("Notification Preferences")} description={uiText("Select the events that should trigger a notification.")}/>
+        <fieldset><legend className="notifications-sr-only">{uiText("Event categories")}</legend>{events.map(([key,title,description])=><label key={key}><input type="checkbox" checked={preferences.events[key]} onChange={event=>persist({...preferences,events:{...preferences.events,[key]:event.target.checked}})}/><strong>{uiText(title)}</strong><span>{uiText(description)}</span></label>)}</fieldset>
       </section>
-      <section className="profile-card notifications-frequency"><CardTitle icon={<Clock/>} title="Notification Frequency" description="Control how often you receive similar notifications."/>
-        <fieldset><legend className="notifications-sr-only">Notification frequency</legend>{frequencies.map(([value,title,description])=><label key={value} data-selected={preferences.frequency===value}><input type="radio" name="notification-frequency" value={value} checked={preferences.frequency===value} onChange={()=>persist({...preferences,frequency:value})}/><div><strong>{title}</strong><p>{description}</p></div></label>)}</fieldset>
+      <section className="profile-card notifications-frequency"><CardTitle icon={<Clock/>} title={uiText("Notification Frequency")} description={uiText("Control how often you receive similar notifications.")}/>
+        <fieldset><legend className="notifications-sr-only">{uiText("Notification frequency")}</legend>{frequencies.map(([value,title,description])=><label key={value} data-selected={preferences.frequency===value}><input type="radio" name="notification-frequency" value={value} checked={preferences.frequency===value} onChange={()=>persist({...preferences,frequency:value})}/><div><strong>{uiText(title)}</strong><p>{uiText(description)}</p></div></label>)}</fieldset>
       </section>
-      <section className="profile-card notifications-preview"><CardTitle icon={<Eye/>} title="Preview" description="Example of a notification you will receive."/>
-        {preview?<div className="notifications-example" aria-label="Example notification"><div className="notifications-example-logo"><img src="/logo.png" alt="MLOpsLite" width={32} height={32}/></div><div className="notifications-example-copy"><h3>MLOpsLite · {preview.title}</h3><p>{preview.message}</p><span>Example · not sent</span></div><CheckCircle2 size={18} className="notifications-example-success" aria-hidden="true"/></div>:<div className="notifications-empty">Select a notification channel and an event category to preview a notification.</div>}
+      <section className="profile-card notifications-preview"><CardTitle icon={<Eye/>} title={uiText("Preview")} description={uiText("Example of a notification you will receive.")}/>
+        {preview?<div className="notifications-example" aria-label={uiText("Example notification")}><div className="notifications-example-logo"><img src="/logo.png" alt={uiText("MLOpsLite")} width={32} height={32}/></div><div className="notifications-example-copy"><h3>{uiText("MLOpsLite · ")}{preview.title}</h3><p>{preview.message}</p><span>{uiText("Example · not sent")}</span></div><CheckCircle2 size={18} className="notifications-example-success" aria-hidden="true"/></div>:<div className="notifications-empty">{uiText("Select a notification channel and an event category to preview a notification.")}</div>}
       </section>
     </div></fieldset>
-    <p className="preferences-note">Daily and weekly digests are sent at 09:00 in your saved timezone. Preview is an example; delivery history below records actual attempts.</p>
-    <section className="profile-card notifications-history"><CardTitle icon={<Send/>} title="Delivery History" description="Actual delivery status, automatic retries and failures."/>
-      {deliveries.isError&&<p role="alert">Delivery history unavailable.<button type="button" onClick={()=>void deliveries.refetch()}>Retry history</button></p>}
-      {deliveries.data?.length?<div className="settings-table-scroll"><table className="overview-table"><thead><tr><th>Created</th><th>Channel</th><th>Status</th><th>Attempts</th><th>Details</th></tr></thead><tbody>{deliveries.data.map(delivery=><tr key={delivery.id}><td>{format.dateTime(delivery.created_at)}</td><td>{delivery.channel}</td><td>{delivery.status}</td><td>{delivery.attempts}</td><td>{delivery.last_error}{delivery.status==="failed"&&<button type="button" disabled={busy} onClick={()=>void retry(delivery.id)}>Retry delivery</button>}</td></tr>)}</tbody></table></div>:<p>{deliveries.isPending?"Loading delivery history…":"No delivery attempts yet."}</p>}
+    <p className="preferences-note">{uiText("Daily and weekly digests are sent at 09:00 in your saved timezone. Preview is an example; delivery history below records actual attempts.")}</p>
+    <section className="profile-card notifications-history"><CardTitle icon={<Send/>} title={uiText("Delivery History")} description={uiText("Actual delivery status, automatic retries and failures.")}/>
+      {deliveries.isError&&<p role="alert">{uiText("Delivery history unavailable.")}<button type="button" onClick={()=>void deliveries.refetch()}>{uiText("Retry history")}</button></p>}
+      {deliveries.data?.length?<div className="settings-table-scroll"><table className="overview-table"><thead><tr><th>{uiText("Created")}</th><th>{uiText("Channel")}</th><th>{uiText("Status")}</th><th>{uiText("Attempts")}</th><th>{uiText("Details")}</th></tr></thead><tbody>{deliveries.data.map(delivery=><tr key={delivery.id}><td>{format.dateTime(delivery.created_at)}</td><td>{delivery.channel}</td><td>{uiText(delivery.status)}</td><td>{delivery.attempts}</td><td>{delivery.last_error}{delivery.status==="failed"&&<button type="button" disabled={busy} onClick={()=>void retry(delivery.id)}>{uiText("Retry delivery")}</button>}</td></tr>)}</tbody></table></div>:<p>{deliveries.isPending?uiText("Loading delivery history…"):uiText("No delivery attempts yet.")}</p>}
     </section>
     <div className="notifications-feedback" aria-live="polite">{error?<p role="alert">{error}</p>:<p role={saved||notice?"status":undefined}>{notice||(saved?"Notification preferences saved and applied to delivery.":"Enable a configured channel to receive selected events.")}</p>}</div>
     {editing&&<ConnectionEditor kind={editing} connection={connections.data?.connections.find(connection=>connection.kind===editing)} onClose={()=>{setEditing(null);pendingEnable.current=null;}}

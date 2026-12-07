@@ -1,17 +1,18 @@
 """Alerting, incident management, rules, and webhook channel REST endpoints (Issues #21, #22)."""
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.dependencies import get_db
+from apps.api.dependencies import get_app_settings, get_db
+from apps.api.config import Settings
 from apps.api.errors import NotFoundError
 from packages.alerting.dispatchers.manager import NotificationManager
 from packages.alerting.engine import AlertEngine
-from packages.alerting.rules import build_dispatcher, evaluate_rules, load_dispatchers
+from packages.alerting.rules import build_dispatcher, evaluate_rules, load_dispatchers, observe
 from packages.core.models.alert import (
     Alert,
     AlertRule,
@@ -26,13 +27,20 @@ from packages.core.schemas.alert import (
     AlertRuleCreate,
     AlertRuleResponse,
     AlertRuleUpdate,
+    AlertRulePreviewRequest,
+    AlertRulePreviewResponse,
     AlertSummaryResponse,
     NotificationChannelCreate,
     NotificationChannelResponse,
     RuleEvaluationResponse,
 )
+from packages.core.models.deployment import Deployment, DeploymentMetric
+from packages.core.models.model_registry import RegisteredModel
+from packages.core.models.monitoring import DriftEvaluation
 from packages.core.security.dependencies import require_permission
 from packages.core.security.rbac import Permission
+from packages.core.security.dependencies import get_current_user
+from packages.core.models.user import User
 
 router = APIRouter(prefix="/api/v1/alerts", tags=["Alerts"])
 
@@ -93,6 +101,19 @@ async def list_alerts(
         "alerts": alerts,
         "total": len(alerts),
     }
+
+
+@router.get("/feed")
+async def paginated_alerts(
+    page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=50),
+    days: int = Query(7, ge=1, le=365), search: str = Query("", max_length=300),
+    project_id: str | None = None, source: Literal["Model", "Deployment", "Dataset", "Service"] | None = None,
+    severity: AlertSeverity | None = None,
+    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user),
+) -> Any:
+    from packages.alerting.feed import alert_feed
+    return await alert_feed(db, user, page=page, page_size=page_size, days=days,
+                           search=search, project_id=project_id, source=source, severity=severity)
 
 
 @router.get("/summary", response_model=AlertSummaryResponse)
@@ -191,21 +212,100 @@ async def list_alert_rules(
 async def create_alert_rule(
     payload: AlertRuleCreate,
     db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
 ) -> Any:
     """Create and persist a new threshold alert rule in PostgreSQL."""
+    await validate_rule_scope(db, user, payload.model_name, payload.deployment_id)
+    if payload.notification_channel_ids:
+        available = set((await db.scalars(select(NotificationChannel.id).where(
+            NotificationChannel.id.in_(payload.notification_channel_ids),
+            NotificationChannel.enabled.is_(True),
+        ))).all())
+        if available != set(payload.notification_channel_ids):
+            raise HTTPException(422, "Choose active notification channels from your workspace.")
     rule = AlertRule(
         name=payload.name,
         metric=payload.metric,
         operator=payload.operator,
         threshold=payload.threshold,
         model_name=payload.model_name,
+        deployment_id=payload.deployment_id,
+        window_seconds=payload.window_seconds,
+        min_requests=payload.min_requests,
+        automatic=payload.automatic,
         severity=payload.severity,
         enabled=payload.enabled,
+        notification_channel_ids=payload.notification_channel_ids,
     )
     db.add(rule)
     await db.flush()
     await db.refresh(rule)
     return rule
+
+
+async def validate_rule_scope(db, user, model_name, deployment_id):
+    if model_name and not await db.scalar(select(RegisteredModel.id).where(RegisteredModel.name == model_name, RegisteredModel.owner_id == user.id)):
+        raise HTTPException(422, "Choose a model from your workspace.")
+    if deployment_id:
+        deployment = await db.scalar(select(Deployment).where(Deployment.id == deployment_id, Deployment.owner_id == user.id))
+        if deployment is None or (model_name and deployment.model_name != model_name):
+            raise HTTPException(422, "Choose a deployment of the selected model in your workspace.")
+
+
+@router.post("/rules/preview", response_model=AlertRulePreviewResponse,
+             dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
+async def preview_alert_rule(
+    payload: AlertRulePreviewRequest,
+    db: AsyncSession = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+    user: User = Depends(get_current_user),
+) -> Any:
+    """Read actual observations without creating alerts or sending notifications."""
+    await validate_rule_scope(db, user, payload.model_name, payload.deployment_id)
+    if payload.window_seconds and payload.metric != "failed_deployments":
+        from packages.alerting.window_metrics import observe_window
+        observations = await observe_window(db, payload.metric, payload.window_seconds, owner_id=user.id,
+            model_name=payload.model_name, deployment_id=payload.deployment_id, minimum=payload.min_requests)
+    elif payload.metric == "error_rate":
+        raise HTTPException(422, "Select an analysis window for the error rate.")
+    else:
+        observations = await observe(db, payload.metric)
+        if payload.deployment_id:
+            deployment = await db.scalar(select(Deployment).where(Deployment.id == payload.deployment_id, Deployment.owner_id == user.id))
+            observations = {deployment.model_name: float(deployment.status.value == "FAILED")}
+    if payload.model_name:
+        observations = {name: value for name, value in observations.items() if name == payload.model_name}
+    now = datetime.now(UTC)
+    snapshot = payload.metric == "failed_deployments"
+    truncated = False
+    if snapshot:
+        points = [{"model_name": name, "timestamp": now, "value": value} for name, value in observations.items()]
+    elif payload.window_seconds and payload.metric in ("latency_p95_ms", "error_rate"):
+        from packages.alerting.window_metrics import preview_windows
+        points, truncated = await preview_windows(db, user.id, payload)
+    else:
+        if payload.metric == "drift_share":
+            query = select(DriftEvaluation.model_name, DriftEvaluation.created_at, DriftEvaluation.drift_share)
+            model_column, timestamp_column = DriftEvaluation.model_name, DriftEvaluation.created_at
+        else:
+            query = select(Deployment.model_name, DeploymentMetric.timestamp, DeploymentMetric.latency_p95_ms).join(
+                Deployment, DeploymentMetric.deployment_id == Deployment.id,
+            ).where(DeploymentMetric.latency_p95_ms.is_not(None))
+            model_column, timestamp_column = Deployment.model_name, DeploymentMetric.timestamp
+        query = query.where(timestamp_column >= now - timedelta(hours=payload.hours), timestamp_column <= now)
+        if payload.model_name:
+            query = query.where(model_column == payload.model_name)
+        if payload.deployment_id:
+            query = query.where((DriftEvaluation.deployment_id if payload.metric == "drift_share" else Deployment.id) == payload.deployment_id)
+        rows = (await db.execute(query.order_by(timestamp_column.desc()).limit(501))).all()
+        truncated = len(rows) > 500
+        points = [{"model_name": name, "timestamp": timestamp, "value": value}
+                  for name, timestamp, value in reversed(rows[:500])]
+    return {
+        "metric": payload.metric, "observations": observations,
+        "points": points, "snapshot": snapshot, "history_truncated": truncated,
+        "evaluation_interval_seconds": settings.evaluation_interval_seconds or (settings.alert_interval_seconds if payload.automatic else 0),
+    }
 
 
 @router.patch("/rules/{rule_id}", response_model=AlertRuleResponse, dependencies=[Depends(require_permission(Permission.ALERT_CONFIGURE))])
@@ -274,11 +374,15 @@ async def create_notification_channel(
     db: AsyncSession = Depends(get_db),
 ) -> Any:
     """Add and persist a new Slack / Discord / Webhook outbound channel."""
+    from packages.core.security.credential_vault import seal
     channel = NotificationChannel(
         name=payload.name,
         kind=payload.kind,
         url=str(payload.url),
         enabled=True,
+        encrypted_headers=seal(payload.headers) if payload.headers else None,
+        payload_fields=payload.payload_fields,
+        custom_fields=payload.custom_fields,
     )
     db.add(channel)
     await db.flush()
@@ -325,7 +429,10 @@ async def test_notification_channel(
         status=AlertStatus.OPEN,
     )
 
-    dispatcher = build_dispatcher(channel)
+    try:
+        dispatcher = build_dispatcher(channel)
+    except Exception as exc:
+        raise HTTPException(422, "Channel credentials could not be read. Recreate this destination.") from exc
     delivered = False
     error_msg: str | None = None
     try:

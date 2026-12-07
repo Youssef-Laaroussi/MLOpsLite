@@ -132,6 +132,8 @@ async def test_catalogs_and_dashboard_have_no_other_accounts(workspace_client, a
     response = await client.get("/api/v1/health/stats", headers=headers)
     assert response.status_code == 200
     assert all(response.json()[key] == 1 for key in ("projects_count", "models_count", "datasets_count", "experiments_count", "active_deployments"))
+    response = await client.get("/api/v1/experiments/", headers=headers)
+    assert {item["project_id"] for item in response.json()["experiments"]} == {"p-" + account}
 
 
 @pytest.mark.asyncio

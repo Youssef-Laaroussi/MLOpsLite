@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Eye, EyeOff, RefreshCw, Search, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import { createUser, fetchUsers, updateUser } from "../api/client";
@@ -7,6 +8,7 @@ import { useActionFeedback } from "./ActionFeedback";
 
 // Reuses the existing instance account management; project membership is separate.
 export function AccountsSettings() {
+  useUiLanguage();
   const { confirmAction } = useActionFeedback();
   const { user, updateProfile } = useAuth();
   const isAdmin = user?.role === "ADMIN";
@@ -149,9 +151,7 @@ export function AccountsSettings() {
           <button
             onClick={() => setSettingsError(null)}
             className="text-rose-500 hover:text-rose-700 text-[13px] font-bold underline"
-          >
-            Dismiss
-          </button>
+          >{uiText("Dismiss")}</button>
         </div>
       )}
 
@@ -171,12 +171,8 @@ export function AccountsSettings() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
               <div>
                 <h3 className="text-[17px] font-bold text-slate-900 flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#3BB48C]" />
-                  Instance Accounts
-                </h3>
-                <p className="text-[13px] text-slate-500 mt-0.5">
-                  Manage accounts and existing global roles for this MLOpsLite installation ({teamUsers.length} total)
-                </p>
+                  <Users className="w-4 h-4 text-[#3BB48C]" />{uiText("Instance Accounts")}</h3>
+                <p className="text-[13px] text-slate-500 mt-0.5">{uiText("Manage accounts and existing global roles for this MLOpsLite installation (")}{teamUsers.length}{uiText("total)")}</p>
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -184,7 +180,7 @@ export function AccountsSettings() {
                   onClick={loadTeam}
                   disabled={loadingUsers}
                   className="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition"
-                  title="Reload users"
+                  title={uiText("Reload users")}
                 >
                   <RefreshCw className={`w-4 h-4 ${loadingUsers ? "animate-spin" : ""}`} />
                 </button>
@@ -192,9 +188,7 @@ export function AccountsSettings() {
                   onClick={() => setShowAddUserModal(true)}
                   className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] text-white font-bold text-[13px] shadow-sm shadow-[#3BB48C]/30 transition"
                 >
-                  <UserPlus className="w-4 h-4" />
-                  Add New User
-                </button>
+                  <UserPlus className="w-4 h-4" />{uiText("Add New User")}</button>
               </div>
             </div>
 
@@ -206,24 +200,24 @@ export function AccountsSettings() {
                   type="text"
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Filter by name, username or email..."
+                  placeholder={uiText("Filter by name, username or email...")}
                   className="w-full pl-9 pr-3 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3BB48C]/40 focus:border-[#3BB48C]"
                 />
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-[13px] text-slate-500 font-medium">Role:</span>
+                <span className="text-[13px] text-slate-500 font-medium">{uiText("Role:")}</span>
                 <select
                   value={userRoleFilter}
                   onChange={(e) => setUserRoleFilter(e.target.value)}
                   className="px-3 py-1.5 text-[13px] bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3BB48C]/40 font-semibold"
                 >
-                  <option value="ALL">All Roles</option>
-                  <option value="ADMIN">ADMIN</option>
-                  <option value="USER">USER</option>
-                  <option value="DEVELOPER">DEVELOPER</option>
-                  <option value="MAINTAINER">MAINTAINER</option>
-                  <option value="VIEWER">VIEWER</option>
+                  <option value="ALL">{uiText("All Roles")}</option>
+                  <option value="ADMIN">{uiText("ADMIN")}</option>
+                  <option value="USER">{uiText("USER")}</option>
+                  <option value="DEVELOPER">{uiText("DEVELOPER")}</option>
+                  <option value="MAINTAINER">{uiText("MAINTAINER")}</option>
+                  <option value="VIEWER">{uiText("VIEWER")}</option>
                 </select>
               </div>
             </div>
@@ -234,17 +228,17 @@ export function AccountsSettings() {
                 <table className="w-full text-left text-[13px]">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
                     <tr>
-                      <th className="py-3 px-4">User</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4">Assigned Role</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
+                      <th className="py-3 px-4">{uiText("User")}</th>
+                      <th className="py-3 px-4">{uiText("Status")}</th>
+                      <th className="py-3 px-4">{uiText("Assigned Role")}</th>
+                      <th className="py-3 px-4 text-right">{uiText("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {filteredUsers.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="py-8 text-center text-slate-400">
-                          {loadingUsers ? "Loading users..." : "No users matched the search query."}
+                          {loadingUsers ? uiText("Loading users...") : uiText("No users matched the search query.")}
                         </td>
                       </tr>
                     ) : (
@@ -268,9 +262,7 @@ export function AccountsSettings() {
                                   <div className="font-bold text-slate-900 flex items-center gap-1.5">
                                     {u.full_name || u.username}
                                     {isSelf && (
-                                      <span className="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-normal">
-                                        You
-                                      </span>
+                                      <span className="text-[11px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-normal">{uiText("You")}</span>
                                     )}
                                   </div>
                                   <div className="text-[12px] text-slate-400 font-mono">
@@ -293,7 +285,7 @@ export function AccountsSettings() {
                                     u.is_active !== false ? "bg-emerald-500" : "bg-slate-400"
                                   }`}
                                 />
-                                {u.is_active !== false ? "Active" : "Deactivated"}
+                                {u.is_active !== false ? uiText("Active") : uiText("Deactivated")}
                               </span>
                             </td>
 
@@ -310,11 +302,11 @@ export function AccountsSettings() {
                                     : "bg-white text-slate-700 border-slate-300"
                                 }`}
                               >
-                                <option value="ADMIN">ADMIN</option>
-                                <option value="USER">USER</option>
-                                <option value="DEVELOPER">DEVELOPER</option>
-                                <option value="MAINTAINER">MAINTAINER</option>
-                                <option value="VIEWER">VIEWER</option>
+                                <option value="ADMIN">{uiText("ADMIN")}</option>
+                                <option value="USER">{uiText("USER")}</option>
+                                <option value="DEVELOPER">{uiText("DEVELOPER")}</option>
+                                <option value="MAINTAINER">{uiText("MAINTAINER")}</option>
+                                <option value="VIEWER">{uiText("VIEWER")}</option>
                               </select>
                             </td>
 
@@ -337,14 +329,10 @@ export function AccountsSettings() {
                               >
                                 {u.is_active !== false ? (
                                   <>
-                                    <UserX className="w-3.5 h-3.5" />
-                                    Deactivate
-                                  </>
+                                    <UserX className="w-3.5 h-3.5" />{uiText("Deactivate")}</>
                                 ) : (
                                   <>
-                                    <UserCheck className="w-3.5 h-3.5" />
-                                    Activate
-                                  </>
+                                    <UserCheck className="w-3.5 h-3.5" />{uiText("Activate")}</>
                                 )}
                               </button>
                             </td>
@@ -363,9 +351,7 @@ export function AccountsSettings() {
           <div className="creation-dialog bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="text-[17px] font-bold text-slate-900 flex items-center gap-2">
-                <UserPlus className="w-5 h-5 text-[#3BB48C]" />
-                Provision New User
-              </h3>
+                <UserPlus className="w-5 h-5 text-[#3BB48C]" />{uiText("Provision New User")}</h3>
               <button
                 onClick={() => setShowAddUserModal(false)}
                 className="text-slate-400 hover:text-slate-700 text-[15px] font-bold p-1"
@@ -376,49 +362,44 @@ export function AccountsSettings() {
 
             <form onSubmit={handleCreateUser} className="pt-4 space-y-4">
               <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                  Username <span className="text-rose-500">*</span>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">{uiText("Username")}<span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
-                  placeholder="e.g. jdoe"
+                  placeholder={uiText("e.g. jdoe")}
                   className="w-full px-3.5 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3BB48C]/40 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                  Email Address <span className="text-rose-500">*</span>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">{uiText("Email Address")}<span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="email"
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="jdoe@organization.com"
+                  placeholder={uiText("jdoe@organization.com")}
                   className="w-full px-3.5 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3BB48C]/40 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                  Full Name (Optional)
-                </label>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">{uiText("Full Name (Optional)")}</label>
                 <input
                   type="text"
                   value={newFullName}
                   onChange={(e) => setNewFullName(e.target.value)}
-                  placeholder="John Doe"
+                  placeholder={uiText("John Doe")}
                   className="w-full px-3.5 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3BB48C]/40"
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                  Initial Password <span className="text-rose-500">*</span>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">{uiText("Initial Password")}<span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -427,7 +408,7 @@ export function AccountsSettings() {
                     minLength={8}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Min 8 characters"
+                    placeholder={uiText("Min 8 characters")}
                     className="w-full px-3.5 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3BB48C]/40 pr-10"
                   />
                   <button
@@ -441,19 +422,17 @@ export function AccountsSettings() {
               </div>
 
               <div>
-                <label className="block text-[13px] font-semibold text-slate-700 mb-1">
-                  Assigned RBAC Role
-                </label>
+                <label className="block text-[13px] font-semibold text-slate-700 mb-1">{uiText("Assigned RBAC Role")}</label>
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as UserRole)}
                   className="w-full px-3.5 py-2 text-[13px] bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3BB48C]/40 font-semibold"
                 >
-                  <option value="USER">USER (Standard Engineer)</option>
-                  <option value="DEVELOPER">DEVELOPER (Model Developer)</option>
-                  <option value="MAINTAINER">MAINTAINER (Release Lead)</option>
-                  <option value="ADMIN">ADMIN (Instance Administrator)</option>
-                  <option value="VIEWER">VIEWER (Read-only)</option>
+                  <option value="USER">{uiText("USER (Standard Engineer)")}</option>
+                  <option value="DEVELOPER">{uiText("DEVELOPER (Model Developer)")}</option>
+                  <option value="MAINTAINER">{uiText("MAINTAINER (Release Lead)")}</option>
+                  <option value="ADMIN">{uiText("ADMIN (Instance Administrator)")}</option>
+                  <option value="VIEWER">{uiText("VIEWER (Read-only)")}</option>
                 </select>
               </div>
 
@@ -462,16 +441,14 @@ export function AccountsSettings() {
                   type="button"
                   onClick={() => setShowAddUserModal(false)}
                   className="px-4 py-2 text-[13px] font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition"
-                >
-                  Cancel
-                </button>
+                >{uiText("Cancel")}</button>
                 <button
                   type="submit"
                   disabled={creatingUser}
                   className="flex items-center gap-1.5 px-4 py-2 bg-[#3BB48C] hover:bg-[#329F7B] text-white text-[13px] font-bold rounded-xl transition shadow-sm disabled:opacity-50"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  {creatingUser ? "Creating..." : "Create Account"}
+                  {creatingUser ? uiText("Creating...") : uiText("Create Account")}
                 </button>
               </div>
             </form>

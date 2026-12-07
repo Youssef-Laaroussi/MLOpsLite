@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "../i18n";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -13,6 +14,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 
 export const SignUpPage: React.FC = () => {
+  useUiLanguage();
   const { register } = useAuth();
   const navigate = useNavigate();
 
@@ -152,7 +154,7 @@ export const SignUpPage: React.FC = () => {
           to="/"
           className="text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1.5 bg-white/90 backdrop-blur-xs px-3 py-1.5 rounded-full border border-slate-200 shadow-2xs"
         >
-          <span>Back to Home</span>
+          <span>{uiText("Back to Home")}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </header>
@@ -163,21 +165,16 @@ export const SignUpPage: React.FC = () => {
         <div className="flex flex-col items-center justify-center text-center mb-4">
           <Link to="/" className="inline-flex flex-col items-center gap-2 group mb-1">
             <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200/90 p-2 flex items-center justify-center shadow-xs group-hover:border-[#3BB48C] transition-all">
-              <img src="/logo.png" alt="MLOpsLite" className="w-full h-full object-contain" />
+              <img src="/logo.png" alt={uiText("MLOpsLite")} className="w-full h-full object-contain" />
             </div>
             <div className="flex items-center gap-1">
-              <span className="font-extrabold text-slate-900 text-xl tracking-tight">
-                MLOps<span className="text-[#3BB48C]">Lite</span>
+              <span className="font-extrabold text-slate-900 text-xl tracking-tight">{uiText("MLOps")}<span className="text-[#3BB48C]">{uiText("Lite")}</span>
               </span>
             </div>
           </Link>
 
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">
-            Sign up
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5 font-normal">
-            Create your workspace account
-          </p>
+          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">{uiText("Sign up")}</h1>
+          <p className="text-xs text-slate-500 mt-0.5 font-normal">{uiText("Create your workspace account")}</p>
         </div>
 
         {/* Error Banner */}
@@ -192,16 +189,14 @@ export const SignUpPage: React.FC = () => {
         {success && (
           <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-xs text-emerald-800 font-semibold animate-fadeIn">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Account created successfully! Redirecting...</span>
+            <span>{uiText("Account created successfully! Redirecting...")}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Full Name */}
           <div>
-            <label htmlFor="fullname-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Full Name
-            </label>
+            <label htmlFor="fullname-input" className="block text-xs font-semibold text-slate-700 mb-1.5">{uiText("Full Name")}</label>
             <div className="relative group">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#3BB48C] transition-colors pointer-events-none">
                 <UserIcon className="w-4 h-4" />
@@ -209,7 +204,7 @@ export const SignUpPage: React.FC = () => {
               <input
                 id="fullname-input"
                 type="text"
-                placeholder="Full name"
+                placeholder={uiText("Full name")}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BB48C] focus:ring-4 focus:ring-[#3BB48C]/10 transition-all shadow-2xs"
@@ -219,9 +214,7 @@ export const SignUpPage: React.FC = () => {
 
           {/* Username */}
           <div>
-            <label htmlFor="signup-username" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Username
-            </label>
+            <label htmlFor="signup-username" className="block text-xs font-semibold text-slate-700 mb-1.5">{uiText("Username")}</label>
             <div className="relative group">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#3BB48C] transition-colors pointer-events-none">
                 <span className="font-mono text-xs font-bold">@</span>
@@ -230,7 +223,7 @@ export const SignUpPage: React.FC = () => {
                 id="signup-username"
                 type="text"
                 required
-                placeholder="Username"
+                placeholder={uiText("Username")}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BB48C] focus:ring-4 focus:ring-[#3BB48C]/10 transition-all shadow-2xs font-mono text-xs"
@@ -240,9 +233,7 @@ export const SignUpPage: React.FC = () => {
 
           {/* Email */}
           <div>
-            <label htmlFor="signup-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Email Address
-            </label>
+            <label htmlFor="signup-email" className="block text-xs font-semibold text-slate-700 mb-1.5">{uiText("Email Address")}</label>
             <div className="relative group">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#3BB48C] transition-colors pointer-events-none">
                 <Mail className="w-4 h-4" />
@@ -251,7 +242,7 @@ export const SignUpPage: React.FC = () => {
                 id="signup-email"
                 type="email"
                 required
-                placeholder="Email address"
+                placeholder={uiText("Email address")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BB48C] focus:ring-4 focus:ring-[#3BB48C]/10 transition-all shadow-2xs"
@@ -261,9 +252,7 @@ export const SignUpPage: React.FC = () => {
 
           {/* Password field with show/hide toggle */}
           <div>
-            <label htmlFor="signup-password" className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Password (min. 8 characters)
-            </label>
+            <label htmlFor="signup-password" className="block text-xs font-semibold text-slate-700 mb-1.5">{uiText("Password (min. 8 characters)")}</label>
             <div className="relative group">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#3BB48C] transition-colors pointer-events-none">
                 <Lock className="w-4 h-4" />
@@ -273,7 +262,7 @@ export const SignUpPage: React.FC = () => {
                 type={showPassword ? "text" : "password"}
                 required
                 minLength={8}
-                placeholder="Password"
+                placeholder={uiText("Password")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BB48C] focus:ring-4 focus:ring-[#3BB48C]/10 transition-all shadow-2xs"
@@ -300,7 +289,7 @@ export const SignUpPage: React.FC = () => {
                 onChange={(e) => setAgreeTerms(e.target.checked)}
                 className="w-4 h-4 rounded border-slate-300 text-[#3BB48C] focus:ring-[#3BB48C]/20 accent-[#3BB48C]"
               />
-              <span>I agree to the Apache 2.0 open-source terms</span>
+              <span>{uiText("I agree to the Apache 2.0 open-source terms")}</span>
             </label>
           </div>
 
@@ -310,7 +299,7 @@ export const SignUpPage: React.FC = () => {
             disabled={loading}
             className="w-full mt-2 py-3 px-4 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] active:bg-[#2A8567] text-white font-bold text-sm transition-all shadow-sm shadow-[#3BB48C]/25 cursor-pointer disabled:opacity-50"
           >
-            {loading ? "Creating account..." : "Sign up"}
+            {loading ? uiText("Creating account...") : uiText("Sign up")}
           </button>
         </form>
 
@@ -319,9 +308,7 @@ export const SignUpPage: React.FC = () => {
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-slate-200" />
           </div>
-          <span className="relative px-3 bg-white text-xs text-slate-400 font-medium">
-            or
-          </span>
+          <span className="relative px-3 bg-white text-xs text-slate-400 font-medium">{uiText("or")}</span>
         </div>
 
         {/* Boutons Sociaux GitHub & Google */}
@@ -340,7 +327,7 @@ export const SignUpPage: React.FC = () => {
                 d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
               />
             </svg>
-            <span>GitHub</span>
+            <span>{uiText("GitHub")}</span>
           </button>
 
           <button
@@ -368,38 +355,33 @@ export const SignUpPage: React.FC = () => {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
               />
             </svg>
-            <span>Google</span>
+            <span>{uiText("Google")}</span>
           </button>
         </div>
 
         {/* Lien Connexion */}
         <div className="mt-4 text-center">
-          <p className="text-xs text-slate-500">
-            Already have an account?{" "}
+          <p className="text-xs text-slate-500">{uiText("Already have an account?")}{" "}
             <Link
               to="/signin"
               className="font-bold text-[#3BB48C] hover:text-[#2FA07B] hover:underline"
-            >
-              Sign in
-            </Link>
+            >{uiText("Sign in")}</Link>
           </p>
         </div>
       </main>
 
       {/* ── Footer Discret ── */}
       <footer className="relative z-10 py-3 px-6 sm:px-10 max-w-7xl w-full mx-auto border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 shrink-0">
-        <span>MLOpsLite v{__MLITE_BUILD__.version}</span>
+        <span>{uiText("MLOpsLite v")}{__MLITE_BUILD__.version}</span>
         <div className="flex items-center gap-3">
-          <span>Apache 2.0</span>
+          <span>{uiText("Apache 2.0")}</span>
           <span>•</span>
           <a
             href="https://github.com/Youssef-Laaroussi/MLOpsLite"
             target="_blank"
             rel="noreferrer"
             className="hover:text-slate-700 transition"
-          >
-            Docs
-          </a>
+          >{uiText("Docs")}</a>
         </div>
       </footer>
     </div>

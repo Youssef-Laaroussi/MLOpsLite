@@ -1,6 +1,9 @@
+import { chartAxisStyle, chartGridStyle } from "../components/charts/axisStyle";
+import { uiText, useUiLanguage } from "../i18n";
 import { useSavedDraft } from "../context/AccountSettings";
 import { ChartTooltip as Tooltip } from "../components/charts/ChartTooltip";
 import { resourceLabel } from "../utils/resourceNames";
+import { experimentProjectKey } from "../utils/experimentProject";
 import { ResourceName } from "../components/ResourceName";
 import { metricLabel, displayMetrics, metricDirection, formatMetric } from "../utils/metrics";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -33,6 +36,7 @@ const comparisonColors = ["#20d500", "#145923", "#c5cbd1"];
 type CountSnapshot = { observedAt: number; experiments: number; runs: number | null };
 
 function KpiTrend({ values, showLine = true, lowerIsBetter = false }: { values: readonly number[]; showLine?: boolean; lowerIsBetter?: boolean }) {
+  useUiLanguage();
   const readings = values.slice(-8);
   if (readings.length < 2) return null;
   const first = readings[0];
@@ -44,10 +48,10 @@ function KpiTrend({ values, showLine = true, lowerIsBetter = false }: { values: 
   const Direction = last < first ? ArrowDown : ArrowUp;
   return <>
     {delta !== null && Math.abs(delta) >= .05 && <small className="experiments-kpi-change"
-      data-improved={lowerIsBetter ? delta < 0 : delta > 0} title="Change since the oldest point in this trend">
+      data-improved={lowerIsBetter ? delta < 0 : delta > 0} title={uiText("Change since the oldest point in this trend")}>
       <Direction size={13} aria-hidden="true" />{delta > 0 ? "+" : ""}{Number(delta.toFixed(1))}%
     </small>}
-    {showLine && <svg className="experiments-sparkline" viewBox="0 0 80 24" role="img" aria-label="Recent trend">
+    {showLine && <svg className="experiments-sparkline" viewBox="0 0 80 24" role="img" aria-label={uiText("Recent trend")}>
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
       <circle cx={78} cy={spread ? 22 - 20 * (last - min) / spread : 12} r={1.8} fill="currentColor" />
     </svg>}
@@ -55,7 +59,7 @@ function KpiTrend({ values, showLine = true, lowerIsBetter = false }: { values: 
 }
 
 function projectTag(experiment: Experiment) {
-  return experiment.tags?.["mlite.project"] ?? experiment.tags?.project_slug ?? experiment.tags?.project;
+  return experimentProjectKey(experiment);
 }
 
 function metricValue(run: ExperimentRun, metric: Metric) {
@@ -87,33 +91,37 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 function Panel({ title, action, children, className = "" }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+  useUiLanguage();
   return <section className={`overview-card experiments-panel ${className}`}>
-    <h2>{title}<Info size={14} aria-hidden="true" />{action}</h2>{children}
+    <h2>{uiText(title)}<Info size={14} aria-hidden="true" />{action}</h2>{children}
   </section>;
 }
 
 function RunStatus({ status }: { status: string }) {
+  useUiLanguage();
   return <span className="experiments-status" data-status={status}>
     {status === "FINISHED" && <CheckCircle2 size={13} aria-hidden="true" />}
-    {status === "FINISHED" ? "Completed" : status.replace(/_/g, " ").toLowerCase()}
+    {status === "FINISHED" ? uiText("Completed") : status.replace(/_/g, " ").toLowerCase()}
   </span>;
 }
 
 function Values({ entries, columnLabel, horizontal = false }: { entries: [string, string | number][]; columnLabel?: string; horizontal?: boolean }) {
-  if (!entries.length) return <p className="experiments-empty">No values recorded.</p>;
+  useUiLanguage();
+  if (!entries.length) return <p className="experiments-empty">{uiText("No values recorded.")}</p>;
   if (horizontal) return <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table experiments-horizontal-values">
-    <thead><tr>{entries.map(([key]) => <th scope="col" key={key} title={key}>{columnLabel === "Metric" ? metricLabel(key) : key}</th>)}</tr></thead>
+    <thead><tr>{entries.map(([key]) => <th scope="col" key={key} title={uiText(key)}>{columnLabel === "Metric" ? metricLabel(key) : key}</th>)}</tr></thead>
     <tbody><tr>{entries.map(([key, value]) => <td key={key} title={String(value)} className={columnLabel === "Metric" ? "is-metric" : undefined}>{typeof value === "number" ? formatMetric(value) : value}</td>)}</tr></tbody>
   </table></div>;
   if (columnLabel) return <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table">
-    <thead><tr><th scope="col">{columnLabel}</th><th scope="col" className="experiments-detail-value">Value</th></tr></thead>
-    <tbody>{entries.map(([key, value]) => <tr key={key}><td title={key}>{columnLabel === "Metric" ? metricLabel(key) : key}</td>
+    <thead><tr><th scope="col">{columnLabel}</th><th scope="col" className="experiments-detail-value">{uiText("Value")}</th></tr></thead>
+    <tbody>{entries.map(([key, value]) => <tr key={key}><td title={uiText(key)}>{columnLabel === "Metric" ? metricLabel(key) : key}</td>
       <td className={`experiments-detail-value${columnLabel === "Metric" ? " is-metric" : ""}`} title={String(value)}>{typeof value === "number" ? formatMetric(value) : value}</td></tr>)}</tbody>
   </table></div>;
   return <dl className="experiments-values">{entries.map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>;
 }
 
 function ExperimentForm({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  useUiLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [draft, setDraft, clearDraft] = useSavedDraft("experiment-form", {name:"",tagKey:"",tagValue:""});
@@ -135,20 +143,21 @@ function ExperimentForm({ onClose, onCreated }: { onClose: () => void; onCreated
   return <dialog ref={dialog} className="overview-card experiments-dialog creation-dialog" aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); if (!create.isPending) onClose(); }}>
     <form onSubmit={event => { event.preventDefault(); if (name.trim() && !create.isPending) create.mutate(); }}>
-      <header><h2 id={titleId}>New Experiment</h2><button type="button" aria-label="Close" disabled={create.isPending} onClick={onClose}><X size={18} /></button></header>
-      <label>Experiment Name<input value={name} onChange={event => setName(event.target.value)} required autoFocus /></label>
+      <header><h2 id={titleId}>{uiText("New Experiment")}</h2><button type="button" aria-label={uiText("Close")} disabled={create.isPending} onClick={onClose}><X size={18} /></button></header>
+      <label>{uiText("Experiment Name")}<input value={name} onChange={event => setName(event.target.value)} required autoFocus /></label>
       <div className="experiments-dialog-tags">
-        <label>Tag key<input value={tagKey} onChange={event => setTagKey(event.target.value)} required={Boolean(tagValue.trim())} /></label>
-        <label>Tag value<input value={tagValue} onChange={event => setTagValue(event.target.value)} required={Boolean(tagKey.trim())} /></label>
+        <label>{uiText("Tag key")}<input value={tagKey} onChange={event => setTagKey(event.target.value)} required={Boolean(tagValue.trim())} /></label>
+        <label>{uiText("Tag value")}<input value={tagValue} onChange={event => setTagValue(event.target.value)} required={Boolean(tagKey.trim())} /></label>
       </div>
       {create.isError && <p role="alert">{errorMessage(create.error, "Could not create this experiment.")}</p>}
-      <footer><button type="button" className="secondary-action" disabled={create.isPending} onClick={onClose}>Cancel</button>
-        <button type="submit" className="primary-action" disabled={create.isPending || !name.trim()}>{create.isPending ? "Creating…" : "Create Experiment"}</button></footer>
+      <footer><button type="button" className="secondary-action" disabled={create.isPending} onClick={onClose}>{uiText("Cancel")}</button>
+        <button type="submit" className="primary-action" disabled={create.isPending || !name.trim()}>{create.isPending ? uiText("Creating…") : uiText("Create Experiment")}</button></footer>
     </form>
   </dialog>;
 }
 
 function RegisterModel({ run, project }: { run: ExperimentRun; project?: string }) {
+  useUiLanguage();
   const queryClient = useQueryClient();
   const [modelName, setModelName] = useState("");
   const register = useMutation({
@@ -163,19 +172,20 @@ function RegisterModel({ run, project }: { run: ExperimentRun; project?: string 
     if (modelName.trim() && !register.isPending) register.mutate();
   }
   return <form className="experiments-register" onSubmit={submit}>
-    <label>Model name<input value={modelName} maxLength={200} disabled={register.isPending} onChange={event => {
+    <label>{uiText("Model name")}<input value={modelName} maxLength={200} disabled={register.isPending} onChange={event => {
       setModelName(event.target.value);
       register.reset();
     }} required /></label>
     <button type="submit" className="primary-action" disabled={!modelName.trim() || register.isPending || register.isSuccess}>
-      {register.isPending ? "Registering…" : "Register Model"}
+      {register.isPending ? uiText("Registering…") : uiText("Register Model")}
     </button>
-    {register.isSuccess && <p role="status">Registered v{register.data.version}.</p>}
+    {register.isSuccess && <p role="status">{uiText("Registered v")}{register.data.version}.</p>}
     {register.isError && <p role="alert">{errorMessage(register.error, "Could not register this run.")}</p>}
   </form>;
 }
 
 export function ExperimentsPage() {
+  useUiLanguage();
   const { confirmAction, showSuccess } = useActionFeedback();
   const client = useQueryClient();
   const [search, setSearch] = useState("");
@@ -424,22 +434,22 @@ export function ExperimentsPage() {
   };
   const displayedArtifacts = (summary: boolean) => {
     if (artifactQuery.isError) return <p className="experiments-empty" role="alert">{errorMessage(artifactQuery.error, "Artifacts could not be loaded.")}</p>;
-    if (!artifacts.length) return <p className="experiments-empty">{selectedRun && artifactQuery.isPending ? "Loading artifacts…" : "No artifacts recorded."}</p>;
+    if (!artifacts.length) return <p className="experiments-empty">{selectedRun && artifactQuery.isPending ? uiText("Loading artifacts…") : uiText("No artifacts recorded.")}</p>;
     const sizeLabel = (size: number | null) => {
       if (size === null) return "Size unavailable";
       const units = ["B", "KB", "MB", "GB", "TB"];
       const index = size > 0 ? Math.min(Math.floor(Math.log10(size) / 3), units.length - 1) : 0;
       return `${new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(size / 1000 ** index)} ${units[index]}`;
     };
-    const downloadButton = (item: (typeof artifacts)[number]) => <button type="button" className="experiments-artifact-download" aria-label={`Download ${item.path}${item.is_dir ? " as ZIP" : ""}`}
+    const downloadButton = (item: (typeof artifacts)[number]) => <button type="button" className="experiments-artifact-download" aria-label={uiText(`Download ${item.path}${item.is_dir ? " as ZIP" : ""}`)}
       disabled={Boolean(downloadingArtifact)} onClick={() => void downloadArtifact(item.path, item.is_dir)}>
       {downloadingArtifact === item.path ? <RefreshCw className="animate-spin" size={18} /> : <Download size={18} />}
     </button>;
     if (!summary) return <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table experiments-artifact-table">
-      <thead><tr><th scope="col">Artifact</th><th scope="col">Type</th><th scope="col" className="experiments-detail-value">Size</th><th scope="col">Actions</th></tr></thead>
+      <thead><tr><th scope="col">{uiText("Artifact")}</th><th scope="col">{uiText("Type")}</th><th scope="col" className="experiments-detail-value">{uiText("Size")}</th><th scope="col">{uiText("Actions")}</th></tr></thead>
       <tbody>{artifacts.map(item => { const Icon = item.is_dir ? Folder : File; return <tr key={item.path}>
         <td><span className="experiments-artifact-cell"><Icon size={18} /><span><strong>{item.path}{item.is_dir ? "/" : ""}</strong><small>{artifactDescription(item.path, item.is_dir)}</small></span></span></td>
-        <td><span className="health-pill">{item.is_dir ? "Folder" : "File"}</span></td><td className="experiments-detail-value" title={item.size === null ? "The storage service did not report a file size." : `${item.size} bytes`}>{sizeLabel(item.size)}</td>
+        <td><span className="health-pill">{item.is_dir ? uiText("Folder") : uiText("File")}</span></td><td className="experiments-detail-value" title={item.size === null ? "The storage service did not report a file size." : `${item.size} bytes`}>{sizeLabel(item.size)}</td>
         <td>{downloadButton(item)}</td>
       </tr>; })}</tbody>
     </table></div>;
@@ -450,36 +460,36 @@ export function ExperimentsPage() {
 
   return <div className="experiments-dashboard">
     <header className="overview-hero experiments-hero">
-      <div><h1>Experiments</h1><p>Track, compare, and analyze your machine learning experiments with MLflow integration.</p></div>
+      <div><h1>{uiText("Experiments")}</h1><p>{uiText("Track, compare, and analyze your machine learning experiments with MLflow integration.")}</p></div>
       <div className="experiments-lifecycle" aria-hidden="true">
         <svg className="experiments-lifecycle-landscape" viewBox="0 0 640 90" preserveAspectRatio="none">
           <path fill="#dff5e5" d="M0 90 73 40Q100 20 122 34L232 90 298 46Q322 30 344 44L434 90 542 37Q568 20 592 34L640 57V90Z" />
           <path fill="#ebf9ee" d="m53 90 92-50q22-12 44 1l99 49 98-47q24-12 47 2l85 45 74-41q24-14 48-1v42Z" />
         </svg>
         {lifecycle.map(([Icon, label], index) =>
-        <div key={label}><Icon size={42} strokeWidth={1.6} /><b>{label}</b>{index < lifecycle.length - 1 && <ArrowRight className="experiments-stage-arrow" size={24} />}</div>
+        <div key={label}><Icon size={42} strokeWidth={1.6} /><b>{uiText(label)}</b>{index < lifecycle.length - 1 && <ArrowRight className="experiments-stage-arrow" size={24} />}</div>
       )}</div>
     </header>
 
-    <div className="experiments-toolbar" role="group" aria-label="Experiment filters">
-      <label><Search size={15} /><input aria-label="Search experiments or runs" placeholder="Search experiments or runs…" value={search}
+    <div className="experiments-toolbar workspace-toolbar" role="group" aria-label={uiText("Experiment filters")}>
+      <label><Search size={15} /><input aria-label={uiText("Search experiments or runs")} placeholder={uiText("Search experiments or runs…")} value={search}
         onChange={event => { setSearch(event.target.value); setPage(1); }} /></label>
-      <label><Building2 size={15} /><select aria-label="Project" value={project} onChange={event => { setProject(event.target.value); setExperimentFilter(""); setPage(1); }}>
-        <option value="">All Projects</option>{experimentProjects.map(key => <option key={key} value={key}>{projectLabels.get(key) ?? key}</option>)}
+      <label><Building2 size={15} /><select aria-label={uiText("Project")} value={project} onChange={event => { setProject(event.target.value); setExperimentFilter(""); setPage(1); }}>
+        <option value="">{uiText("All Projects")}</option>{experimentProjects.map(key => <option key={key} value={key}>{projectLabels.get(key) ?? key}</option>)}
       </select></label>
-      <label><FlaskConical size={15} /><select aria-label="Experiment" value={experimentFilter}
+      <label><FlaskConical size={15} /><select aria-label={uiText("Experiment")} value={experimentFilter}
         onChange={event => { setExperimentFilter(event.target.value); chooseExperiment(event.target.value); }}>
-        <option value="">All Experiments</option>{eligibleExperiments.map(experiment => <option key={experiment.experiment_id} value={experiment.experiment_id}>{resourceLabel(experiment.name)}</option>)}
+        <option value="">{uiText("All Experiments")}</option>{eligibleExperiments.map(experiment => <option key={experiment.experiment_id} value={experiment.experiment_id}>{resourceLabel(experiment.name)}</option>)}
       </select></label>
-      <label><Tag size={15} /><select aria-label="Tag" value={tag} onChange={event => { setTag(event.target.value); setExperimentFilter(""); setPage(1); }}>
-        <option value="">All Tags</option>{tags.map(item => <option key={item}>{item}</option>)}
+      <label><Tag size={15} /><select aria-label={uiText("Tag")} value={tag} onChange={event => { setTag(event.target.value); setExperimentFilter(""); setPage(1); }}>
+        <option value="">{uiText("All Tags")}</option>{tags.map(item => <option key={item}>{item}</option>)}
       </select></label>
-      <label><Calendar size={15} /><select aria-label="Run date range" value={timeRange} onChange={event => { setTimeRange(event.target.value as TimeRange); setPage(1); }}>
+      <label><Calendar size={15} /><select aria-label={uiText("Run date range")} value={timeRange} onChange={event => { setTimeRange(event.target.value as TimeRange); setPage(1); }}>
         {Object.keys(timeRanges).map(item => <option key={item}>{item}</option>)}
       </select></label>
       <button className="secondary-action" type="button" disabled={experimentQuery.isFetching || runQuery.isFetching}
-        onClick={() => { void Promise.all([experimentQuery.refetch(), projects.refetch(), ...(experimentId ? [runQuery.refetch()] : []), ...(runId ? [artifactQuery.refetch()] : []), ...(historyRuns.length && comparedRuns.length <= 3 ? [historyQuery.refetch()] : [])]); }}><RefreshCw size={15} />Refresh</button>
-      <button className="primary-action" type="button" onClick={() => setCreateOpen(true)}><Plus size={16} />New Experiment</button>
+        onClick={() => { void Promise.all([experimentQuery.refetch(), projects.refetch(), ...(experimentId ? [runQuery.refetch()] : []), ...(runId ? [artifactQuery.refetch()] : []), ...(historyRuns.length && comparedRuns.length <= 3 ? [historyQuery.refetch()] : [])]); }}><RefreshCw size={15} />{uiText("Refresh")}</button>
+      <button className="primary-action" type="button" onClick={() => setCreateOpen(true)}><Plus size={16} />{uiText("New Experiment")}</button>
     </div>
     {(experimentQuery.isError || deleteMutation.isError) && <p className="experiments-notice" role="alert">
       {experimentQuery.isError ? errorMessage(experimentQuery.error, "Could not load experiments from MLflow.") : errorMessage(deleteMutation.error, "Could not delete this experiment.")}
@@ -488,11 +498,11 @@ export function ExperimentsPage() {
     <div className="experiments-kpis">
       {statItems.map(([Icon, label, value, trend], index) => <div key={label} className="overview-card experiments-kpi"
         title={index > 1 ? "Based on the runs shown for the selected experiment" : undefined}>
-        <Icon size={28} aria-hidden="true" /><div className="experiments-kpi-content"><strong>{label}</strong>
+        <Icon size={28} aria-hidden="true" /><div className="experiments-kpi-content"><strong>{uiText(label)}</strong>
           <div className="experiments-kpi-reading"><b>{value}</b>
             <KpiTrend values={trend} showLine={index !== 3} lowerIsBetter={index === 3 || (index === 2 && direction === "min")} />
             {index === 4 && runs.length > 0 && <><small>({(successful / runs.length * 100).toFixed(1)}%)</small>
-              <progress aria-label="Successful runs" value={successful} max={runs.length} /></>}
+              <progress aria-label={uiText("Successful runs")} value={successful} max={runs.length} /></>}
           </div>
         </div>
       </div>)}
@@ -501,9 +511,9 @@ export function ExperimentsPage() {
     <div className="experiments-grid">
       <div className="experiments-main">
         <div className="experiments-top">
-          <Panel className="experiments-list-panel" title={`Experiments (${experimentRows.length})`} action={<button type="button" onClick={() => setCreateOpen(true)}><Plus size={15} />New</button>}>
+          <Panel className="experiments-list-panel" title={uiText(`Experiments (${experimentRows.length})`)} action={<button type="button" onClick={() => setCreateOpen(true)}><Plus size={15} />{uiText("New")}</button>}>
             <div className="experiments-scroll"><table className="overview-table experiments-list">
-              <thead><tr><th scope="col">Experiment</th><th scope="col">Project</th><th scope="col">Runs</th></tr></thead>
+              <thead><tr><th scope="col">{uiText("Experiment")}</th><th scope="col">{uiText("Project")}</th><th scope="col">{uiText("Runs")}</th></tr></thead>
               <tbody>{(expanded ? experimentRows : experimentRows.slice(0, 5)).map(experiment =>
                 <tr key={experiment.experiment_id} data-active={experiment.experiment_id === experimentId}>
                   <td><button type="button" aria-pressed={experiment.experiment_id === experimentId} onClick={() => chooseExperiment(experiment.experiment_id)}>
@@ -512,106 +522,105 @@ export function ExperimentsPage() {
                 </tr>
               )}</tbody>
             </table></div>
-            {!experimentRows.length && <p className="experiments-empty">{experimentQuery.isPending ? "Loading experiments…" : searchRuns && runQuery.isFetching ? "Searching runs…" : "No experiments found."}</p>}
+            {!experimentRows.length && <p className="experiments-empty">{experimentQuery.isPending ? uiText("Loading experiments…") : searchRuns && runQuery.isFetching ? uiText("Searching runs…") : uiText("No experiments found.")}</p>}
             {experimentRows.length > 5 && <button className="experiments-panel-link" type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-              {expanded ? "Show Fewer Experiments" : "View All Experiments"}<ArrowRight size={14} />
+              {expanded ? uiText("Show Fewer Experiments") : uiText("View All Experiments")}<ArrowRight size={14} />
             </button>}
           </Panel>
 
-          <Panel className="experiments-comparison-panel" title="Run Comparison">
+          <Panel className="experiments-comparison-panel" title={uiText("Run Comparison")}>
             <div className="experiments-chart-controls">
-              <div className="experiments-segments" role="group" aria-label="Comparison metric">
-                {metrics.map(item => <button key={item.key} type="button" aria-pressed={metric.key === item.key} onClick={() => setMetricKey(item.key)}>{item.label}</button>)}
+              <div className="experiments-segments" role="group" aria-label={uiText("Comparison metric")}>
+                {metrics.map(item => <button key={item.key} type="button" aria-pressed={metric.key === item.key} onClick={() => setMetricKey(item.key)}>{uiText(item.label)}</button>)}
               </div>
               {comparedRuns.length > 0 ? <button className="experiments-compare-reset" type="button" onClick={() => setComparison(undefined)}>
-                {comparedRuns.length} selected <X size={13} aria-hidden="true" />
-              </button> : <select aria-label="Number of runs to compare" value={chartLimit} onChange={event => setChartLimit(Number(event.target.value))}>
-                {[10, 20, 50].map(limit => <option key={limit} value={limit}>Last {limit} Runs</option>)}
+                {comparedRuns.length}{uiText(" selected ")}<X size={13} aria-hidden="true" />
+              </button> : <select aria-label={uiText("Number of runs to compare")} value={chartLimit} onChange={event => setChartLimit(Number(event.target.value))}>
+                {[10, 20, 50].map(limit => <option key={limit} value={limit}>{uiText("Last ")}{limit}{uiText(" Runs")}</option>)}
               </select>}
             </div>
             {chart.some(point => point.value !== null) ? <div className="experiments-chart-layout">
-              <div className="experiments-chart" role="group" aria-label={`${metric.label} by ${showHistory ? "training step" : "run"}`}>
+              <div className="experiments-chart" role="group" aria-label={uiText(`${metric.label} by ${showHistory ? "training step" : "run"}`)}>
                 <ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} accessibilityLayer margin={{ top: 12, right: 11, bottom: 19, left: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#e9edf1" />
+                  <CartesianGrid {...chartGridStyle} />
                   <XAxis dataKey="number" type={showHistory ? "number" : "category"} domain={["dataMin", "dataMax"]}
-                    allowDecimals={false} tick={axisTick} tickLine={false} axisLine={{ stroke: "#bfc9d3" }} minTickGap={5}
-                    label={{ value: showHistory ? "Training step" : "Run #", position: "insideBottom", offset: -11, ...axisTick }} />
-                  <YAxis width={44} tick={axisTick} tickLine={false} axisLine={{ stroke: "#bfc9d3" }}
-                    tickFormatter={value => formatMetric(Number(value))} domain={["auto", "auto"]} />
+                    allowDecimals={false} minTickGap={5}
+                    label={{ value: showHistory ? "Training step" : "Run #", position: "insideBottom", offset: -11, ...axisTick }} {...chartAxisStyle} />
+                  <YAxis width={44}
+                    tickFormatter={value => formatMetric(Number(value))} domain={["auto", "auto"]} {...chartAxisStyle} />
                   <Tooltip labelFormatter={number => showHistory ? `Step ${number}` : `Run #${number}`}
                     valueFormatter={value => value.toFixed(4)} />
                   {showHistory ? histories.map((history, index) =>
                     <Line key={history.id} dataKey={point => point[history.id]} name={`Run #${ordinal.get(history.id)}`}
                       stroke={comparisonColors[index]} strokeWidth={2} dot={history.points.length <= 30 ? { r: 2.8, fill: "#fff", strokeWidth: 1.8 } : false}
-                      activeDot={{ r: 4 }} connectNulls isAnimationActive={false} />
+                      activeDot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />
                   ) : <Line dataKey="value" name={metric.label} stroke={comparisonColors[0]} strokeWidth={2}
                     dot={{ r: 2.8, fill: "#fff", strokeWidth: 1.8 }} activeDot={{ r: 4 }} isAnimationActive={false} />}
                 </LineChart></ResponsiveContainer>
               </div>
-              {showHistory && <ul className="experiments-chart-legend" aria-label="Latest recorded scores">
+              {showHistory && <ul className="experiments-chart-legend" aria-label={uiText("Latest recorded scores")}>
                 {histories.map((history, index) => <li key={history.id}>
-                  <span style={{ backgroundColor: comparisonColors[index] }} aria-hidden="true" />
-                  Run #{ordinal.get(history.id)} ({history.points[history.points.length - 1].value.toFixed(4)})
+                  <span style={{ backgroundColor: comparisonColors[index] }} aria-hidden="true" />{uiText("Run #")}{ordinal.get(history.id)} ({history.points[history.points.length - 1].value.toFixed(4)})
                 </li>)}
               </ul>}
               {historyQuery.isError && comparedRuns.length <= 3 &&
-                <p className="experiments-chart-note">Metric history unavailable. Showing the latest score per run.</p>}
+                <p className="experiments-chart-note">{uiText("Metric history unavailable. Showing the latest score per run.")}</p>}
             </div> : <p className="experiments-empty experiments-chart-empty">{runs.length ? `No ${metric.label} values recorded.` : runMessage}</p>}
           </Panel>
         </div>
 
-      <aside className="experiments-sidebar" aria-label="Selected run details" ref={detailsPanel}>
-        <Panel className="experiments-run-details" title="Run Details" action={mlflowLink && <a href={mlflowLink} target="_blank" rel="noreferrer">Open in MLflow<ExternalLink size={14} /></a>}>
+      <aside className="experiments-sidebar" aria-label={uiText("Selected run details")} ref={detailsPanel}>
+        <Panel className="experiments-run-details" title={uiText("Run Details")} action={mlflowLink && <a href={mlflowLink} target="_blank" rel="noreferrer">{uiText("Open in MLflow")}<ExternalLink size={14} /></a>}>
           {selectedRun && selectedExperiment ? <dl className="experiments-values">
-            <div><dt>Run ID</dt><dd><span title={runId}>{runId.slice(0, 8)}…</span>
-              <button type="button" aria-label="Copy run ID" onClick={() => void copyRunId()}>{copyStatus === runId ? <Check size={13} /> : <Copy size={13} />}</button>
+            <div><dt>{uiText("Run ID")}</dt><dd><span title={uiText(runId)}>{runId.slice(0, 8)}…</span>
+              <button type="button" aria-label={uiText("Copy run ID")} onClick={() => void copyRunId()}>{copyStatus === runId ? <Check size={13} /> : <Copy size={13} />}</button>
             </dd></div>
-            <div><dt>Experiment</dt><dd><ResourceName name={selectedExperiment.name} /></dd></div>
-            <div><dt>Project</dt><dd>{projectName(selectedExperiment)}</dd></div>
-            <div><dt>Status</dt><dd><RunStatus status={selectedRun.status} /></dd></div>
-            <div><dt>Start Time</dt><dd>{selectedRun.start_time ? dateTime.format(selectedRun.start_time) : "—"}</dd></div>
-            <div><dt>Duration</dt><dd>{formatDuration(runDuration(selectedRun))}</dd></div>
-            <div><dt>Model</dt><dd className="experiments-model-badges">
+            <div><dt>{uiText("Experiment")}</dt><dd><ResourceName name={selectedExperiment.name} /></dd></div>
+            <div><dt>{uiText("Project")}</dt><dd>{projectName(selectedExperiment)}</dd></div>
+            <div><dt>{uiText("Status")}</dt><dd><RunStatus status={selectedRun.status} /></dd></div>
+            <div><dt>{uiText("Start Time")}</dt><dd>{selectedRun.start_time ? dateTime.format(selectedRun.start_time) : "—"}</dd></div>
+            <div><dt>{uiText("Duration")}</dt><dd>{formatDuration(runDuration(selectedRun))}</dd></div>
+            <div><dt>{uiText("Model")}</dt><dd className="experiments-model-badges">
               {modelName ? <span>{resourceLabel(modelName)}</span> : "—"}
               {modelVersion && <span>{/^v/i.test(modelVersion) ? modelVersion : `v${modelVersion}`}</span>}
             </dd></div>
           </dl> : <p className="experiments-empty">{runMessage}</p>}
-          {copyStatus === "failed" && <p className="experiments-notice" role="status">Clipboard access is unavailable.</p>}
+          {copyStatus === "failed" && <p className="experiments-notice" role="status">{uiText("Clipboard access is unavailable.")}</p>}
         </Panel>
-        <Panel className="experiments-parameters-panel" title={<><Settings className="experiments-section-icon" size={18} />Parameters</>}
-          action={params.length > 0 && <button type="button" onClick={() => openView("Parameters")}>View All<ChevronRight size={15} /></button>}>
+        <Panel className="experiments-parameters-panel" title={<><Settings className="experiments-section-icon" size={18} />{uiText("Parameters")}</>}
+          action={params.length > 0 && <button type="button" onClick={() => openView("Parameters")}>{uiText("View All")}<ChevronRight size={15} /></button>}>
           <Values entries={params.slice(0, 5)} />
         </Panel>
-        <Panel title={<><Box className="experiments-section-icon" size={18} />Artifacts{artifactQuery.isSuccess ? ` (${artifacts.length})` : ""}</>}
-          action={artifacts.length > 0 && <button type="button" onClick={() => openView("Artifacts")}>View All<ChevronRight size={15} /></button>}>
+        <Panel title={<><Box className="experiments-section-icon" size={18} />{uiText("Artifacts")}{artifactQuery.isSuccess ? ` (${artifacts.length})` : ""}</>}
+          action={artifacts.length > 0 && <button type="button" onClick={() => openView("Artifacts")}>{uiText("View All")}<ChevronRight size={15} /></button>}>
           {displayedArtifacts(true)}
           {downloadError && <p className="experiments-notice" role="alert">{downloadError}</p>}
         </Panel>
       </aside>
 
-        <section className="experiments-run-area" ref={runPanel} aria-label="Run data">
-          <nav className="overview-card experiments-tabs" aria-label="Run views">
+        <section className="experiments-run-area" ref={runPanel} aria-label={uiText("Run data")}>
+          <nav className="overview-card experiments-tabs" aria-label={uiText("Run views")}>
             {views.map(([Icon, label]) => <button key={label} type="button" aria-pressed={view === label} onClick={() => setView(label)}>
-              <Icon size={16} aria-hidden="true" />{label}{label === "Runs" && ` (${runs.length})`}
+              <Icon size={16} aria-hidden="true" />{uiText(label)}{label === "Runs" && ` (${runs.length})`}
             </button>)}
           </nav>
 
-          {showRuns ? <Panel className="experiments-runs experiments-detail-panel" title={<><Play className="experiments-section-icon" size={18} />Runs ({runs.length})</>}>
+          {showRuns ? <Panel className="experiments-runs experiments-detail-panel" title={<><Play className="experiments-section-icon" size={18} />{uiText("Runs (")}{runs.length})</>}>
             <div className="experiments-scroll"><table className="overview-table">
-              <thead><tr><th scope="col"><input type="checkbox" aria-label="Compare all runs on this page" disabled={!pageRuns.length}
+              <thead><tr><th scope="col"><input type="checkbox" aria-label={uiText("Compare all runs on this page")} disabled={!pageRuns.length}
                 checked={pageRuns.length > 0 && checkedOnPage === pageRuns.length}
                 ref={input => { if (input) input.indeterminate = checkedOnPage > 0 && checkedOnPage < pageRuns.length; }}
-                onChange={event => setComparedRuns(pageRuns.map(run => run.run_id), event.target.checked)} /></th><th scope="col">Run #</th><th scope="col">Status</th>
+                onChange={event => setComparedRuns(pageRuns.map(run => run.run_id), event.target.checked)} /></th><th scope="col">{uiText("Run #")}</th><th scope="col">{uiText("Status")}</th>
                 {metrics.map(item => <th key={item.key} scope="col" className="experiments-run-metric"
                   aria-sort={sort?.key === item.key ? (sort.ascending ? "ascending" : "descending") : undefined}>
                   <button type="button" onClick={() => { setSort({ key: item.key, ascending: sort?.key === item.key && !sort.ascending }); setPage(1); }}>
-                    {item.label}<ArrowDownUp size={11} aria-hidden="true" />
+                    {uiText(item.label)}<ArrowDownUp size={11} aria-hidden="true" />
                   </button>
                 </th>)}
-                <th scope="col">Duration</th><th scope="col">Started At</th><th scope="col">Actions</th>
+                <th scope="col">{uiText("Duration")}</th><th scope="col">{uiText("Started At")}</th><th scope="col">{uiText("Actions")}</th>
               </tr></thead>
               <tbody>{pageRuns.map(run => <tr key={run.run_id} data-active={run.run_id === runId}>
-                <td><input type="checkbox" aria-label={`Compare run #${ordinal.get(run.run_id)}`} checked={comparisonIds?.has(run.run_id) ?? false}
+                <td><input type="checkbox" aria-label={uiText(`Compare run #${ordinal.get(run.run_id)}`)} checked={comparisonIds?.has(run.run_id) ?? false}
                   onChange={event => setComparedRuns([run.run_id], event.target.checked)} /></td>
                 <td><button type="button" className="experiments-run-number" aria-pressed={run.run_id === runId}
                   title={run.run_name ?? run.run_id} onClick={() => setActiveRunId(run.run_id)}>#{ordinal.get(run.run_id)}</button></td>
@@ -629,50 +638,50 @@ export function ExperimentsPage() {
                 <td>{run.start_time != null ? <time dateTime={new Date(run.start_time).toISOString()}
                   title={dateTime.format(run.start_time)}>{runTableDate.format(run.start_time)}</time> : "—"}</td>
                 <td><span className="experiments-run-actions">
-                  <button type="button" aria-label={`Inspect run #${ordinal.get(run.run_id)}`} onClick={() => inspectRun(run.run_id)}><Eye size={16} /></button>
-                  <button type="button" aria-label={`Show metrics for run #${ordinal.get(run.run_id)}`} onClick={() => { setActiveRunId(run.run_id); setView("Metrics"); }}><EllipsisVertical size={15} /></button>
+                  <button type="button" aria-label={uiText(`Inspect run #${ordinal.get(run.run_id)}`)} onClick={() => inspectRun(run.run_id)}><Eye size={16} /></button>
+                  <button type="button" aria-label={uiText(`Show metrics for run #${ordinal.get(run.run_id)}`)} onClick={() => { setActiveRunId(run.run_id); setView("Metrics"); }}><EllipsisVertical size={15} /></button>
                 </span></td>
               </tr>)}</tbody>
             </table></div>
             {!runs.length && <p className="experiments-empty">{runMessage}</p>}
             {runs.length > 0 && <footer className="experiments-pagination">
-              <label>Rows per page <select value={rowsPerPage} onChange={event => { setRowsPerPage(Number(event.target.value)); setPage(1); }}>
+              <label>{uiText("Rows per page ")}<select value={rowsPerPage} onChange={event => { setRowsPerPage(Number(event.target.value)); setPage(1); }}>
                 {[5, 10, 20].map(count => <option key={count}>{count}</option>)}
               </select></label>
-              <span>Showing {pageStart + 1}–{Math.min(pageStart + rowsPerPage, runs.length)} of {runs.length} runs</span>
-              <div role="group" aria-label="Run pagination">
-                <button type="button" aria-label="First page" disabled={currentPage === 1} onClick={() => setPage(1)}><ChevronsLeft size={15} /></button>
-                <button type="button" aria-label="Previous page" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={15} /></button>
+              <span>{uiText("Showing ")}{pageStart + 1}–{Math.min(pageStart + rowsPerPage, runs.length)}{uiText(" of ")}{runs.length}{uiText(" runs")}</span>
+              <div role="group" aria-label={uiText("Run pagination")}>
+                <button type="button" aria-label={uiText("First page")} disabled={currentPage === 1} onClick={() => setPage(1)}><ChevronsLeft size={15} /></button>
+                <button type="button" aria-label={uiText("Previous page")} disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={15} /></button>
                 {Array.from({ length: pageCount }, (_, index) => index + 1).map(number =>
                   <button type="button" key={number} aria-current={number === currentPage ? "page" : undefined} onClick={() => setPage(number)}>{number}</button>)}
-                <button type="button" aria-label="Next page" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><ChevronRight size={15} /></button>
+                <button type="button" aria-label={uiText("Next page")} disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><ChevronRight size={15} /></button>
               </div>
             </footer>}
-          </Panel> : <Panel className="experiments-detail-panel" title={<>{views.map(([Icon, label]) => label === view ? <Icon key={label} className="experiments-section-icon" size={18} /> : null)}{view}</>} action={selectedRun && <span className="experiments-detail-run">Run #{ordinal.get(runId) ?? runId.slice(0, 8)}</span>}>
+          </Panel> : <Panel className="experiments-detail-panel" title={<>{views.map(([Icon, label]) => label === view ? <Icon key={label} className="experiments-section-icon" size={18} /> : null)}{view}</>} action={selectedRun && <span className="experiments-detail-run">{uiText("Run #")}{ordinal.get(runId) ?? runId.slice(0, 8)}</span>}>
             {view === "Metrics" && <>
               <Values horizontal columnLabel="Metric" entries={selectedMetricEntries} />
             </>}
             {view === "Parameters" && <>
               <Values horizontal columnLabel="Parameter" entries={params} />
               {selectedExperiment && <details className="experiments-metadata experiments-detail-section">
-                <summary><Info size={18} />Experiment metadata</summary>
+                <summary><Info size={18} />{uiText("Experiment metadata")}</summary>
                 <Values horizontal columnLabel="Property" entries={[["Experiment ID", experimentId], ["Artifact location", selectedExperiment.artifact_location ?? "—"],
                   ["Created", selectedExperiment.created_at ?? "—"], ...Object.entries(selectedExperiment.tags ?? {})]} />
-                {experimentId !== "0" && <button type="button" disabled={deleteMutation.isPending} onClick={() => void removeExperiment(selectedExperiment)}>Delete Experiment</button>}
+                {experimentId !== "0" && <button type="button" disabled={deleteMutation.isPending} onClick={() => void removeExperiment(selectedExperiment)}>{uiText("Delete Experiment")}</button>}
               </details>}
               {selectedRun?.tags && Object.keys(selectedRun.tags).length > 0 && <section className="experiments-detail-section">
-                <h3 className="experiments-subheading"><Tag size={18} />Run Tags<Info size={14} /></h3>
+                <h3 className="experiments-subheading"><Tag size={18} />{uiText("Run Tags")}<Info size={14} /></h3>
                 <Values horizontal columnLabel="Tag" entries={Object.entries(selectedRun.tags)} />
               </section>}
             </>}
             {view === "Artifacts" && <>{displayedArtifacts(false)}{downloadError && <p className="experiments-notice" role="alert">{downloadError}</p>}</>}
             {view === "Models (Registry)" && <>
-              {registeredModels.isPending && runId ? <p className="experiments-empty">Loading registered models…</p> : registeredModels.isError ? <p role="alert" className="experiments-notice">Could not load the model registry.</p> : runModels.length ? <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table">
-                <thead><tr><th scope="col">Model</th><th scope="col">Version</th><th scope="col">Stage</th><th scope="col">Registered</th><th scope="col">Actions</th></tr></thead>
-                <tbody>{runModels.map(model => <tr key={`${model.name}:${model.version}`}><td>{resourceLabel(model.name)}</td><td><span className="health-pill">v{model.version}</span></td><td>{model.stage}</td><td>{model.created_at ? dateTime.format(Date.parse(model.created_at)) : "—"}</td><td><Link className="experiments-panel-link" to={`/app/models?search=${encodeURIComponent(model.name)}`}>View Model<ArrowUpRight size={14} /></Link></td></tr>)}</tbody>
-              </table></div> : <p className="experiments-empty">No model registered from this run.</p>}
-              {selectedRun?.status === "FINISHED" && <details className="experiments-register-section" open={!runModels.length}><summary>Register model from this run</summary><RegisterModel key={runId} run={selectedRun} project={selectedExperiment ? projectTag(selectedExperiment) : undefined} /></details>}
-              <Link className="experiments-panel-link" to="/app/models">Open Model Registry<ArrowUpRight size={14} /></Link>
+              {registeredModels.isPending && runId ? <p className="experiments-empty">{uiText("Loading registered models…")}</p> : registeredModels.isError ? <p role="alert" className="experiments-notice">{uiText("Could not load the model registry.")}</p> : runModels.length ? <div className="experiments-scroll experiments-detail-table-wrap"><table className="overview-table experiments-detail-table">
+                <thead><tr><th scope="col">{uiText("Model")}</th><th scope="col">{uiText("Version")}</th><th scope="col">{uiText("Stage")}</th><th scope="col">{uiText("Registered")}</th><th scope="col">{uiText("Actions")}</th></tr></thead>
+                <tbody>{runModels.map(model => <tr key={`${model.name}:${model.version}`}><td>{resourceLabel(model.name)}</td><td><span className="health-pill">v{model.version}</span></td><td>{model.stage}</td><td>{model.created_at ? dateTime.format(Date.parse(model.created_at)) : "—"}</td><td><Link className="experiments-panel-link" to={`/app/models?search=${encodeURIComponent(model.name)}`}>{uiText("View Model")}<ArrowUpRight size={14} /></Link></td></tr>)}</tbody>
+              </table></div> : <p className="experiments-empty">{uiText("No model registered from this run.")}</p>}
+              {selectedRun?.status === "FINISHED" && <details className="experiments-register-section" open={!runModels.length}><summary>{uiText("Register model from this run")}</summary><RegisterModel key={runId} run={selectedRun} project={selectedExperiment ? projects.data?.find(project => project.id === selectedExperiment.project_id)?.slug ?? (selectedExperiment.project_id === undefined ? projectTag(selectedExperiment) : undefined) : undefined} /></details>}
+              <Link className="experiments-panel-link" to="/app/models">{uiText("Open Model Registry")}<ArrowUpRight size={14} /></Link>
             </>}
           </Panel>}
         </section>

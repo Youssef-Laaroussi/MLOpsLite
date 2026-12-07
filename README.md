@@ -46,31 +46,65 @@
 
 ---
 
-MLOpsLite is an open-source, self-hosted MLOps platform for small teams and
-researchers. It provides a web dashboard, a REST API, and an optional CLI for
-working with datasets, experiments, model versions, and Docker inference services.
+MLOpsLite is an open-source, self-hosted workspace for managing machine learning
+projects, from versioned datasets and tracked experiments to deployed models,
+monitoring, alerts, and AI-assisted operations.
+
+Use the web dashboard for day-to-day work, the REST API for application
+integrations, and the optional CLI for terminal workflows. Your installation
+stores its accounts, metadata, datasets, and model artifacts in PostgreSQL and
+MinIO; MLflow provides experiment tracking and model artifacts.
 
 ## Features
 
-| Area | What MLOpsLite provides |
+| Dashboard section | What you can do |
 | --- | --- |
-| Datasets | CSV, Parquet, and JSON uploads, schema inspection, and SHA-256 version fingerprints. Git/DVC snapshots can be pushed to MinIO and independently restored with SHA-256 verification from the dashboard. |
-| Experiments | Inspect MLflow runs and their metrics in the dashboard. Training runs in your own Python environment or pipeline. |
-| Model Registry | Register a model from a run, sync its metrics, inspect its lineage when available, and manage version stages. Production promotion checks the model artifact and input signature. |
-| Deployments | Run registered models in dedicated Docker containers. Test predictions in the dashboard with model examples, a schema-based form or JSON, and copy cURL/Python integration examples. Rollback checks the target version before stopping the previous container. |
-| Monitoring | Run real Evidently dataset comparisons or configure automatic closed-window monitoring of captured predictions. Pin the reference version, inspect measured drift, submit delayed labels, and track classification/regression quality against registered metrics. |
-| Alerts | Configure rules and delivery channels. Periodic evaluation of alert rules and rollback policies is opt-in. |
-| Settings | Account-backed profile and preferences, revocable sessions, authenticator 2FA, scoped API keys with request counters, verified integrations, and filtered notifications with delivery history. |
+| **Overview** | Follow workspace inventory, model metrics, request volume, latency, error rates, and recent alerts from recorded observations. |
+| **Projects** | Organize datasets, experiments, registered models, and deployments by project, with ownership-scoped resource access. |
+| **Datasets** | Upload CSV, Parquet, or JSON; preview rows and schemas; compare versions; check data quality; and track SHA-256 fingerprints. Push Git/DVC snapshots to MinIO and restore them with integrity verification. |
+| **Experiments** | Track training runs through MLflow, then explore parameters, metrics, metric histories, artifacts, and associated projects in the dashboard. |
+| **Model Registry** | Register models from runs, inspect versions and available lineage, synchronize metrics, and manage lifecycle stages. Validate schema, signature, artifact availability, and model-card completeness before normal Production promotion. |
+| **Deployments** | Serve registered model versions in Docker. Submit predictions using model examples, schema-based forms, or JSON; inspect health and logs; configure Stable/Canary routing; stop services, or roll back after target readiness checks. |
+| **Monitoring** | Compare datasets with Evidently or configure automatic monitoring windows for captured inference. Inspect feature drift and window history, attach delayed ground-truth labels, and measure classification or regression quality. |
+| **Alerts** | Create rules for drift, latency, error rates, and failed deployments. Review, acknowledge, and resolve incidents, with in-app notifications and configured Slack, Discord, or HTTP webhook destinations. |
+| **Services** | Inspect platform services and deployed endpoints, including recorded health, versions, latency, and available resource measurements. |
+| **MLOps Copilot** | Chat with a LangChain assistant that reads workspace records, cites evidence, explains alerts, and drafts code or configuration. Review and confirm supported operations directly in the conversation. |
+| **Settings** | Manage profile, preferences, integrations, notifications, scoped API keys, account activity, sessions, and authenticator 2FA. Instance-wide account, storage, audit, and recovery controls are separate administration tools. |
 
-Find drift in **Monitoring → Run Evaluation** and data version control in
-**Datasets → select a dataset → DVC Version Control**. See the
-[drift guide](docs/monitoring/drift_detection.md) and
-[DVC guide](docs/data/dvc_integration.md) for measured results, setup and limits.
-Configure production windows in **Monitoring → Automatic Monitoring**. The
-[online monitoring guide](docs/monitoring/online_monitoring.md) explains capture,
-pinned references, delayed labels, retention, and internal alerts.
-The [account settings guide](docs/getting-started/account-settings.md) describes
-the eight settings sections, external connection setup, and actual delivery behavior.
+### MLOps Copilot
+
+Connect **Ollama**, **DeepSeek**, **OpenAI**, or an approved **OpenAI-compatible
+endpoint** in **Settings → MLOps Copilot**. Ollama must be deployed separately;
+external providers use your own API key and may charge for usage. No provider is
+enabled by default.
+
+The assistant can read the selected workspace/project context, explain recorded
+metrics, and draft pipelines, Dockerfiles, or CI configurations. For operational
+requests, it can prepare:
+
+- An in-app alert rule for a specific model.
+- A deployment of a registered model version.
+- A stop operation for a running deployment.
+- A rollback to an explicit earlier model version.
+
+Operations run only after **Confirm execution**. The backend checks permissions
+and target state, records the attempt, and returns the actual service result.
+Training pipelines and repository changes remain **drafts for review**; the
+Copilot does not run training jobs, edit repository files, or execute shell commands.
+
+### Explore the workflow
+
+- [Train and deploy an Iris model](examples/iris/README.md).
+- [Version datasets with Git/DVC](docs/data/dvc_integration.md).
+- [Run a drift evaluation](docs/monitoring/drift_detection.md).
+- [Configure inference windows and delayed labels](docs/monitoring/online_monitoring.md).
+- [Configure alert delivery](docs/alerting/notifications.md).
+- [Manage account settings and integrations](docs/getting-started/account-settings.md).
+
+Training runs in your own Python environment or pipeline and is tracked through
+MLflow. Automatic monitoring and alert evaluation depend on enabled monitors,
+rules, and configured schedules. Feature drift alone does not establish a loss
+of predictive quality; measured quality requires ground-truth labels.
 
 ## Quick Start
 
@@ -80,25 +114,38 @@ From a machine with Docker, Docker Compose v2 and Python 3:
 git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git
 cd MLOpsLite
 python3 scripts/configure_local.py
+docker compose build mlite-serving
 docker compose up -d --build
 docker compose ps
 ```
 
-Open the [dashboard](http://localhost:3000). On a fresh installation, MLOpsLite opens
-the setup screen. Read the single-use installation code with
-`docker compose logs mlite-api`, then create your personal account. It becomes
-administrator of this installation; the same account owns the projects you create.
-Use **Settings → Storage** and **Settings → Activity & Logs** to manage the
-installation from the same dashboard. Service health is available in **Services**.
+Open the [dashboard](http://localhost:3000) and use **Sign up** to create an
+account, or **Sign in** on an existing installation. Registration creates a
+standard **USER** account, including the first account; it does not automatically
+grant installation administration.
 
-The configuration command generates unique PostgreSQL, storage and signing secrets in an ignored `.env` file and never overwrites an existing installation. Keep that file private and backed up; changing the signing key also affects encrypted account integrations.
+An installation operator can explicitly designate an existing account as an
+administrator:
 
-Existing installations keep their accounts and data. Follow the
-[Solo setup and migration guide](docs/getting-started/solo-setup.md) to explicitly
-select the personal administrator and assign projects without an owner.
-To train and serve your first model, follow the [Iris walkthrough](examples/iris/README.md).
-It covers building the serving image, configuring artifact storage, and testing a
-prediction and a drift report.
+```bash
+docker compose exec mlite-api mlite instance adopt-solo --username YOUR_USERNAME
+```
+
+Replace `YOUR_USERNAME` with the selected account, then sign out and back in.
+Instance-wide controls appear under **profile → Administration**. See the
+[workspace and administration guide](docs/getting-started/solo-setup.md) for
+registration policy, existing data, and legacy ownership recovery.
+
+The configuration command creates unique database, storage, and signing secrets
+in an ignored `.env` file. It never overwrites an existing `.env`. Keep this file
+private and backed up: replacing the signing key also affects encrypted account
+integrations and authenticator settings. Do not regenerate credentials to upgrade
+an existing installation.
+
+The stack starts the dashboard, API, PostgreSQL, MinIO, and MLflow. The serving
+image is built separately above so that registered models can be deployed later.
+Follow the [Iris walkthrough](examples/iris/README.md) to train a model and exercise
+prediction, data versioning, and drift monitoring.
 
 ### CLI
 
@@ -130,12 +177,26 @@ Object Storage:       MinIO (S3-compatible, self-hosted)
 Experiment Tracking:  MLflow 2.15+
 Data Processing:      Polars & DVC
 ML Observability:     Evidently AI
+AI Copilot:           LangChain with Ollama, DeepSeek, OpenAI-compatible providers
 Frontend:             React 18, TypeScript, Tailwind CSS, Recharts
 Containerization:     Docker & Docker Compose v2
 Testing & Quality:    Pytest, Ruff, MyPy
 ```
 
 ---
+
+## Release Status and Validation
+
+**v0.1.0 is a Community Preview.** The repository includes unit/component tests,
+reproducible acceptance scripts, and public QA reports for classification,
+regression, data versioning, monitoring, alerts, and deployment workflows.
+Simulated checks and real-service acceptance checks are documented separately.
+
+See the [latest QA review](docs/qa/production-review-2026-12-07.md) for the tested
+scope and remaining gaps, including complete provider-to-Docker Copilot action
+coverage, positive administrator checks, sustained load, and backup restoration.
+Use the [readiness checklist](docs/releases/readiness_checklist.md) before planning
+a production deployment.
 
 ## Contributing
 
@@ -145,7 +206,8 @@ We welcome community contributions! Please read our guidelines before opening pu
 2. **[Code of Conduct](CODE_OF_CONDUCT.md)**: Community standards.
 
 > [!IMPORTANT]
-> **Branch Strategy**: All pull requests must target the **`dev`** branch (`feature/*` -> `dev`). The **`main`** branch is protected and strictly reserved for stable production releases.
+> **Branch Strategy**: Target **`dev`** for contributions (`feature/*` → `dev`).
+> **`main`** is the published baseline; release status is stated above and in the release notes.
 
 ---
 

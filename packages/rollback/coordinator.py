@@ -302,7 +302,8 @@ class RollbackCoordinator:
 
         # Start the container
         try:
-            container_info = self.docker.run_inference_container(
+            container_info = await asyncio.to_thread(
+                self.docker.run_inference_container,
                 model_name=model_name,
                 model_version=target_version,
                 host_port=new_port,

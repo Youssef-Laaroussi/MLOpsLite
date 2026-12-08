@@ -80,7 +80,8 @@ class DeploymentService:
         await self.session.flush()
 
         try:
-            container_info = self.docker_manager.run_inference_container(
+            container_info = await asyncio.to_thread(
+                self.docker_manager.run_inference_container,
                 model_name=model_name,
                 model_version=model_version,
                 host_port=allocated_port,

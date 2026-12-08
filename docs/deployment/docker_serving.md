@@ -14,6 +14,58 @@ MLOpsLite packages and deploys registered machine learning models into dedicated
 
 ---
 
+## Model execution boundary
+
+Model loading can execute Python code. Runtime validation checks model behavior;
+it does not certify that a model is safe or free from malicious code.
+
+The API copies a snapshot from the installation's managed S3 artifact bucket,
+without loading it. Snapshots are limited to 512 MiB and 10,000 files and reject
+paths outside the managed bucket and path traversal. Raw local paths and external
+artifact stores are not supported by this execution path. Custom bucket names
+must be configured with `MINIO_MLFLOW_BUCKET` in the API environment.
+
+- Validation runs in a disposable container with networking disabled, a 90 second
+  execution timeout, 1 GiB memory, one CPU, and 128 processes. It never falls back
+  to loading code in the API. Container cleanup also runs on failure and timeout.
+- Validation and serving containers run as UID/GID 1000, drop all Linux
+  capabilities, and use `no-new-privileges`. They receive no database, S3/MinIO,
+  tracking, or API signing credentials, and no host directory or Docker socket
+  mounts. Docker client proxy credentials are not inherited either.
+- Serving loads the copied local model, not a remote artifact URI. It uses the
+  internal `mlite-serving-network`, shared with the API but not PostgreSQL,
+  MinIO, or MLflow. Its per-deployment inference token is still required for
+  API prediction and metadata requests.
+
+The API still controls Docker and holds storage credentials. Keep it protected.
+Serving containers can reach the API and other models on the serving network;
+this is not a strong hostile multi-tenant sandbox. Docker shares the host kernel,
+and writable container layers need host disk monitoring/quotas. Only admit
+trusted users/models; use a separate VM or stronger sandbox for arbitrary public
+model execution. Models that download dependencies or remote data at load time
+must be packaged to run offline first.
+
+### Upgrade an existing installation
+
+```bash
+docker compose build mlite-serving
+docker compose up -d --build mlite-api
+```
+
+Stop and redeploy existing model deployments through MLOpsLite. Rebuilding an
+image does not update their existing environment or network, so old containers
+retain their previous access until replaced. Re-run model validation; cached
+reports from the previous execution policy are not reused. Keep the existing
+`.env` and data volumes.
+
+To exercise the execution boundary with disposable Docker containers:
+
+```bash
+MLITE_TEST_DOCKER=1 pytest tests/integration/test_model_isolation.py
+```
+
+---
+
 ## Container Architecture
 
 Each deployed model runs inside an isolated container with the following stack:
@@ -28,7 +80,7 @@ Each deployed model runs inside an isolated container with the following stack:
 │    ├── GET  /health      (Readiness / Liveness probe)  │
 │    └── Logger            (Async inference telemetry)   │
 │                                                        │
-│  Model Engine (Pickle, ONNX, MLflow PyFunc)            │
+│  Model Engine (local MLflow PyFunc snapshot)          │
 │  Base: Python 3.12-slim, libgomp1, Uvicorn             │
 └────────────────────────────────────────────────────────┘
           ▲

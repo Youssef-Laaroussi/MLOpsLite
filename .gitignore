@@ -88,6 +88,9 @@ minio_data/
 .dvc/config.local
 
 # Secrets, Credentials & Environment Variables
+.aws/
+.codex/
+.agents/
 .env
 .env.*
 !.env.example

@@ -1,19 +1,17 @@
 """One production-readiness policy shared by API reads and stage transitions."""
+
 import asyncio
-from datetime import UTC, datetime
 import hashlib
 import json
 import logging
-from pathlib import Path
-import subprocess
-import sys
-import tempfile
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from packages.core.models.model_registry import ModelValidationReport, ModelVersion
 
-CHECKS = ("schema_valid", "signature_valid", "artifact_available", "model_card_complete")
+from packages.core.models.model_registry import ModelValidationReport, ModelVersion
+from packages.registry.validation_report import CHECKS, pending_report
+
 _slots = asyncio.Semaphore(2)
 logger = logging.getLogger(__name__)
 
@@ -24,33 +22,25 @@ class PromotionBlocked(Exception):
         super().__init__("Production requires all four validation checks to pass.")
 
 
-def pending_report() -> dict:
-    return {"status": "not_checked", "checked_at": None, "artifact_available": False, "signature": None,
-            "model_card": {"complete": False, "missing": ["Run validation first"]},
-            "checks": dict.fromkeys(CHECKS, None), "check_details": dict.fromkeys(CHECKS, "Run validation first"),
-            "passed": 0, "total": 4, "ready": False}
-
-
 def _execute(payload: dict) -> dict:
-    with tempfile.TemporaryDirectory(prefix="mlite-validation-") as workspace:
-        output = Path(workspace) / "report.json"
-        try:
-            result = subprocess.run(
-                [sys.executable, "-m", "packages.registry.validation_worker", str(output)],
-                input=json.dumps(payload), text=True, capture_output=True, timeout=90,
-                env=None,
-            )
-            if result.returncode != 0 or not output.exists():
-                raise RuntimeError("Validation worker failed")
-            return json.loads(output.read_text())
-        except (subprocess.TimeoutExpired, RuntimeError, ValueError, OSError) as exc:
-            logger.warning("Model validation worker did not complete: %s", type(exc).__name__)
-            report = pending_report()
-            report.update(status="failed", checked_at=datetime.now(UTC).isoformat(),
-                          model_card={"complete": False, "missing": ["Runtime validation did not complete"]},
-                          checks=dict.fromkeys(CHECKS, False),
-                          check_details=dict.fromkeys(CHECKS, "Validation exceeded 90 seconds" if isinstance(exc, subprocess.TimeoutExpired) else "Validation worker failed; retry or inspect API logs"))
-            return report
+    from packages.deployment.docker_manager import DockerManager
+
+    try:
+        return DockerManager().validate_model(payload)
+    except Exception as exc:
+        # Fail closed. Never fall back to loading a model in the API process.
+        logger.warning("Isolated model validation failed: %s", type(exc).__name__)
+        report = pending_report()
+        report.update(
+            status="failed",
+            checked_at=datetime.now(UTC).isoformat(),
+            model_card={"complete": False, "missing": ["Isolated validation did not complete"]},
+            checks=dict.fromkeys(CHECKS, False),
+            check_details=dict.fromkeys(
+                CHECKS, "Isolated validation failed; check Docker, rebuild mlite-serving, and retry"
+            ),
+        )
+        return report
 
 
 class ModelValidationService:
@@ -58,16 +48,29 @@ class ModelValidationService:
         self.session = session
 
     async def check(self, version: ModelVersion, *, force: bool = False) -> dict:
-        payload = {"uri": version.mlflow_model_uri, "run_id": version.mlflow_run_id, "metrics": version.metrics or {}}
-        fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+        payload = {
+            "uri": version.mlflow_model_uri or version.artifact_path,
+            "run_id": version.mlflow_run_id,
+            "metrics": version.metrics or {},
+        }
+        fingerprint = hashlib.sha256(
+            json.dumps({"policy": "isolated-v1", **payload}, sort_keys=True).encode()
+        ).hexdigest()
         if not force:
-            saved = await self.session.scalar(select(ModelValidationReport).where(
-                ModelValidationReport.version_id == version.id,
-                ModelValidationReport.fingerprint == fingerprint,
-            ).order_by(ModelValidationReport.created_at.desc()).limit(1))
+            saved = await self.session.scalar(
+                select(ModelValidationReport)
+                .where(
+                    ModelValidationReport.version_id == version.id,
+                    ModelValidationReport.fingerprint == fingerprint,
+                )
+                .order_by(ModelValidationReport.created_at.desc())
+                .limit(1)
+            )
             return saved.report if saved else pending_report()
         async with _slots:
             report = await asyncio.to_thread(_execute, payload)
-        self.session.add(ModelValidationReport(version_id=version.id, fingerprint=fingerprint, report=report))
+        self.session.add(
+            ModelValidationReport(version_id=version.id, fingerprint=fingerprint, report=report)
+        )
         await self.session.flush()
         return report

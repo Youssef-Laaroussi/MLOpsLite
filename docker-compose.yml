@@ -147,6 +147,7 @@ services:
       MINIO_DATASETS_BUCKET: ${MINIO_DATASETS_BUCKET:-mlite-datasets}
       MINIO_EVALUATIONS_BUCKET: ${MINIO_EVALUATIONS_BUCKET:-mlite-evaluations}
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-mlite_minio_admin}
+      MINIO_MLFLOW_BUCKET: ${MINIO_MLFLOW_BUCKET:-mlflow-artifacts}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?Run python3 scripts/configure_local.py or configure MINIO_ROOT_PASSWORD in .env}
       MLFLOW_TRACKING_URI: http://mlflow:5000
       SECRET_KEY: ${SECRET_KEY:?Run python3 scripts/configure_local.py or configure SECRET_KEY in .env}
@@ -174,6 +175,7 @@ services:
       - "${API_PORT:-8000}:8000"
     networks:
       - mlite-network
+      - mlite-serving-network
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 10s
@@ -215,6 +217,10 @@ services:
 # Networks & Persistent Volumes
 # ------------------------------------------------------------------------------
 networks:
+  mlite-serving-network:
+    name: mlite-serving-network
+    driver: bridge
+    internal: true
   mlite-network:
     name: mlite-network
     driver: bridge

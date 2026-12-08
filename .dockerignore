@@ -3,6 +3,10 @@ yzmenv/
 venv/
 .venv/
 env/
+**/.venv/
+**/venv/
+**/yzmenv/
+**/node_modules/
 
 # Git & IDE
 .git
@@ -42,6 +46,7 @@ mlite.db
 **/.env.*
 .mlite/
 .aws/
+.codex/
 secrets/
 backups/
 *.dump

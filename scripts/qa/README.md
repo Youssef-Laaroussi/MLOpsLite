@@ -1,5 +1,37 @@
 # Acceptation réelle du parcours Solo
 
+## Test complet de l’isolation des modèles
+
+Après la mise à jour des services et de l’image `mlite/serving:latest` :
+
+```bash
+python scripts/qa/model_security_acceptance.py --credentials-file secrets/admin.local.json
+```
+
+Pour utiliser un nouveau compte USER jetable, si l’inscription est ouverte :
+
+```bash
+python scripts/qa/model_security_acceptance.py --create-test-account
+```
+
+Ses identifiants restent dans `secrets/qa/security-iris-*/account.json` avec les
+permissions `0600`. Le jeu complet Iris est fourni localement par scikit-learn.
+
+Ce scénario crée un projet `security-iris-*` dans le compte fourni, charge les
+150 observations Iris, entraîne une régression logistique, enregistre et valide
+le modèle, puis teste ses prédictions via la vraie API. Il conserve cette démo
+Iris active. Un second modèle de contrôle vérifie, depuis le conteneur, l’absence
+de secrets et de socket Docker ainsi que le refus des connexions à PostgreSQL,
+MinIO, MLflow et Internet. Ce second déploiement est arrêté après le test.
+Le scénario vérifie aussi le refus des accès anonymes, des entrées invalides et
+des chemins locaux de modèle, et l’échec sûr lorsque Docker est indisponible.
+
+Le rapport reste dans `secrets/qa/security-iris-*/report.json`, ignoré par Git.
+Les identifiants ne sont ni affichés ni enregistrés dans le rapport. Ce scénario
+utilise Docker et les vrais services locaux ; ce n’est pas un test avec mocks.
+
+## Campagne Solo existante
+
 Ces scripts utilisent la vraie API, PostgreSQL, MinIO, MLflow et Docker de
 l’installation locale. Ils créent un compte USER de test et des ressources
 préfixées `qa-solo-`. Ils ne remplacent pas les tests unitaires.

@@ -4,9 +4,13 @@ Interacts with the local Docker daemon to orchestrate model serving containers
 and collect live resource utilization metrics (CPU, Memory, I/O).
 """
 
+import io
+import json
 import logging
-import os
+import tarfile
 from typing import Any
+
+from packages.deployment.artifact_bundle import MODEL_PATH, artifact_bundle
 
 logger = logging.getLogger(__name__)
 
@@ -25,19 +29,13 @@ except ImportError:
 
 
 def serving_environment(model_version, token: str | None = None) -> dict[str, str]:
-    """Pass the registered artifact and storage configuration to a serving container."""
+    """Describe the source artifact; the manager replaces it with a local snapshot."""
     uri = model_version.mlflow_model_uri or model_version.artifact_path
     if not uri:
         raise ValueError("The registered version has no model artifact.")
     env = {"MODEL_ARTIFACT_PATH": uri}
     if token:
         env["MLITE_SERVING_TOKEN"] = token
-    for key in ("MLFLOW_TRACKING_URI", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_DEFAULT_REGION"):
-        if os.getenv(key):
-            env[key] = os.environ[key]
-    endpoint = os.getenv("MLFLOW_S3_ENDPOINT_URL") or os.getenv("MINIO_ENDPOINT")
-    if endpoint:
-        env["MLFLOW_S3_ENDPOINT_URL"] = endpoint
     return env
 
 
@@ -45,6 +43,86 @@ class DockerManager:
     """Manages Docker inference containers via the Docker SDK."""
 
     DEFAULT_IMAGE = "mlite/serving:latest"
+
+    @staticmethod
+    def isolation_options() -> dict[str, Any]:
+        """No host mounts, inherited credentials, privileges, or unlimited forks."""
+        from docker.types import LogConfig, Ulimit
+
+        return {
+            "user": "1000:1000",
+            "cap_drop": ["ALL"],
+            "security_opt": ["no-new-privileges:true"],
+            "pids_limit": 128,
+            "ulimits": [Ulimit(name="fsize", soft=536870912, hard=536870912)],
+            "log_config": LogConfig(type="json-file", config={"max-size": "1m", "max-file": "1"}),
+            "environment": {"AWS_EC2_METADATA_DISABLED": "true", "HOME": "/tmp"},
+            "use_config_proxy": False,
+        }
+
+    def _require_isolated_image(self, image: str) -> None:
+        if not self.is_available:
+            raise RuntimeError("Docker is required for isolated model execution.")
+        labels = self.client.images.get(image).labels
+        if (
+            labels.get("org.mlite.artifact-snapshot") != "1"
+            or labels.get("org.mlite.serving-auth") != "1"
+        ):
+            raise RuntimeError("Rebuild mlite-serving: isolated artifact snapshots are required.")
+
+    def validate_model(self, payload: dict) -> dict:
+        """Execute validation offline, with no API environment or Docker socket."""
+        self._require_isolated_image(self.DEFAULT_IMAGE)
+        container = None
+        try:
+            with artifact_bundle(payload.get("uri"), payload) as bundle:
+                container = self.client.containers.create(
+                    self.DEFAULT_IMAGE,
+                    command=[
+                        "python",
+                        "-m",
+                        "packages.registry.validation_worker",
+                        "/app/bundle/job.json",
+                        "/tmp/report.json",
+                    ],
+                    network_mode="none",
+                    mem_limit="1g",
+                    nano_cpus=1_000_000_000,
+                    **self.isolation_options(),
+                )
+                if not container.put_archive("/app", bundle):
+                    raise RuntimeError("Could not copy the validation snapshot.")
+            container.start()
+            if container.wait(timeout=90).get("StatusCode") != 0:
+                raise RuntimeError("Isolated validation worker failed.")
+            chunks, stat = container.get_archive("/tmp/report.json")
+            if stat.get("size", 0) > 65536:
+                raise ValueError("Validation report is too large.")
+            data = bytearray()
+            for chunk in chunks:
+                data.extend(chunk)
+                if len(data) > 131072:
+                    raise ValueError("Validation report archive is too large.")
+            with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+                member = archive.next()
+                if member is None or not member.isfile() or member.size > 65536:
+                    raise ValueError("Invalid validation report.")
+                report = json.load(archive.extractfile(member))
+            from packages.registry.validation import CHECKS
+
+            if not isinstance(report, dict) or set(report.get("checks", {})) != set(CHECKS):
+                raise ValueError("Invalid validation checks.")
+            if any(type(value) is not bool for value in report["checks"].values()):
+                raise ValueError("Invalid validation result.")
+            report.update(
+                passed=sum(report["checks"].values()),
+                total=len(CHECKS),
+                ready=all(report["checks"].values()),
+            )
+            return report
+        finally:
+            if container is not None:
+                container.remove(force=True, v=True)
 
     def __init__(self, client: Any = None) -> None:
         self._client = client
@@ -84,24 +162,32 @@ class DockerManager:
     ) -> dict[str, Any]:
         """Launch an inference container bound to host_port."""
         container_name = f"mlite-{model_name}-v{model_version}-{host_port}"
-        env = environment or {}
+        source = (environment or {}).get("MODEL_ARTIFACT_PATH")
+        options = self.isolation_options()
+        env = options.pop("environment")
+        if (environment or {}).get("MLITE_SERVING_TOKEN"):
+            env["MLITE_SERVING_TOKEN"] = environment["MLITE_SERVING_TOKEN"]
         env.update(
             {
                 "MODEL_NAME": model_name,
                 "MODEL_VERSION": str(model_version),
                 "PORT": "8000",
+                "MODEL_ARTIFACT_PATH": MODEL_PATH,
             }
         )
 
         if not self.is_available:
-            logger.error("Docker daemon is not available or reachable; cannot run container %s", container_name)
+            logger.error(
+                "Docker daemon is not available or reachable; cannot run container %s",
+                container_name,
+            )
             raise RuntimeError(
                 f"Docker daemon is not available or reachable. Cannot launch inference container for {model_name} v{model_version}."
             )
 
+        container = None
         try:
-            if self.client.images.get(image).labels.get("org.mlite.serving-auth") != "1":
-                raise RuntimeError("Rebuild mlite-serving before deploying: authenticated inference is required.")
+            self._require_isolated_image(image)
             # Clean up existing container with same name if any
             try:
                 old_c = self.client.containers.get(container_name)
@@ -110,17 +196,21 @@ class DockerManager:
             except Exception:
                 pass
 
-            # Connect to mlite-network if available so other containers and API can reach it
+            # Model code must not share the database/storage/tracking network.
             network_name = None
             try:
                 for net in self.client.networks.list():
-                    if "mlite-network" in net.name or net.name.endswith("_mlite-network"):
+                    if net.name == "mlite-serving-network" and net.attrs.get("Internal") is True:
                         network_name = net.name
                         break
             except Exception:
                 pass
+            if network_name is None:
+                raise RuntimeError(
+                    "The isolated mlite-serving-network is required. Update Docker Compose first."
+                )
 
-            container = self.client.containers.run(
+            container = self.client.containers.create(
                 image=image,
                 name=container_name,
                 detach=True,
@@ -130,7 +220,12 @@ class DockerManager:
                 nano_cpus=int(cpu_limit * 1e9),
                 restart_policy={"Name": "on-failure", "MaximumRetryCount": 3},
                 network=network_name,
+                **options,
             )
+            with artifact_bundle(source) as bundle:
+                if not container.put_archive("/app", bundle):
+                    raise RuntimeError("Could not copy the model snapshot.")
+            container.start()
             return {
                 "container_id": container.id,
                 "name": container.name,
@@ -139,6 +234,8 @@ class DockerManager:
                 "simulated": False,
             }
         except Exception as e:
+            if container is not None:
+                container.remove(force=True, v=True)
             logger.error("Failed to run container %s: %s", container_name, e)
             raise RuntimeError(f"Docker container launch failed: {e}") from e
 

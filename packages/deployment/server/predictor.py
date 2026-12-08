@@ -35,18 +35,24 @@ class BasePredictor:
             logger.error("No model artifact configured")
             return False
 
-        if self.artifact_path.startswith(("runs:/", "models:/", "s3://", "mlflow-artifacts:/")):
+        if Path(self.artifact_path).is_dir():
             try:
                 import mlflow.pyfunc
 
                 self._model = mlflow.pyfunc.load_model(self.artifact_path)
                 schema = self._model.metadata.get_input_schema()
-                self._feature_names = schema.input_names() if schema and schema.has_input_names() else []
+                self._feature_names = (
+                    schema.input_names() if schema and schema.has_input_names() else []
+                )
                 self._loaded = True
                 return True
             except Exception:
                 logger.exception("Failed to load the registered MLflow model")
                 return False
+
+        if self.artifact_path.startswith(("runs:/", "models:/", "s3://", "mlflow-artifacts:/")):
+            logger.error("Remote models must be copied to an isolated snapshot before loading")
+            return False
 
         if not Path(self.artifact_path).is_file():
             logger.error("Model artifact is missing: %s", self.artifact_path)
@@ -131,15 +137,25 @@ class BasePredictor:
         from packages.deployment.input_contract import describe_manifest
 
         manifest = getattr(self._model, "metadata", None)
-        contract = describe_manifest(manifest) if manifest is not None else {
-            "features": [{"name": name, "dtype": "unknown", "required": True}
-                         for name in getattr(self._model, "feature_names_in_", self._feature_names)],
-            "input_schema": [], "output_schema": [],
-            "task": None, "framework": self.framework,
-        }
+        contract = (
+            describe_manifest(manifest)
+            if manifest is not None
+            else {
+                "features": [
+                    {"name": name, "dtype": "unknown", "required": True}
+                    for name in getattr(self._model, "feature_names_in_", self._feature_names)
+                ],
+                "input_schema": [],
+                "output_schema": [],
+                "task": None,
+                "framework": self.framework,
+            }
+        )
         estimator_type = getattr(self._model, "_estimator_type", None)
         if contract["task"] is None:
-            contract["task"] = {"classifier": "classification", "regressor": "regression"}.get(estimator_type)
+            contract["task"] = {"classifier": "classification", "regressor": "regression"}.get(
+                estimator_type
+            )
         return {
             "model": self.model_name,
             "version": str(self.model_version),

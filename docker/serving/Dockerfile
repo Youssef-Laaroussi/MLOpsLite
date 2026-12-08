@@ -49,3 +49,4 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
 # Start Uvicorn serving
 CMD ["uvicorn", "packages.deployment.server.app:app", "--host", "0.0.0.0", "--port", "8000"]
 LABEL org.mlite.serving-auth="1"
+LABEL org.mlite.artifact-snapshot="1"

@@ -147,6 +147,11 @@ image is built separately above so that registered models can be deployed later.
 Follow the [Iris walkthrough](examples/iris/README.md) to train a model and exercise
 prediction, data versioning, and drift monitoring.
 
+Models are loaded from local artifact snapshots inside separate containers;
+storage credentials stay in the API. See the [model execution boundary and
+upgrade instructions](docs/deployment/docker_serving.md#model-execution-boundary)
+before upgrading existing deployments or accepting models from other users.
+
 ### CLI
 
 Use the CLI included in the running API container:

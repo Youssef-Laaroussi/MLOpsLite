@@ -56,7 +56,7 @@ export const CliAndDocs: React.FC<{ installCommand: string }> = ({ installComman
             <div className="space-y-6 p-5 sm:p-7">
               <div aria-live="polite">
                 <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">{uiText(examples[selected].label)}</div>
-                <div className="mt-3 overflow-x-auto rounded-xl bg-slate-950/60 px-4 py-5 font-mono text-sm sm:text-base"><span className="text-[#3BB48C]">$ </span>{examples[selected].command}</div>
+                <div className="mt-3 overflow-x-auto rounded-xl bg-slate-950/60 px-4 py-5 font-mono text-sm sm:text-base"><span className="text-[#3BB48C]">$ </span><span className="font-semibold text-[#77D8B5]">mlite</span><span className="text-slate-100">{examples[selected].command.slice("mlite".length)}</span></div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <p className="max-w-xs text-sm leading-6 text-slate-300">{uiText(examples[selected].description)}</p>
@@ -92,7 +92,11 @@ export const CliAndDocs: React.FC<{ installCommand: string }> = ({ installComman
               <span className="flex items-center gap-2.5 font-mono text-sm text-[#77D8B5]"><Terminal size={18} /> Docker Compose</span>
               {copyButton(installCommand)}
             </div>
-            <pre className="overflow-x-auto px-5 py-6 font-mono text-xs leading-7 sm:px-7 sm:text-sm">{installCommand.split(" && ").map((command, index) => <React.Fragment key={command}><span className="select-none text-[#3BB48C]">$ </span>{command}{index < installCommand.split(" && ").length - 1 ? "\n" : ""}</React.Fragment>)}</pre>
+            <pre className="overflow-x-auto px-5 py-6 font-mono text-xs leading-7 sm:px-7 sm:text-sm">{installCommand.split(" && ").map((command, index, commands) => {
+              const split = command.indexOf(" ");
+              const name = split < 0 ? command : command.slice(0, split);
+              return <React.Fragment key={command}><span className="select-none text-[#3BB48C]">$ </span><span className="font-semibold text-[#77D8B5]">{name}</span><span className="text-slate-100">{split < 0 ? "" : command.slice(split)}</span>{index < commands.length - 1 ? "\n" : ""}</React.Fragment>;
+            })}</pre>
             {copyError && <p role="status" className="px-5 pb-4 text-xs text-slate-300">{uiText("Copy is unavailable in this browser. Select the command to copy it.")}</p>}
           </div>
         </div>

@@ -1,0 +1,17 @@
+.ml-lifecycle-loop {
+  display: block;
+  overflow: visible;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.ml-loop-pulse {
+  animation: ml-loop-travel 7s linear infinite;
+}
+
+@keyframes ml-loop-travel {
+  to { stroke-dashoffset: -100; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-loop-pulse { animation: none; }
+}

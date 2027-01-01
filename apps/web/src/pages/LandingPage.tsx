@@ -1,5 +1,6 @@
 import { PublicSurface } from "../context/PublicTheme";
 import { LandingNavigation } from "../components/LandingNavigation";
+import { MlLifecycleLoop } from "../components/MlLifecycleLoop";
 import { CliAndDocs } from "../components/CliAndDocs";
 import { uiText, useUiLanguage } from "../i18n";
 import React, { useState, useEffect, useRef } from "react";
@@ -369,23 +370,13 @@ export const LandingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* ── Right Column: 3D Isometric MLOps Illustration ── */}
+            {/* ── Right Column: ML lifecycle ── */}
             <div className="lg:col-span-6 relative flex items-center justify-center pt-4 lg:pt-6">
               {/* Soft Ambient Glow */}
               <div className="absolute w-[30rem] h-[30rem] bg-gradient-to-tr from-[#3BB48C]/20 via-teal-100/35 to-emerald-200/15 rounded-full blur-3xl pointer-events-none -z-10 animate-pulse-soft" />
 
-              {/* Clean 3D Isometric Illustration with subtle organic levitation */}
-              <div className="relative w-full max-w-xl group transition-transform duration-700 hover:scale-[1.02] animate-float-slow">
-                <img
-                  src="/hero-isometric.jpg"
-                  alt={uiText("MLOpsLite Real-time MLOps Platform Isometric Illustration")}
-                  className="w-full h-auto object-contain block select-none mix-blend-multiply"
-                  style={{
-                    WebkitMaskImage: "radial-gradient(ellipse at 50% 50%, black 65%, transparent 92%)",
-                    maskImage: "radial-gradient(ellipse at 50% 50%, black 65%, transparent 92%)",
-                  }}
-                  loading="eager"
-                />
+              <div className="relative w-full max-w-[720px] translate-y-4 lg:w-[calc(100%+2rem)] lg:shrink-0 lg:translate-x-2">
+                <MlLifecycleLoop />
               </div>
             </div>
           </div>

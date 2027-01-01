@@ -14,8 +14,14 @@ const guides: Record<string, { title: string; intro: string; sections: { title: 
     { title: "Explore the lifecycle", text: "Track a training run with MLflow, register its model in Model Registry, then create a deployment and inspect monitoring." }
   ] },
   cli: { title: "CLI Reference", intro: "Use the mlite command line interface to work with your installation.", sections: [
-    { title: "Install the CLI", text: "From the repository root, install the Python package in your virtual environment.", code: "python3 -m pip install -e .\nmlite --help" },
-    { title: "Connect and inspect", text: "Start the platform and sign in to access workspace resources.", code: "mlite login\nmlite status\nmlite data list\nmlite experiment list\nmlite model list\nmlite deployment list" },
+    { title: "Install the CLI", text: "From the repository root, install the Python package in your virtual environment.", code: "python3 -m pip install -e ." },
+    { title: "Explore available commands", text: "Display the CLI command groups and available options.", code: "mlite --help" },
+    { title: "Sign in", text: "Connect to your running MLOpsLite installation using your account.", code: "mlite login" },
+    { title: "Check platform status", text: "Inspect the status of the platform services before working with resources.", code: "mlite status" },
+    { title: "List datasets", text: "Show the datasets registered in your workspace.", code: "mlite data list" },
+    { title: "List experiments", text: "Browse the experiments tracked in your workspace.", code: "mlite experiment list" },
+    { title: "List models", text: "Inspect registered models and their lifecycle stages.", code: "mlite model list" },
+    { title: "List deployments", text: "View recorded model deployments and their status.", code: "mlite deployment list" },
     { title: "Command help", text: "Use --help to see the options supported by each command.", code: "mlite model --help" }
   ] },
   api: { title: "REST API", intro: "Integrate applications with the MLOpsLite API.", sections: [
@@ -51,6 +57,17 @@ const categories = [
 ];
 
 const details: Record<string, string[]> = {
+  cli: [
+    "Use a virtual environment. Editable installation makes mlite available from your local source.",
+    "View command groups and available options.",
+    "Create your account in the dashboard first, then sign in to access workspace resources.",
+    "Check service availability when connecting or troubleshooting a failed request.",
+    "Find registered datasets before starting a new training workflow.",
+    "Locate tracked experiments and compare runs in the dashboard.",
+    "Find registered models and review their lifecycle stages.",
+    "Review deployment status and locate existing endpoints.",
+    "Display model commands and their supported options."
+  ],
   datasets: ["Check the inferred column types and missing values before using a dataset for training. Each upload can be tracked as a version.", "Keep the reference version used during training available when comparing incoming data. DVC snapshots can be stored and restored through the platform."],
   experiments: ["Select the relevant project and compare runs by their recorded metrics. Parameters and artifacts help explain how a result was produced."],
   models: ["Inspect the model signature and available artifacts before promoting a version. The registry links model versions to their recorded training runs when that information is available."],
@@ -70,11 +87,6 @@ const details: Record<string, string[]> = {
     "Begin with the installation guide. The dashboard brings together projects, datasets, experiments and deployed models.",
     "A project groups related resources. Give it a recognizable name, then add a dataset and inspect its columns before training.",
     "Log parameters and metrics from your training code. After registering a model version, use Deployments to start serving and Monitoring to review observations."
-  ],
-  cli: [
-    "Use a virtual environment to keep the CLI dependencies separate from your other Python projects.",
-    "The list commands show resources available to the signed-in account. Your local API must be running for workspace commands.",
-    "Add --help after a command group to discover its available operations and options."
   ],
   architecture: [
     "The browser communicates with FastAPI. The API coordinates project resources and returns data to the dashboard.",

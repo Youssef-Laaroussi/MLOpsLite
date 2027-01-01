@@ -25,6 +25,8 @@
 .public-surface[data-public-theme="dark"] :is(
   [class~="text-[#1A7456]"], [class~="text-[#096235]"]
 ) { color: #77d8b5 !important; }
+.public-surface[data-public-theme="dark"] [class~="from-[#F2F5FA]"] { background: #202d40 !important; }
+.public-surface[data-public-theme="dark"] [class~="text-[#294563]"] { color: #b6cce8 !important; }
 .public-surface[data-public-theme="dark"] :is(
   [class~="bg-[#e7f5e7]"], [class~="bg-emerald-50"], [class~="bg-teal-50"]
 ) { background-color: #203d35 !important; }

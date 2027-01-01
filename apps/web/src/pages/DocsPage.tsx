@@ -1,9 +1,18 @@
 import { PublicSurface, PublicThemeToggle } from "../context/PublicTheme";
 import React from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BookOpen, Check, Copy, FileCode2, Layers, Search, Star, Terminal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, Copy, FileCode2, Info, Layers, Search, Star, Terminal, X } from "lucide-react";
 
-const guides: Record<string, { title: string; intro: string; sections: { title: string; text: string; code?: string }[] }> = {
+type GuideSection = {
+  title: string;
+  text: string;
+  code?: string;
+  concepts?: [string, string][];
+  steps?: string[];
+  expected?: string;
+  note?: string;
+};
+const guides: Record<string, { title: string; intro: string; sections: GuideSection[] }> = {
   installation: { title: "Installation", intro: "Run MLOpsLite on your own machine with Docker Compose.", sections: [
     { title: "Prerequisites", text: "Install Docker Engine with Compose v2, Git and Python 3.12 or newer." },
     { title: "Start the platform", text: "Clone the repository, configure the installation and start the services.", code: "git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git\ncd MLOpsLite\npython3 scripts/configure_local.py\ndocker compose build mlite-serving\ndocker compose up -d --build" },
@@ -89,6 +98,123 @@ const guides: Record<string, { title: string; intro: string; sections: { title: 
   contributing: { title: "Contributing", intro: "Help improve MLOpsLite.", sections: [{ title: "Contribute", text: "Fork the repository, create a branch, make your changes and open a pull request. The repository's CONTRIBUTING.md contains the full contribution guide." }] },
   faq: { title: "FAQ", intro: "Common questions about MLOpsLite.", sections: [{ title: "Is it self-hosted?", text: "Yes. The platform runs on your infrastructure using Docker Compose." }, { title: "Can I use a CLI?", text: "Yes. Install the mlite Python package and use its commands to interact with the platform." }] }
 };
+
+const platformContext: Record<string, { why: string; concepts: [string, string][] }> = {
+  projects: {
+    why: "A project brings related ML resources together. Use the portfolio to find a workload and its detail view to follow the data, runs, models and deployments associated with it.",
+    concepts: [["Project portfolio", "The searchable collection of projects in your workspace."], ["Project resources", "Datasets, runs, models and deployments shown in the project detail view."], ["Lineage", "Recorded links between a model version and its training inputs."]]
+  },
+  datasets: {
+    why: "Training data changes over time. Tracking versions lets you identify the data used for an experiment and compare it with later uploads.",
+    concepts: [["Dataset", "A named collection of tabular data associated with a project."], ["Version lineage", "The recorded history of uploaded versions."], ["DVC snapshot", "A Git and DVC snapshot that can be pushed to storage and checked by restoring its data."]]
+  },
+  experiments: {
+    why: "Training runs are easier to compare when parameters, metrics and artifacts are recorded together. The experiment view helps you identify a candidate for registration.",
+    concepts: [["Experiment", "A group of related training runs."], ["Run", "One execution with its recorded parameters and metrics."], ["Artifact", "A file produced by a run, such as a model or report."]]
+  },
+  models: {
+    why: "The registry organizes trained models into named versions. It helps you inspect a candidate, trace its origin and manage its stage before deployment.",
+    concepts: [["Registered model", "A named entry that groups versions of a model."], ["Model version", "A specific registered artifact with its stage and metadata."], ["Lineage", "Available training provenance, including run ID, Git commit and dataset fingerprint."]]
+  },
+  deployments: {
+    why: "A registered model becomes callable through a serving endpoint. Deployment views show which version is running and help you inspect its health and predictions.",
+    concepts: [["Deployment", "A model version served in a Docker container."], ["Endpoint", "The address used to submit prediction requests."], ["Canary", "A configured traffic split between a stable deployment and a candidate version."]]
+  },
+  monitoring: {
+    why: "Production observations help you spot changes in inputs, service behavior and predictive quality. Monitoring reports and alerts make those changes easier to investigate.",
+    concepts: [["Drift", "A change in the distribution of observed data compared with a reference."], ["Performance", "Recorded prediction quality metrics when ground truth is available."], ["Alert", "An incident raised when a configured rule detects a condition."]]
+  },
+  copilot: {
+    why: "Copilot helps you interpret recorded workspace information and prepare next steps. Review its cited evidence and proposed operations before acting.",
+    concepts: [["Context", "The selected project or all projects used for a conversation."], ["Evidence", "Recorded facts and source references included with an answer."], ["Draft or action", "A proposed configuration or supported operation for review."]]
+  }
+};
+
+for (const [key, context] of Object.entries(platformContext)) {
+  guides[key].sections.unshift(
+    { title: `Why ${guides[key].title}?`, text: context.why },
+    { title: "Core concepts", text: "The following terms are used throughout this guide.", concepts: context.concepts }
+  );
+}
+
+guides.models.intro = "Register, evaluate and manage model versions from a training run through deployment.";
+guides.models.sections = [
+  {
+    title: "Why use Model Registry?",
+    text: "A training run produces an artifact. The registry gives that artifact a stable model name and a version you can inspect later. When a new experiment produces a better candidate, you can compare it with the current version before deciding what to serve.",
+    note: "Registering or promoting a version does not start an inference container. Create a deployment separately when you need an endpoint."
+  },
+  {
+    title: "Core concepts",
+    text: "Follow a model from its training run to a registered version. Each concept answers a different question when reviewing a candidate.",
+    concepts: [
+      ["Run · Where did it start?", "A training execution records parameters, metrics and a model artifact. An Iris run might contain a logistic regression model and its accuracy score."],
+      ["Registered model · What is it called?", "A stable name groups related versions. The iris-classifier entry can hold models produced by several training runs."],
+      ["Version · Which artifact?", "Each registration creates a numbered version under the model name. Use the version number to identify the exact artifact you reviewed."],
+      ["Stage · Where is it in the lifecycle?", "Candidate, Staging, Production and Archived describe a version's current stage. Deployment is a separate step."],
+      ["Signature · What does it accept?", "The signature describes expected inputs and outputs. For Iris, the input schema identifies the four flower measurements."],
+      ["Lineage · Can you trace it?", "Lineage shows available links to the training run, dataset fingerprint and source commit. Use it to investigate how a version was produced."]
+    ]
+  },
+  {
+    title: "How registration works",
+    text: "Train a model and log its artifact to a run. Register that run's model artifact under a name. The registry creates a version that you can inspect, validate and promote. Deploy the selected version when it is ready to serve.",
+    concepts: [
+      ["1 · Train", "Record the run and model artifact in MLflow."],
+      ["2 · Register", "Create a version under a model name in MLOpsLite."],
+      ["3 · Review", "Inspect metrics, signature, lineage and validation results."],
+      ["4 · Deploy", "Choose a registered version in Deployments to start serving."]
+    ]
+  },
+  {
+    title: "Before you begin",
+    text: "Start the MLOpsLite stack and sign in to your workspace. For the Iris walkthrough, install the example dependencies and run the training script following the example's setup instructions. Keep the run ID printed by training.",
+    steps: ["Complete the Installation guide.", "Prepare the Iris example environment and MLflow connection.", "Run training and confirm that the run contains a model artifact."]
+  },
+  {
+    title: "Tutorial · Register an Iris model",
+    text: "In the dashboard, open the completed experiment run and use Register model from this run. Enter iris-classifier as the model name and select the relevant project if applicable. Alternatively, use the CLI with the actual run ID.",
+    code: "mlite model register iris-classifier --run-id YOUR_RUN_ID",
+    expected: "The command reports the registered model name and version. Open Models and locate iris-classifier to inspect the new entry."
+  },
+  {
+    title: "Inspect the registered version",
+    text: "Search for the model in Models. Use the project and stage filters to narrow the list. Open the version details and review its metrics, signature and available provenance.",
+    steps: ["Confirm the model name and version.", "Review the validation result and any missing metadata.", "Compare metrics with the training run before choosing a stage."],
+    expected: "The version appears in the registry with its recorded stage and available validation information."
+  },
+  {
+    title: "Compare versions",
+    text: "When a second version exists, compare the two runs using the same evaluation metric and dataset. A higher score is only meaningful when the evaluation conditions are comparable.",
+    code: "mlite model compare iris-classifier --v1 1 --v2 2",
+    note: "This example requires versions 1 and 2 to exist. Replace the numbers with versions from your registry."
+  },
+  {
+    title: "Promote a candidate",
+    text: "Select the version you reviewed in Models and open the promotion action. Choose the target stage and review the validation checks. For a CLI workflow, promote an existing version to Staging first.",
+    code: "mlite model promote iris-classifier --version 1 --stage STAGING",
+    expected: "The version's stage changes to Staging if the operation succeeds. Check the result in the registry before continuing."
+  },
+  {
+    title: "Promote to Production",
+    text: "After reviewing the candidate and its validation results, promote the intended version to Production. A model has one Production version at a time; the previous Production version is archived when a new one is promoted.",
+    code: "mlite model promote iris-classifier --version 1 --stage PRODUCTION",
+    note: "Use the version number shown in your registry. Promotion changes the registry stage; use the Deployments guide to start or change serving traffic."
+  },
+  {
+    title: "Troubleshooting",
+    text: "If a model is missing, check the selected project and stage filters. If registration fails, confirm the run ID and that the run contains the expected model artifact. If promotion is blocked, inspect the validation result for the version.",
+    concepts: [
+      ["No model artifact", "Open the training run and check its recorded artifacts. Log a model before registering it."],
+      ["Signature unavailable", "Inspect the logged model signature. The Iris example logs a signature with the model."],
+      ["Validation unavailable", "Retry the check in the model view. Review the displayed result before promoting."]
+    ]
+  },
+  {
+    title: "Next steps",
+    text: "Open Deployments, select the registered model name and version, and launch a container. Once it is ready, use the prediction tester with an input that matches the model signature. Review recorded observations in Monitoring."
+  }
+];
 
 const categories = [
   { title: "Getting started", icon: BookOpen, keys: ["quick-start", "installation", "tutorials"] },
@@ -186,6 +312,22 @@ export const DocsPage: React.FC = () => {
   const [copyError, setCopyError] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
+  const [activeSection, setActiveSection] = React.useState(0);
+  React.useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const sections = Array.from(document.querySelectorAll<HTMLElement>('article section[id^="section-"]'));
+      let current = 0;
+      sections.forEach((section, index) => { if (section.getBoundingClientRect().top <= 130) current = index; });
+      setActiveSection(current);
+    };
+    const scroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", scroll);
+    return () => { window.removeEventListener("scroll", scroll); window.removeEventListener("resize", scroll); if (frame) window.cancelAnimationFrame(frame); };
+  }, [slug]);
   React.useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -245,13 +387,18 @@ export const DocsPage: React.FC = () => {
           {group.keys.map(key => <Link key={key} to={`/docs/${key}`} className="block py-1 text-sm text-[#1A7456]">{guides[key].title}</Link>)}
         </div>)}</div>
       </details>
-      <aside className="hidden space-y-7 lg:block">
+      <aside className="hidden self-start lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2" style={{ scrollbarGutter: "stable" }}>
+        <div className="space-y-6">
         {categories.map(group => <nav key={group.title} aria-label={group.title}>
-          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-500"><group.icon size={16} className="text-[#1A7456]" />{group.title}</h2>
+          <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-500" style={{ fontFamily: "inherit" }}><group.icon size={16} className="text-[#1A7456]" />{group.title}</h2>
           <div className="space-y-1">
-            {group.keys.map(key => <Link key={key} to={`/docs/${key}`} aria-current={key === slug ? "page" : undefined} className={`block rounded-lg px-3 py-2 text-sm font-semibold transition ${key === slug ? "bg-[#e7f5e7] text-[#096235]" : "text-slate-600 hover:bg-white hover:text-[#1A7456]"}`}>{guides[key].title}</Link>)}
+            {group.keys.map(key => <div key={key}>
+              <Link to={`/docs/${key}`} aria-current={key === slug ? "page" : undefined} className={`block rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${key === slug ? "bg-[#e7f5e7] text-[#096235]" : "text-slate-600 hover:bg-[#F8FAFC] hover:text-[#1A7456]"}`}>{guides[key].title}</Link>
+              {key === slug && <div className="ml-3 mt-1 space-y-0.5 pl-3">{guides[key].sections.map((section, index) => <a key={section.title} href={`#section-${index}`} aria-current={activeSection === index ? "location" : undefined} className={`block rounded-md px-2 py-1.5 text-xs leading-5 transition-colors ${activeSection === index ? "font-semibold text-[#1A7456]" : "text-slate-500 hover:text-[#1A7456]"}`}>{section.title}</a>)}</div>}
+            </div>)}
           </div>
         </nav>)}
+        </div>
       </aside>
       <article className="min-w-0 max-w-3xl">
         <p className="mb-8 text-sm font-medium text-[#1A7456]">Documentation / {category?.title ?? "Guide"} / {guide?.title ?? "Unavailable"}</p>
@@ -259,16 +406,27 @@ export const DocsPage: React.FC = () => {
           <div className="space-y-10">{guide.sections.map((section, index) => <section id={`section-${index}`} key={section.title} className="scroll-mt-24 space-y-3">
             <h2 className="text-2xl font-semibold tracking-[-0.025em]">{section.title}</h2>
             <p className="text-base leading-7 text-slate-700">{section.text}</p>
+            {section.concepts && <dl className="grid gap-x-7 gap-y-6 rounded-2xl bg-gradient-to-br from-[#F2F5FA] to-[#E7EDF6] p-6 sm:grid-cols-2">
+              {section.concepts.map(([term, meaning]) => <div key={term}>
+                <dt className="font-semibold text-[#294563]">{term}</dt>
+                <dd className="mt-1.5 text-sm leading-6 text-slate-600">{meaning}</dd>
+              </div>)}
+            </dl>}
+            {section.steps && <ol className="space-y-3 pl-1">{section.steps.map((step, stepIndex) => <li key={step} className="flex items-start gap-3 text-base leading-7 text-slate-700">
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e7f5e7] text-xs font-bold text-[#1A7456]">{stepIndex + 1}</span><span>{step}</span>
+            </li>)}</ol>}
             {details[slug]?.[index] && <p className="text-base leading-7 text-slate-600">{details[slug][index]}</p>}
             {section.code && <TerminalBlock code={section.code} copied={copied === section.code} onCopy={() => void copy(section.code!)} />}
+            {section.note && <aside className="flex items-start gap-3 rounded-xl bg-[#F2F8F5] p-4 text-sm leading-6 text-slate-700"><Info size={19} className="mt-0.5 shrink-0 text-[#1A7456]" /><div><strong className="block text-[#1A7456]">Note</strong>{section.note}</div></aside>}
+            {section.expected && <aside className="flex items-start gap-3 rounded-xl bg-[#e7f5e7] p-4 text-sm leading-6 text-slate-700"><CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[#1A7456]" /><div><strong className="block text-[#1A7456]">Expected result</strong>{section.expected}</div></aside>}
           </section>)}</div>
           {copyError && <p role="status" className="mt-4 text-sm text-slate-600">Copy is unavailable. Select the command text to copy it.</p>}
-          {slug === "quick-start" && <section className="mt-10   pt-8">
-            <h2 className="text-xl font-black">Explore the documentation</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Choose a guide for your next step in the ML lifecycle.</p>
-            <div className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">{categories.map(group => <div key={group.title}>
-              <div className="flex items-center gap-2.5"><group.icon size={20} className="text-[#1A7456]" /><h3 className="text-lg font-semibold tracking-tight">{group.title}</h3></div>
-              <div className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-2">{group.keys.map(key => <Link key={key} to={`/docs/${key}`} className="group inline-flex items-center gap-1.5 rounded-md py-1.5 text-sm font-medium text-[#1A7456] hover:underline focus-visible:outline focus-visible:outline-[#1A7456]">
+          {slug === "quick-start" && <section className="mt-8">
+            <h2 className="text-xl font-semibold tracking-tight">Explore the documentation</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">Choose a guide for your next step in the ML lifecycle.</p>
+            <div className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2">{categories.map(group => <div key={group.title}>
+              <div className="flex items-center gap-2"><group.icon size={19} className="text-[#1A7456]" /><h3 className="text-lg font-semibold tracking-tight">{group.title}</h3></div>
+              <div className="mt-2 grid gap-x-3 gap-y-0 sm:grid-cols-2">{group.keys.map(key => <Link key={key} to={`/docs/${key}`} className="group inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-[#1A7456] hover:underline focus-visible:outline focus-visible:outline-[#1A7456]">
                 {guides[key].title}<ArrowRight size={14} className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
               </Link>)}</div>
             </div>)}</div>
@@ -285,11 +443,13 @@ export const DocsPage: React.FC = () => {
           </nav>
         </> : <Link to="/docs/quick-start" className="font-semibold text-[#1A7456]">Open Quick Start</Link>}
       </article>
-      <aside className="hidden lg:block">
-        <div className="sticky top-24 space-y-3   pl-4">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">On this page</h2>
-          {guide?.sections.map((section, index) => <a key={section.title} href={`#section-${index}`} className="block text-sm text-slate-600 hover:text-[#1A7456]">{section.title}</a>)}
-        </div>
+      <aside className="hidden self-start lg:block">
+        {guide && <nav aria-label="On this page" className="sticky top-24" style={{ fontFamily: "inherit" }}>
+          <h2 className="mb-4 text-sm font-semibold tracking-tight text-slate-800" style={{ fontFamily: "inherit" }}>On this page</h2>
+          <div>{guide.sections.map((section, index) => <a key={section.title} href={`#section-${index}`} aria-current={activeSection === index ? "location" : undefined} className={`relative block py-2 pl-4 text-sm leading-5 transition-colors before:absolute before:bottom-1 before:left-0 before:top-1 before:w-[2px] before:rounded-full ${activeSection === index ? "font-semibold text-[#1A7456] before:bg-[#3BB48C]" : "text-slate-500 hover:text-[#1A7456] before:bg-transparent"}`}>
+            {section.title}
+          </a>)}</div>
+        </nav>}
       </aside>
     </div>
     <footer className="relative overflow-hidden bg-slate-900 text-slate-400 py-12">

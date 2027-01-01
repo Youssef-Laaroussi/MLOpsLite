@@ -6,6 +6,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Server,
+  Code2,
+  Bot,
   Database,
   LineChart,
   RotateCcw,
@@ -177,7 +179,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "pipeline",
       icon: Database,
-      iconColor: "text-emerald-600 bg-emerald-50 border-emerald-200",
       title: "Data Versioning & Lineage",
       desc: "Track every dataset evolution with cryptographic integrity and local MinIO S3 sync. Complete reproducibility without cloud storage fees.",
       path: "/app/datasets",
@@ -185,7 +186,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "pipeline",
       icon: Boxes,
-      iconColor: "text-teal-600 bg-teal-50 border-teal-200",
       title: "Native Experiment Tracking",
       desc: "Full experiment engine tracking metrics, hyperparameter grids, learning curves, and model artifacts directly to PostgreSQL and S3.",
       path: "/app/experiments",
@@ -193,7 +193,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "pipeline",
       icon: ShieldCheck,
-      iconColor: "text-emerald-700 bg-emerald-50 border-emerald-200",
       title: "Centralized Model Registry",
       desc: "Enforce strict governance across Development, Staging, and Production stages with input/output signature validation and metadata tracking.",
       path: "/app/models",
@@ -201,7 +200,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "serving",
       icon: Server,
-      iconColor: "text-cyan-600 bg-cyan-50 border-cyan-200",
       title: "Isolated Container Serving",
       desc: "Auto-scaffold dedicated Docker serving containers with dynamic port allocation, FastAPI runtime, and sub-second container cold-starts.",
       path: "/app/deployments",
@@ -209,7 +207,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "governance",
       icon: LineChart,
-      iconColor: "text-emerald-600 bg-emerald-50 border-emerald-200",
       title: "Evidently AI Drift Monitoring",
       desc: "Continuous statistical testing detects covariate shift in feature distributions before model degradation impacts production traffic.",
       path: "/app/monitoring",
@@ -217,7 +214,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "governance",
       icon: RotateCcw,
-      iconColor: "text-teal-700 bg-teal-50 border-teal-200",
       title: "Automated & Instant Rollback",
       desc: "Configurable drift and error spike triggers automatically switch traffic back to the previous healthy model version with zero service interruption.",
       path: "/app/alerts",
@@ -448,28 +444,28 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-slate-800">
             <div className="pt-2 md:pt-0">
-              <div className="text-2xl sm:text-3xl font-black text-[#3BB48C] font-mono tracking-tight flex items-center justify-center gap-1">
-                <span>{uiText("Docker")}</span>
-              </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Model Serving")}</p>
+              <Code2 size={25} className="mx-auto mb-2 text-[#3BB48C]" aria-hidden="true" />
+              <div className="text-2xl sm:text-3xl font-black text-[#3BB48C] font-mono tracking-tight">{uiText("Open Source")}</div>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Apache 2.0 License")}</p>
             </div>
             <div className="pt-2 md:pt-0">
+              <Layers size={25} className="mx-auto mb-2 text-[#3BB48C]" aria-hidden="true" />
+              <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">{uiText("Unified MLOps")}</div>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("End-to-End Workflows")}</p>
+            </div>
+            <div className="pt-2 md:pt-0">
+              <Server size={25} className="mx-auto mb-2 text-[#3BB48C]" aria-hidden="true" />
               <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                MLflow
+                {uiText("Self-Hosted")}
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Experiment Tracking")}</p>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Infrastructure Control")}</p>
             </div>
             <div className="pt-2 md:pt-0">
-              <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                100%
-              </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Self-Hosted & Air-Gapped")}</p>
-            </div>
-            <div className="pt-2 md:pt-0">
+              <Bot size={25} className="mx-auto mb-2 text-[#3BB48C]" aria-hidden="true" />
               <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">
-                CLI
+                {uiText("AI Copilot")}
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Terminal Workflows")}</p>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("AI-Assisted Operations")}</p>
             </div>
           </div>
         </div>
@@ -541,7 +537,7 @@ export const LandingPage: React.FC = () => {
                   <div className="mb-5">
                     {/* Natural, vibrant icon */}
                     <div
-                      className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-xs ${f.iconColor}`}
+                      className="w-12 h-12 rounded-xl border border-[#3BB48C]/30 bg-[#e7f5e7] text-[#1A7456] flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-xs"
                     >
                       <Icon className="w-6 h-6 stroke-[2.2]" />
                     </div>

@@ -1,6 +1,5 @@
 import { PublicSurface } from "../context/PublicTheme";
 import { LandingNavigation } from "../components/LandingNavigation";
-import { MlLifecycleLoop } from "../components/MlLifecycleLoop";
 import { CliAndDocs } from "../components/CliAndDocs";
 import { uiText, useUiLanguage } from "../i18n";
 import React, { useState, useEffect, useRef } from "react";
@@ -272,30 +271,23 @@ export const LandingPage: React.FC = () => {
 
       {/* ── Hero Section (Sans carrés de grille, vraies couleurs éclatantes et fond image 100% transparent) ── */}
       <section className="relative pt-12 sm:pt-16 lg:pt-20 pb-14 lg:pb-16 overflow-hidden bg-[#F8FAFC] border-b border-slate-100">
-        {/* Vraies couleurs éclatantes : Neural Network Plexus supérieur droit sans ternissement */}
-        <div className="absolute -top-12 -right-16 w-[38rem] sm:w-[46rem] lg:w-[54rem] pointer-events-none z-0 opacity-100 select-none mix-blend-multiply">
-          <img
-            src="/neural-plexus.jpg"
-            alt={uiText("")}
-            className="w-full h-auto object-contain"
-            style={{
-              WebkitMaskImage: "radial-gradient(ellipse at 78% 30%, black 60%, transparent 95%)",
-              maskImage: "radial-gradient(ellipse at 78% 30%, black 60%, transparent 95%)",
-            }}
-          />
-        </div>
-
-        {/* Vraies couleurs éclatantes : Neural Network Plexus inférieur gauche sans ternissement */}
-        <div className="absolute -bottom-16 -left-20 w-[34rem] sm:w-[42rem] lg:w-[48rem] pointer-events-none z-0 opacity-100 select-none mix-blend-multiply transform rotate-180">
-          <img
-            src="/neural-plexus.jpg"
-            alt={uiText("")}
-            className="w-full h-auto object-contain"
-            style={{
-              WebkitMaskImage: "radial-gradient(ellipse at 70% 35%, black 55%, transparent 95%)",
-              maskImage: "radial-gradient(ellipse at 70% 35%, black 55%, transparent 95%)",
-            }}
-          />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+          {[
+            ["2%", "8%", 44, "circle", true], ["5%", "4%", 7, "square", false],
+            ["17%", "3%", 12, "square", true], ["39%", "4%", 5, "circle", false],
+            ["64%", "3%", 17, "circle", true], ["82%", "5%", 8, "square", false],
+            ["97%", "9%", 48, "square", true], ["98%", "33%", 9, "circle", false],
+            ["98%", "69%", 18, "circle", true], ["94%", "95%", 12, "square", false],
+            ["76%", "97%", 44, "circle", true], ["54%", "96%", 7, "square", false],
+            ["29%", "97%", 13, "circle", true], ["8%", "94%", 36, "square", true],
+            ["2%", "76%", 7, "circle", false], ["1.5%", "42%", 12, "square", true]
+          ].map(([left, top, size, shape, outline], index) => <span key={index} className="absolute -translate-x-1/2 -translate-y-1/2" style={{
+            left: String(left), top: String(top), width: Number(size), height: Number(size),
+            borderRadius: shape === "circle" ? "50%" : "3px",
+            backgroundColor: outline ? "transparent" : index % 3 === 0 ? "#002848" : "#00E868",
+            border: outline ? `2px solid ${index % 3 === 0 ? "#002848" : "#00E868"}` : undefined,
+            opacity: 1
+          }} />)}
         </div>
 
         {/* Halo lumineux d'ambiance vif */}
@@ -306,7 +298,7 @@ export const LandingPage: React.FC = () => {
             {/* ── Left Column: Natural, Frameless & Seamless Layout (No Box Border) ── */}
             <div className="lg:col-span-6 flex flex-col items-start gap-6 text-left relative z-20">
               {/* Bold High-Contrast Heading (Claude Editorial Typography) */}
-              <h1 className="font-display text-[clamp(1.75rem,3.05vw,2.75rem)] font-bold text-slate-900 leading-[1.3] tracking-normal [text-wrap:balance]">MLOpsLite{" "}{uiText("is a lightweight, self-hosted")}{" "}<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#1A7456] via-[#3BB48C] to-teal-600">{uiText("platform for the ML lifecycle")}</span>
+              <h1 className="font-display text-[clamp(1.75rem,3.05vw,2.75rem)] font-bold text-[#08344B] leading-[1.3] tracking-normal [text-wrap:balance]">MLOpsLite{" "}{uiText("is a lightweight, self-hosted")}{" "}<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#087A60] via-[#00A36A] to-[#07815F]">{uiText("platform for the ML lifecycle")}</span>
               </h1>
 
               {/* Crystal Clear Subtitle */}
@@ -376,7 +368,35 @@ export const LandingPage: React.FC = () => {
               <div className="absolute w-[30rem] h-[30rem] bg-gradient-to-tr from-[#3BB48C]/20 via-teal-100/35 to-emerald-200/15 rounded-full blur-3xl pointer-events-none -z-10 animate-pulse-soft" />
 
               <div className="relative w-full max-w-[720px] translate-y-4 lg:w-[calc(100%+2rem)] lg:shrink-0 lg:translate-x-2">
-                <MlLifecycleLoop />
+                <svg aria-hidden="true" viewBox="0 0 760 480" preserveAspectRatio="none" className="pointer-events-none absolute -inset-x-3 -top-10 -bottom-10 h-[calc(100%+5rem)] w-[calc(100%+1.5rem)]">
+                  <g fill="#00E868">
+                    <rect x="35" y="14" width="15" height="15" rx="2" />
+                    <rect x="55" y="5" width="10" height="10" rx="1.5" />
+                    <rect x="43" y="34" width="7" height="7" rx="1" />
+                    <circle cx="684" cy="19" r="6" />
+                    <rect x="703" y="29" width="8" height="8" rx="1.5" />
+                    <rect x="86" y="447" width="12" height="12" rx="2" />
+                    <circle cx="111" cy="462" r="4" />
+                    <rect x="637" y="450" width="16" height="16" rx="2" />
+                    <rect x="661" y="442" width="9" height="9" rx="1.5" />
+                  </g>
+                  <g fill="#002848">
+                    <circle cx="88" cy="19" r="2.5" />
+                    <circle cx="730" cy="26" r="3" />
+                    <rect x="670" y="5" width="7" height="7" rx="1" />
+                    <circle cx="36" cy="456" r="3" />
+                    <rect x="119" y="457" width="8" height="8" rx="1.5" />
+                    <circle cx="699" cy="455" r="3" />
+                  </g>
+                </svg>
+                <img
+                  src="/mlops-hero-lifecycle.png"
+                  alt={uiText("MLOps lifecycle: model development, deployment, monitoring and retraining")}
+                  className="block h-auto w-full rounded-2xl"
+                  width={1672}
+                  height={941}
+                  loading="eager"
+                />
               </div>
             </div>
           </div>

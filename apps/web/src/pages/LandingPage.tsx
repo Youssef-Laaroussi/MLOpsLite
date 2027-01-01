@@ -308,7 +308,7 @@ export const LandingPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <Link
                   to="/app"
-                  className="px-7 py-3.5 rounded-full bg-[#3BB48C] hover:bg-[#2FA07B] text-white font-bold text-sm transition-all shadow-md shadow-[#3BB48C]/25 hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
+                  className="px-7 py-3.5 rounded-full bg-[#002848] hover:bg-[#073b57] text-white font-bold text-sm transition-all shadow-md shadow-[#002848]/20 hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
                 >{uiText("Get Started")}<ArrowRight className="w-4 h-4" />
                 </Link>
                 <a
@@ -504,7 +504,7 @@ export const LandingPage: React.FC = () => {
                 key={tab.id}
                 onClick={() => setActiveCategory(tab.id as any)}
                 className={`px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${activeCategory === tab.id
-                  ? "bg-[#3BB48C] text-white shadow-md shadow-[#3BB48C]/20"
+                  ? "bg-[#002848] text-white shadow-md shadow-[#002848]/20"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
               >
@@ -548,7 +548,7 @@ export const LandingPage: React.FC = () => {
                   <div className="mb-5">
                     {/* Natural, vibrant icon */}
                     <div
-                      className="w-12 h-12 rounded-xl border border-[#3BB48C]/30 bg-[#e7f5e7] text-[#1A7456] flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-xs"
+                      className="w-12 h-12 rounded-xl border border-[#002848] bg-[#002848] text-[#00E868] flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-xs"
                     >
                       <Icon className="w-6 h-6 stroke-[2.2]" />
                     </div>
@@ -776,7 +776,7 @@ export const LandingPage: React.FC = () => {
             <div className="pt-2">
               <Link
                 to="/app"
-                className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] text-white font-extrabold text-base transition shadow-xl shadow-[#3BB48C]/30 hover:-translate-y-0.5 active:translate-y-0"
+                className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-[#002848] hover:bg-[#073b57] text-white font-extrabold text-base transition shadow-xl shadow-[#002848]/20 hover:-translate-y-0.5 active:translate-y-0"
               >{uiText("Launch Dashboard Console")}<ArrowRight className="w-5 h-5 stroke-[2.5]" />
               </Link>
             </div>

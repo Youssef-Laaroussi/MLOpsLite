@@ -297,7 +297,7 @@ export const SignUpPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3 px-4 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] active:bg-[#2A8567] text-white font-bold text-sm transition-all shadow-sm shadow-[#3BB48C]/25 cursor-pointer disabled:opacity-50"
+            className="w-full mt-2 py-3 px-4 rounded-xl bg-[#002848] hover:bg-[#073b57] active:bg-[#001c34] text-white font-bold text-sm transition-all shadow-sm shadow-[#002848]/20 cursor-pointer disabled:opacity-50"
           >
             {loading ? uiText("Creating account...") : uiText("Sign up")}
           </button>

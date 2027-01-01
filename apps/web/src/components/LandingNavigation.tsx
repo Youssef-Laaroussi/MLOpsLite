@@ -124,6 +124,6 @@ export const LandingNavigation: React.FC = () => {
     </nav>
     <PublicThemeToggle />
     <Link to="/signin" onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="hidden whitespace-nowrap px-2 py-2 text-sm font-semibold text-slate-700 hover:text-[#3BB48C] lg:inline-flex">{uiText("Sign In")}</Link>
-    <a href="#quickstart" onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="whitespace-nowrap rounded-xl bg-[#3BB48C] px-4 py-2 text-sm font-bold text-white shadow-md shadow-[#3BB48C]/25 hover:bg-[#329F7B]">{uiText("Get Started")}</a>
+    <a href="#quickstart" onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="whitespace-nowrap rounded-xl bg-[#00E868] px-4 py-2 text-sm font-bold text-[#002848] shadow-md shadow-[#00E868]/25 hover:bg-[#00ce5c]">{uiText("Get Started")}</a>
   </div>;
 };

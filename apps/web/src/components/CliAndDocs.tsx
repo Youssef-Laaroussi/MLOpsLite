@@ -37,7 +37,7 @@ export const CliAndDocs: React.FC<{ installCommand: string }> = ({ installComman
       <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#3BB48C]/10 blur-3xl" />
       <div className="relative mx-auto max-w-6xl px-6" style={{ fontFamily: "system-ui, sans-serif" }}>
         <div className="mx-auto max-w-2xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#e7f5e7] px-3 py-1.5 text-xs font-semibold text-[#1A7456]"><Terminal size={15} /> {uiText("Developer experience")}</div>
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]"><Terminal size={15} /> {uiText("Developer experience")}</div>
           <h2 className="mt-5 text-3xl font-bold tracking-[-0.04em] text-slate-900 sm:text-5xl">{uiText("MLOps from your terminal")}</h2>
           <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">{uiText("Explore the MLOpsLite workflow with the mlite CLI. Select a resource to discover its command.")}</p>
         </div>

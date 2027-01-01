@@ -228,10 +228,11 @@ export const DocsPage: React.FC = () => {
           {slug === "quick-start" && <section className="mt-10   pt-8">
             <h2 className="text-xl font-black">Explore the documentation</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">Choose a guide for your next step in the ML lifecycle.</p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">{categories.map(group => <div key={group.title} className="rounded-xl   bg-[#F8FAFC] p-4">
-              <group.icon size={21} className="text-[#1A7456]" />
-              <h3 className="mt-2 font-bold">{group.title}</h3>
-              <div className="mt-2 space-y-1">{group.keys.map(key => <Link key={key} to={`/docs/${key}`} className="block text-sm text-[#1A7456] hover:underline">{guides[key].title} →</Link>)}</div>
+            <div className="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">{categories.map(group => <div key={group.title}>
+              <div className="flex items-center gap-2.5"><group.icon size={20} className="text-[#1A7456]" /><h3 className="text-lg font-semibold tracking-tight">{group.title}</h3></div>
+              <div className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-2">{group.keys.map(key => <Link key={key} to={`/docs/${key}`} className="group inline-flex items-center gap-1.5 rounded-md py-1.5 text-sm font-medium text-[#1A7456] hover:underline focus-visible:outline focus-visible:outline-[#1A7456]">
+                {guides[key].title}<ArrowRight size={14} className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
+              </Link>)}</div>
             </div>)}</div>
           </section>}
           <GuideFeedback slug={slug} />

@@ -47,6 +47,43 @@ export const LandingPage: React.FC = () => {
   useUiLanguage();
   const navigate = useNavigate();
   const location = useLocation();
+  const progressRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(".landing-motion section:is(#features, #architecture, #workflow, #cli, #quickstart, #faq)"));
+    let observer: IntersectionObserver | undefined;
+    const prepare = () => {
+      observer?.disconnect();
+      sections.forEach(section => { delete section.dataset.reveal; });
+      if (motion.matches || !("IntersectionObserver" in window)) return;
+      observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            (entry.target as HTMLElement).dataset.reveal = "visible";
+            observer?.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.06 });
+      sections.forEach(section => { section.dataset.reveal = "pending"; observer?.observe(section); });
+    };
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const distance = document.documentElement.scrollHeight - window.innerHeight;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${distance > 0 ? Math.min(1, window.scrollY / distance) : 0})`;
+    };
+    const scroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    prepare(); update();
+    motion.addEventListener("change", prepare);
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", scroll);
+    return () => {
+      observer?.disconnect(); sections.forEach(section => { delete section.dataset.reveal; });
+      motion.removeEventListener("change", prepare);
+      window.removeEventListener("scroll", scroll); window.removeEventListener("resize", scroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
   useEffect(() => {
     if (location.hash === "#contact") navigate("/contact", { replace: true });
   }, [location.hash, navigate]);
@@ -214,7 +251,7 @@ export const LandingPage: React.FC = () => {
   ];
 
   return (
-    <PublicSurface className="min-h-screen bg-white text-slate-900 selection:bg-[#3BB48C] selection:text-white">
+    <PublicSurface className="landing-motion min-h-screen bg-white text-slate-900 selection:bg-[#3BB48C] selection:text-white">
       {/* ── Top Header (Natural, Frameless Logo) ── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-xs">
         <div className="max-w-7xl mx-auto px-6 h-18 py-3.5 flex items-center justify-between gap-6 lg:gap-10">
@@ -233,6 +270,7 @@ export const LandingPage: React.FC = () => {
 
           <LandingNavigation />
         </div>
+        <div ref={progressRef} aria-hidden="true" className="landing-reading-progress" />
       </header>
 
       {/* ── Hero Section (Sans carrés de grille, vraies couleurs éclatantes et fond image 100% transparent) ── */}

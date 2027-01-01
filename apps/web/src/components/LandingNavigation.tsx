@@ -5,6 +5,10 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { uiText, useUiLanguage } from "../i18n";
 
 const repo = "https://github.com/Youssef-Laaroussi/MLOpsLite";
+const groupBadges: Record<string, string> = {
+  "ML lifecycle": "Build", Operations: "Operate", "Getting started": "Start",
+  "Technical reference": "Reference", Project: "Project", Community: "Community",
+};
 const doc = (path: string) => "/docs/" + ({
   "data/datasets.md": "datasets", "experiments/tracking.md": "experiments",
   "models/registry.md": "models", "deployment/production.md": "deployments",
@@ -100,7 +104,10 @@ export const LandingNavigation: React.FC = () => {
         {open === menu.label && <div id={`landing-menu-${menu.label}`} className="mt-1 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:absolute lg:inset-x-0 lg:top-full lg:mt-0 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-6 lg:py-8 lg:shadow-xl">
           <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-2 lg:gap-12">
             {menu.groups.map(group => <div key={group.title}>
-              <h2 className="text-lg font-bold text-slate-900">{uiText(group.title)}</h2>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-lg font-bold text-slate-900">{uiText(group.title)}</h2>
+                <span className="rounded-full bg-[#e7f5e7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#096235]">{uiText(groupBadges[group.title])}</span>
+              </div>
               <p className="mt-1 text-sm text-slate-500">{uiText(group.subtitle)}</p>
               <div className="mt-4 grid gap-1 border-t border-slate-200 pt-3 sm:grid-cols-2">
                 {group.items.map(([label, href]) => {

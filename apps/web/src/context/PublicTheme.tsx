@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
 type Theme = "light" | "dark";
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: "light", toggle: () => {} });
+const ThemeContext = createContext<{ theme: Theme; select: (theme: Theme) => void }>({ theme: "light", select: () => {} });
 const storageKey = "mlite-public-theme";
 
 export function PublicThemeProvider({ children }: { children: React.ReactNode }) {
@@ -28,12 +28,11 @@ export function PublicThemeProvider({ children }: { children: React.ReactNode })
     window.addEventListener("storage", storage);
     return () => { media.removeEventListener("change", sync); window.removeEventListener("storage", storage); };
   }, []);
-  const toggle = () => {
-    const next = theme === "light" ? "dark" : "light";
+  const select = (next: Theme) => {
     setTheme(next);
     try { localStorage.setItem(storageKey, next); } catch { /* Keep the current view usable. */ }
   };
-  return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ theme, select }}>{children}</ThemeContext.Provider>;
 }
 
 export function PublicSurface({ children, className = "", style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
@@ -42,8 +41,13 @@ export function PublicSurface({ children, className = "", style }: { children: R
 }
 
 export function PublicThemeToggle() {
-  const { theme, toggle } = useContext(ThemeContext);
-  return <button type="button" onClick={toggle} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Light mode" : "Dark mode"} className="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-slate-600 transition hover:bg-[#e7f5e7] hover:text-[#1A7456] focus-visible:outline focus-visible:outline-[#3BB48C]">
-    {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
-  </button>;
+  const { theme, select } = useContext(ThemeContext);
+  return <div role="group" aria-label="Color theme" className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-slate-200 p-1 dark:bg-slate-700">
+    {(["light", "dark"] as const).map(value => {
+      const Icon = value === "light" ? Sun : Moon;
+      const label = value === "light" ? "Light mode" : "Dark mode";
+      const appearance = theme === value ? "bg-white text-slate-800 shadow-sm dark:bg-slate-900 dark:text-[#77D8B5]" : "text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white";
+      return <button key={value} type="button" onClick={() => select(value)} aria-label={label} title={label} aria-pressed={theme === value} className={["flex h-7 w-7 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-[#3BB48C]", appearance].join(" ")}><Icon size={16} /></button>;
+    })}
+  </div>;
 }

@@ -39,11 +39,51 @@ const guides: Record<string, { title: string; intro: string; sections: { title: 
     { title: "Iris classification", text: "The repository includes an Iris training example in examples/iris. Start the platform, follow the example README and explore its tracked run in the dashboard." },
     { title: "Other examples", text: "Examples for fraud detection and demand forecasting are available in examples/fraud-detection and examples/demand-forecasting." }
   ] },
-  datasets: { title: "Dataset Versioning", intro: "Manage datasets and their versions.", sections: [{ title: "Upload data", text: "Open Datasets and upload CSV, Parquet or JSON. Inspect the schema and preview rows." }, { title: "Versions", text: "Compare dataset versions and use Git and DVC snapshots for reproducible data." }] },
-  experiments: { title: "Experiment Tracking", intro: "Follow training runs with MLflow.", sections: [{ title: "Explore runs", text: "Open Experiments to inspect recorded parameters, metrics and artifacts for your project." }] },
-  models: { title: "Model Registry", intro: "Manage registered model versions.", sections: [{ title: "Register a model", text: "Register a model from a tracked run. Open Model Registry to inspect versions and their lifecycle stages." }] },
-  deployments: { title: "Deployments", intro: "Serve registered model versions.", sections: [{ title: "Deploy", text: "Build the serving image during installation. In Deployments select a registered model version and start a serving endpoint." }] },
-  monitoring: { title: "Monitoring & Alerts", intro: "Observe model behavior and data drift.", sections: [{ title: "Monitor", text: "Compare reference and current datasets in Monitoring. Configure monitoring windows and alert rules for your workspace." }] },
+  projects: { title: "Project Dashboard", intro: "Explore the portfolio and the resources connected to each ML project.", sections: [
+    { title: "Browse the portfolio", text: "Open Projects to view the portfolio. Search by name or filter by workspace and status. Switch between grid and list views to change the layout." },
+    { title: "Open a project", text: "Select Open Project on a project card. The detail view shows its description, status, repository and default branch when available." },
+    { title: "Explore project resources", text: "Use the Datasets, Runs, Models and Deployments tabs to inspect resources associated with the project. Expand a run to see recorded metrics and parameters." },
+    { title: "Inspect model lineage", text: "Select a model to view available training provenance, including the MLflow run, Git commit, dataset fingerprint and recorded metrics." },
+    { title: "Manage projects", text: "Use New Project to create a workspace entry or Import Git Repo to associate a repository. The project view also provides edit and archive actions." }
+  ] },
+  datasets: { title: "Dataset Versioning", intro: "Upload, inspect and compare the data versions used in your ML projects.", sections: [
+    { title: "Upload a dataset", text: "Open Datasets and choose Upload Dataset. Select a CSV, Parquet or JSON file, enter a dataset name and associate it with the relevant project." },
+    { title: "Inspect the data", text: "Open a dataset to view Data preview and inspect its columns and rows. From the project dashboard, the Datasets tab shows linked datasets and their latest version." },
+    { title: "Follow version lineage", text: "Use Version Lineage to inspect recorded versions. Keep the version used for training identifiable so you can compare it with later data." },
+    { title: "Work with DVC snapshots", text: "The DVC Version Control tab provides access to snapshot operations. Use it when you need to preserve or restore a dataset version." }
+  ] },
+  experiments: { title: "Experiment Tracking", intro: "Inspect training runs, parameters, metrics and artifacts recorded with MLflow.", sections: [
+    { title: "Browse experiments", text: "Open Experiments and select the experiment associated with your project. Its runs provide the recorded results of individual training attempts." },
+    { title: "Inspect a run", text: "Select a run to examine its status, parameters, metrics and artifacts. Compare recorded values across runs when choosing a candidate model." },
+    { title: "Review runs from a project", text: "Open a project and select Runs. Expand a run to see its identifier, metrics and parameters without leaving the project view." },
+    { title: "Register a model", text: "For a finished run with a model artifact, use Register model from this run in the experiment view. Continue in Model Registry to inspect the registered version." }
+  ] },
+  models: { title: "Model Registry", intro: "Review model versions, lifecycle stages and training provenance.", sections: [
+    { title: "Find a registered model", text: "Open Model Registry to browse registered models and their versions. Use the project context to identify models belonging to a particular workload." },
+    { title: "Inspect a version", text: "Open the model details to review its stage, metrics and available metadata. Promotion checks evaluate whether a version is ready for Production." },
+    { title: "Trace training provenance", text: "In the project dashboard, open Models and select a version. View lineage to inspect the recorded MLflow run, Git commit and matching dataset versions when available." },
+    { title: "Continue to deployment", text: "Once the intended version is registered and ready, open Deployments to create a serving endpoint." }
+  ] },
+  deployments: { title: "Deployments", intro: "Launch and inspect serving endpoints for registered model versions.", sections: [
+    { title: "Prepare a version", text: "Choose a registered model and version. The serving image must be available in Docker before launching a container." },
+    { title: "Launch a container", text: "In Deployments, enter the model name and version. Optionally specify a host port, environment and description. Select Launch Container to start serving." },
+    { title: "Inspect the endpoint", text: "Review the deployment status and endpoint in the dashboard. The project’s Deployments tab lists endpoints for its models. Use the deployment view to inspect logs and submit sample predictions." },
+    { title: "Roll back a deployment", text: "Select an earlier registered version in the rollback dialog. Review the target checks before confirming the rollback." }
+  ] },
+  monitoring: { title: "Monitoring & Alerts", intro: "Review model traffic, drift reports, performance trends and alert incidents.", sections: [
+    { title: "Observe service traffic", text: "Open Monitoring and inspect Traffic, Latency & Error Rate. Switch between request volume, p95 latency and error rate to explore recorded observations." },
+    { title: "Review model performance", text: "Use Model Performance Trends to inspect available metrics. Predictive quality measurements depend on recorded ground truth labels." },
+    { title: "Inspect drift reports", text: "Compare reference and current datasets or review configured monitoring windows. Open a Drift Report to examine feature decisions and available dataset context." },
+    { title: "Follow alerts", text: "Open Alerts to review incidents and their status. Configure rules for the signals you want to follow and acknowledge or resolve incidents as appropriate." }
+  ] },
+  copilot: { title: "MLOps Copilot", intro: "Explore workspace evidence, draft configurations and prepare supported operations with the MLOps assistant.", sections: [
+    { title: "Connect a model", text: "Open Settings and select MLOps Copilot to configure a supported provider. Return to Copilot after connecting a model." },
+    { title: "Choose your context", text: "Select a project or All projects in the Context menu. Start a new chat to work with a different context. Conversations are saved in the current browser tab." },
+    { title: "Ask about your workspace", text: "Ask Copilot to explain an alert, review drift or suggest next checks. Its answers can include findings and source references drawn from recorded workspace data." },
+    { title: "Inspect the evidence", text: "Select a source reference to inspect the recorded facts used in an answer. Check the capture time and evidence limits before acting on a finding." },
+    { title: "Review drafts", text: "Request a pipeline, Dockerfile or configuration draft. Copy or download the draft for review. Generated drafts are marked as untested." },
+    { title: "Confirm supported operations", text: "Copilot can prepare an alert rule, deployment, stop or rollback operation. Review the proposed parameters before selecting Confirm execution. The result appears in the conversation." }
+  ] },
   releases: { title: "Releases", intro: "Project release information.", sections: [{ title: "Community Preview", text: "MLOpsLite v0.1.0 is the Community Preview. See the changelog for changes recorded in your checkout." }] },
   changelog: { title: "Changelog", intro: "Changes in MLOpsLite.", sections: [{ title: "v0.1.0", text: "Initial community preview of the self-hosted MLOps platform, including tracking, model registry, deployments and monitoring." }] },
   contributing: { title: "Contributing", intro: "Help improve MLOpsLite.", sections: [{ title: "Contribute", text: "Fork the repository, create a branch, make your changes and open a pull request. The repository's CONTRIBUTING.md contains the full contribution guide." }] },
@@ -52,7 +92,7 @@ const guides: Record<string, { title: string; intro: string; sections: { title: 
 
 const categories = [
   { title: "Getting started", icon: BookOpen, keys: ["quick-start", "installation", "tutorials"] },
-  { title: "Platform guides", icon: Layers, keys: ["datasets", "experiments", "models", "deployments", "monitoring"] },
+  { title: "Platform guides", icon: Layers, keys: ["projects", "datasets", "experiments", "models", "deployments", "monitoring", "copilot"] },
   { title: "Reference", icon: FileCode2, keys: ["cli", "api", "architecture"] },
   { title: "Project", icon: Terminal, keys: ["releases", "changelog", "contributing", "faq"] },
 ];
@@ -69,11 +109,6 @@ const details: Record<string, string[]> = {
     "Review deployment status and locate existing endpoints.",
     "Display model commands and their supported options."
   ],
-  datasets: ["Check the inferred column types and missing values before using a dataset for training. Each upload can be tracked as a version.", "Keep the reference version used during training available when comparing incoming data. DVC snapshots can be stored and restored through the platform."],
-  experiments: ["Select the relevant project and compare runs by their recorded metrics. Parameters and artifacts help explain how a result was produced."],
-  models: ["Inspect the model signature and available artifacts before promoting a version. The registry links model versions to their recorded training runs when that information is available."],
-  deployments: ["Wait for the endpoint to become ready, then submit a sample prediction using the dashboard. Inspect deployment logs and health if startup fails."],
-  monitoring: ["Feature drift indicates a change in input distributions. To measure predictive quality, provide ground truth labels when they become available."],
   tutorials: ["The Iris example covers a small classification workflow. Use its training script to record a run, then inspect the model in the dashboard.", "Choose the example closest to your task. The forecasting example uses regression metrics, while the fraud example illustrates classification."],
   releases: ["Check the release notes for the version you plan to install. Keep a backup of persistent data before upgrading."],
   changelog: ["Review the repository changelog for the complete history of additions and fixes."],
@@ -101,7 +136,8 @@ const details: Record<string, string[]> = {
   ],
 };
 
-const guideOrder = ["installation", "quick-start", "tutorials", "datasets", "experiments", "models", "deployments", "monitoring", "cli", "api", "architecture", "releases", "changelog", "contributing", "faq"];
+const guideOrder = ["installation", "quick-start", "tutorials", "projects", "datasets", "experiments", "models", "deployments", "monitoring", "copilot", "cli", "api", "architecture", "releases", "changelog", "contributing", "faq"];
+const platformGuides = ["projects", "datasets", "experiments", "models", "deployments", "monitoring", "copilot"];
 
 function GuideFeedback({ slug }: { slug: string }) {
   const [rating, setRating] = React.useState(0);
@@ -236,6 +272,11 @@ export const DocsPage: React.FC = () => {
                 {guides[key].title}<ArrowRight size={14} className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
               </Link>)}</div>
             </div>)}</div>
+          </section>}
+          {platformGuides.includes(slug) && <section className="mt-10">
+            <h2 className="text-lg font-semibold">Related platform guides</h2>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">{platformGuides.filter(key => key !== slug).map(key => <Link key={key} to={`/docs/${key}`} className="inline-flex items-center gap-1 text-sm font-medium text-[#1A7456] hover:underline">{guides[key].title} <ArrowRight size={14} /></Link>)}</div>
+            <Link to="/app/projects" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#1A7456] hover:underline">Open Projects dashboard <ArrowRight size={15} /></Link>
           </section>}
           <GuideFeedback slug={slug} />
           <nav aria-label="Adjacent guides" className="mt-8 grid gap-3 sm:grid-cols-2">

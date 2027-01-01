@@ -3,6 +3,11 @@
   background: #0d141d !important;
   color: #e4ebf3 !important;
 }
+.public-surface[data-public-theme="dark"] [aria-label="Color theme"] { background: #304052 !important; }
+.public-surface[data-public-theme="dark"] [aria-label="Color theme"] button[aria-pressed="true"] {
+  background: #172330 !important;
+  color: #77d8b5 !important;
+}
 .public-surface[data-public-theme="dark"] :is(
   [class~="bg-white"], [class~="bg-white/95"], [class~="bg-white/80"],
   [class~="bg-[#F8FAFC]"], [class~="bg-[#fcfdfc]"], [class~="bg-[#F8FCFA]"],

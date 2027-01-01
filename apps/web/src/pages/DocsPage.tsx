@@ -487,6 +487,140 @@ guides.architecture.sections = [
   { title: "Next steps", text: "Use Quick Start for an end-to-end walkthrough, then open the relevant Platform guide to inspect each resource in detail." }
 ];
 
+guides.releases.intro = "Understand the current MLOpsLite release and the project’s plans for a stable version.";
+guides.releases.sections = [
+  {
+    title: "Current release",
+    text: "MLOpsLite v0.1.0 is the Community Preview. It introduces the self-hosted ML workspace and its core lifecycle tools. Review the release notes for the scope of this version.",
+    concepts: [
+      ["Version", "The project declares version 0.1.0 in pyproject.toml."],
+      ["Community Preview", "An early release for exploring and evaluating the platform."],
+      ["Stable release", "A future general availability release has not been announced."]
+    ]
+  },
+  {
+    title: "What the preview includes",
+    text: "The preview covers dataset versioning, experiment tracking, the model registry, containerized serving and monitoring. The dashboard, CLI and API provide access to these workflows."
+  },
+  {
+    title: "Identify your checkout",
+    text: "From the repository root, inspect the version declared by the local Python package. Compare it with the release notes in docs/releases.",
+    code: "python3 -c \"import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])\"",
+    expected: "The command prints the package version declared in the checkout."
+  },
+  {
+    title: "Review a release before upgrading",
+    text: "Read the release notes and changelog for changes relevant to your installation. Review the installation instructions for the target version and plan how to preserve your existing data.",
+    steps: ["Identify the current and target versions.", "Review changes to services and data formats.", "Verify your data recovery plan before upgrading."]
+  },
+  {
+    title: "Future stable release",
+    text: "The plan in docs/releases/v1.0.0.md describes goals for a future stable release. Compatibility and operational readiness remain goals until a stable release is announced.",
+    note: "A planning document does not indicate that the corresponding version has been published."
+  },
+  { title: "Next steps", text: "Open Changelog for the history of changes or Installation to prepare a local Community Preview environment." }
+];
+
+guides.changelog.intro = "Read the history of MLOpsLite changes and distinguish released features from work in progress.";
+guides.changelog.sections = [
+  {
+    title: "Read the changelog",
+    text: "The repository maintains a CHANGELOG.md organized by version. Start with the version you use, then review Unreleased for changes recorded after that release.",
+    concepts: [
+      ["Unreleased", "Changes recorded for future delivery."],
+      ["Added", "New capabilities, examples or documentation."],
+      ["Changed", "Updates to existing behavior or implementation."],
+      ["Version heading", "The version and release date associated with a published entry."]
+    ]
+  },
+  {
+    title: "Community Preview · v0.1.0",
+    text: "The initial preview introduced dataset registration, MLflow tracking, model version management, serving and monitoring. The release entry groups these capabilities by area.",
+    concepts: [
+      ["Data", "Dataset registration and content fingerprints."],
+      ["Experiments", "Run parameters, metrics and artifacts."],
+      ["Models", "Version records and lifecycle stages."],
+      ["Serving", "Container-based model endpoints."],
+      ["Monitoring", "Data quality, drift and observed model performance."]
+    ]
+  },
+  {
+    title: "Unreleased work",
+    text: "The Unreleased entry records work on examples, documentation, release checks and API behavior. These entries describe the checkout's change history and may differ from a published release."
+  },
+  {
+    title: "Read changes locally",
+    text: "Open the changelog from the repository root to see the full entries and their context.",
+    code: "cat CHANGELOG.md"
+  },
+  {
+    title: "Use the history when updating",
+    text: "Compare the entries between your current version and the intended target. Review changes to the resources and workflows your team uses, then consult the release notes.",
+    steps: ["Find your installed version.", "Read the entries through the target version.", "Record changes that affect your setup."]
+  },
+  { title: "Next steps", text: "Open Releases for the current release scope and future plans. Contributors can use the Contributing guide to prepare a change." }
+];
+
+guides.contributing.intro = "Prepare a focused contribution to MLOpsLite, from choosing an issue to submitting a pull request.";
+guides.contributing.sections = [
+  {
+    title: "Ways to contribute",
+    text: "Contributions can improve documentation, examples, tests and platform features. Start with an issue that explains the problem or propose a clearly scoped improvement.",
+    concepts: [
+      ["Good first issue", "A starting point for contributors learning the repository."],
+      ["Bug report", "A description of observed and expected behavior with reproducible steps."],
+      ["Feature request", "A use case and proposed improvement for discussion."],
+      ["Pull request", "A focused set of changes submitted for review."]
+    ]
+  },
+  {
+    title: "Prepare your environment",
+    text: "Install Python 3.12 or newer, Git and Docker Compose v2. For web changes, use Node.js 20 or newer. Fork the repository and open your local checkout.",
+    steps: ["Choose or discuss an issue.", "Clone your fork.", "Create a branch for the change."]
+  },
+  {
+    title: "Create a topic branch",
+    text: "Use a descriptive branch name with the prefix that matches your change, such as docs, fix, feat or test.",
+    code: "git checkout -b docs/quickstart-guide"
+  },
+  {
+    title: "Install development dependencies",
+    text: "From the repository root, create a Python environment and install the development dependencies.",
+    code: "python3 -m venv .venv\nsource .venv/bin/activate\npython -m pip install -e \".[dev]\""
+  },
+  {
+    title: "Review your changes",
+    text: "Run the checks relevant to your change. The contribution guide lists Ruff, MyPy and Pytest for Python development. For web changes, follow the scripts in apps/web/package.json.",
+    code: "pytest tests/unit",
+    expected: "The unit test runner reports the results for the local test suite."
+  },
+  {
+    title: "Write a clear commit",
+    text: "Follow Conventional Commits. Use a short summary that describes the change, with a prefix such as docs, fix or feat.",
+    code: "git commit -m \"docs: clarify quick start steps\""
+  },
+  {
+    title: "Submit a pull request",
+    text: "Push your branch to your fork and open a pull request targeting the dev branch of MLOpsLite. Reference the related issue and complete the pull request template with verification details.",
+    note: "The contribution guide also points to the project's Code of Conduct."
+  },
+  { title: "Next steps", text: "Review feedback and keep the pull request focused on the agreed change. See CONTRIBUTING.md for the full contribution workflow." }
+];
+
+guides.faq.intro = "Find concise answers about installing, using and contributing to MLOpsLite.";
+guides.faq.sections = [
+  { title: "What is MLOpsLite?", text: "MLOpsLite is a self-hosted platform for organizing datasets, tracking experiments, registering models, serving versions and reviewing monitoring observations." },
+  { title: "How do I get started?", text: "Follow Installation to start the Docker Compose stack. Open the dashboard at http://localhost:3000, then follow Quick Start to create your first project." },
+  { title: "Do I need a GPU?", text: "The Iris starter example runs on CPU. Other workloads depend on the model and libraries you choose." },
+  { title: "Can I use the CLI?", text: "Yes. Install the Python package in your environment and explore the available command groups with the built-in help.", code: "mlite --help" },
+  { title: "Where are my datasets and models?", text: "Open a project to inspect linked resources. Datasets and Model Registry also provide dedicated views for reviewing versions and their available metadata." },
+  { title: "Why is my training run missing?", text: "Check that the training script recorded the run to the MLflow service used by your installation. Review the selected experiment and project association." },
+  { title: "Does registering a model start serving it?", text: "Registration creates a model version. To start serving, select the version in Deployments and launch a container. Check readiness before submitting a prediction." },
+  { title: "Why is a monitoring chart empty?", text: "The selected period may have no recorded observations. Check the deployment and time window. Predictive quality metrics also require ground truth labels." },
+  { title: "Is MLOpsLite open source?", text: "The repository is distributed under the Apache License 2.0. See the LICENSE file for the terms." },
+  { title: "How can I contribute?", text: "Read Contributing for the development workflow. Start with an existing issue or describe your proposal before preparing a pull request." }
+];
+
 const platformWalkthroughs: Record<string, GuideSection[]> = {
   projects: [
     {
@@ -1003,14 +1137,14 @@ export const DocsPage: React.FC = () => {
     <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 lg:grid-cols-[220px_minmax(0,1fr)_230px] lg:gap-12">
       <details className="lg:hidden">
         <summary className="cursor-pointer text-sm font-semibold text-[#1A7456]">Browse guides · {guide?.title ?? "Documentation"}</summary>
-        <div className="mt-4 space-y-4">{categories.map(group => <div key={group.title}>
+        <div className="mt-4 space-y-4">{categories.map((group, index) => <div key={group.title} className={index > 0 ? "border-t border-slate-200 pt-4" : undefined}>
           <h2 className="text-sm font-bold text-slate-700">{group.title}</h2>
           {group.keys.map(key => <Link key={key} to={`/docs/${key}`} className="block py-1 text-sm text-[#1A7456]">{guides[key].title}</Link>)}
         </div>)}</div>
       </details>
       <aside className="hidden self-start lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-2" style={{ scrollbarGutter: "stable" }}>
         <div className="space-y-6">
-        {categories.map(group => <nav key={group.title} aria-label={group.title}>
+        {categories.map((group, index) => <nav key={group.title} aria-label={group.title} className={index > 0 ? "border-t border-slate-200 pt-5" : undefined}>
           <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-500" style={{ fontFamily: "inherit" }}><group.icon size={16} className="text-[#1A7456]" />{group.title}</h2>
           <div className="space-y-1">
             {group.keys.map(key => <div key={key}>
@@ -1036,7 +1170,7 @@ export const DocsPage: React.FC = () => {
             {section.steps && <ol className="space-y-3 pl-1">{section.steps.map((step, stepIndex) => <li key={step} className="flex items-start gap-3 text-base leading-7 text-slate-700">
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e7f5e7] text-xs font-bold text-[#1A7456]">{stepIndex + 1}</span><span>{step}</span>
             </li>)}</ol>}
-            {!["installation", "quick-start", "tutorials", "cli", "api", "architecture"].includes(slug) && details[slug]?.[index] && <p className="text-base leading-7 text-slate-600">{details[slug][index]}</p>}
+            {!["installation", "quick-start", "tutorials", "cli", "api", "architecture", "releases", "changelog", "contributing", "faq"].includes(slug) && details[slug]?.[index] && <p className="text-base leading-7 text-slate-600">{details[slug][index]}</p>}
             {section.code && <TerminalBlock code={section.code} copied={copied === section.code} onCopy={() => void copy(section.code!)} />}
             {section.note && <aside className="flex items-start gap-3 rounded-xl bg-[#F2F8F5] p-4 text-sm leading-6 text-slate-700"><Info size={19} className="mt-0.5 shrink-0 text-[#1A7456]" /><div><strong className="block text-[#1A7456]">Note</strong>{section.note}</div></aside>}
             {section.expected && <aside className="flex items-start gap-3 rounded-xl bg-[#e7f5e7] p-4 text-sm leading-6 text-slate-700"><CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[#1A7456]" /><div><strong className="block text-[#1A7456]">Expected result</strong>{section.expected}</div></aside>}

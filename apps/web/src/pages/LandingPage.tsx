@@ -305,23 +305,23 @@ export const LandingPage: React.FC = () => {
             {/* ── Left Column: Natural, Frameless & Seamless Layout (No Box Border) ── */}
             <div className="lg:col-span-6 flex flex-col items-start gap-6 text-left relative z-20">
               {/* Bold High-Contrast Heading (Claude Editorial Typography) */}
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.95rem] font-bold text-slate-900 leading-[1.25] sm:leading-[1.25] lg:leading-[1.25] tracking-tight">{uiText("Modern MLOps")}<span className="mt-1.5 block py-[0.08em] text-transparent bg-clip-text bg-gradient-to-r from-[#1A7456] via-[#3BB48C] to-teal-600">{uiText("Infrastructure, Self-Hosted")}</span>
+              <h1 className="font-display text-[clamp(1.75rem,3.05vw,2.75rem)] font-bold text-slate-900 leading-[1.3] tracking-normal [text-wrap:balance]">MLOpsLite{" "}{uiText("is a lightweight, self-hosted")}{" "}<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#1A7456] via-[#3BB48C] to-teal-600">{uiText("platform for the ML lifecycle")}</span>
               </h1>
 
               {/* Crystal Clear Subtitle */}
-              <p className="text-base text-slate-700 max-w-lg leading-relaxed font-normal">{uiText("Track experiments, version datasets, deploy models and monitor drift on your own servers.")}</p>
+              <p className="text-base text-slate-700 max-w-lg leading-relaxed font-normal">{uiText("From your first dataset to production inference. Build, track, deploy and monitor ML models on your own infrastructure.")}</p>
 
               {/* Action Buttons (Qubly Rounded Pill Style) */}
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <Link
                   to="/app"
                   className="px-7 py-3.5 rounded-full bg-[#3BB48C] hover:bg-[#2FA07B] text-white font-bold text-sm transition-all shadow-md shadow-[#3BB48C]/25 hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
-                >{uiText("Start free console")}<ArrowRight className="w-4 h-4" />
+                >{uiText("Get Started")}<ArrowRight className="w-4 h-4" />
                 </Link>
                 <a
                   href="/docs/quick-start"
                   className="px-7 py-3.5 rounded-full bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200 hover:border-slate-300 shadow-xs transition flex items-center gap-2"
-                >{uiText("Read Documentation")}</a>
+                >{uiText("Explore Docs")}</a>
               </div>
 
               {/* Minimalist, Clean Quickstart Command Bar with interactive execution preview */}

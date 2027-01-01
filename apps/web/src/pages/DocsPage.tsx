@@ -114,6 +114,22 @@ function GuideFeedback({ slug }: { slug: string }) {
   </section>;
 }
 
+function TerminalBlock({ code, copied, onCopy }: { code: string; copied: boolean; onCopy: () => void }) {
+  return <div className="my-5 overflow-hidden rounded-2xl bg-[#0D1F2D] text-slate-100">
+    <div className="flex items-center justify-between bg-black/15 px-5 py-3">
+      <span className="flex items-center gap-2 text-xs font-medium tracking-wide text-slate-300"><Terminal size={16} className="text-[#3BB48C]" /> Terminal</span>
+      <button type="button" onClick={onCopy} className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-[#3BB48C]">
+        {copied ? <Check size={15} className="text-[#3BB48C]" /> : <Copy size={15} />}{copied ? "Copied" : "Copy"}
+      </button>
+    </div>
+    <pre className="overflow-x-auto px-5 py-5 font-mono text-[13px] leading-7 sm:text-sm"><code>{code.split("\n").map((line, index) => {
+      const split = line.indexOf(" ");
+      const command = split < 0 ? line : line.slice(0, split);
+      return <React.Fragment key={index}><span className="select-none text-[#3BB48C]" aria-hidden="true">$ </span><span className="font-semibold text-[#77D8B5]">{command}</span><span className="text-slate-100">{split < 0 ? "" : line.slice(split)}</span>{index < code.split("\n").length - 1 ? "\n" : ""}</React.Fragment>;
+    })}</code></pre>
+  </div>;
+}
+
 export const DocsPage: React.FC = () => {
   const { slug = "quick-start" } = useParams();
   const guide = guides[slug];
@@ -147,7 +163,7 @@ export const DocsPage: React.FC = () => {
     } catch { setCopyError(true); }
   };
 
-  return <main className="min-h-screen bg-white text-slate-900 antialiased" style={{ fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+  return <div className="min-h-screen bg-white text-slate-900 antialiased" style={{ fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
     <header className="sticky top-0 z-20   bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4">
         <Link to="/" className="flex items-center gap-3 text-xl font-black"><img src="/logo.png" alt="" className="h-9 w-9 rounded-xl   p-1" />MLOpsLite</Link>
@@ -194,10 +210,7 @@ export const DocsPage: React.FC = () => {
             <h2 className="text-2xl font-semibold tracking-[-0.025em]">{section.title}</h2>
             <p className="text-base leading-7 text-slate-700">{section.text}</p>
             {details[slug]?.[index] && <p className="text-base leading-7 text-slate-600">{details[slug][index]}</p>}
-            {section.code && <div className="overflow-hidden rounded-xl   bg-slate-950">
-              <div className="flex items-center justify-between   px-4 py-2 text-xs text-slate-400"><span className="flex items-center gap-2"><Terminal size={14} /> Terminal</span><button type="button" onClick={() => void copy(section.code!)} className="flex items-center gap-1 text-slate-300 hover:text-white">{copied === section.code ? <Check size={14} /> : <Copy size={14} />}{copied === section.code ? "Copied" : "Copy"}</button></div>
-              <pre className="overflow-x-auto p-4 text-sm leading-6 text-slate-200">{section.code}</pre>
-            </div>}
+            {section.code && <TerminalBlock code={section.code} copied={copied === section.code} onCopy={() => void copy(section.code!)} />}
           </section>)}</div>
           {copyError && <p role="status" className="mt-4 text-sm text-slate-600">Copy is unavailable. Select the command text to copy it.</p>}
           {slug === "quick-start" && <section className="mt-10   pt-8">
@@ -223,5 +236,29 @@ export const DocsPage: React.FC = () => {
         </div>
       </aside>
     </div>
-  </main>;
+    <footer className="relative overflow-hidden bg-slate-900 text-slate-400 py-12">
+      <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-48 w-72 rounded-full bg-[#3BB48C]/10 blur-3xl" />
+      <div className="relative mx-auto flex max-w-7xl flex-col justify-between gap-10 px-6 md:flex-row">
+        <div className="max-w-sm space-y-3">
+          <Link to="/" className="inline-flex items-center gap-3 text-xl font-bold text-white"><img src="/logo.png" alt="" className="h-9 w-9 rounded-lg bg-white p-1" />MLOpsLite</Link>
+          <p className="text-sm leading-6">The self-hosted MLOps platform for tracking, deploying and monitoring machine learning models.</p>
+        </div>
+        <div className="flex flex-wrap gap-10 text-sm sm:gap-16">
+          <div className="space-y-2"><h2 className="font-semibold text-white">Documentation</h2>
+            <Link to="/docs/installation" className="block hover:text-[#3BB48C]">Installation</Link>
+            <Link to="/docs/quick-start" className="block hover:text-[#3BB48C]">Quick Start</Link>
+            <Link to="/docs/cli" className="block hover:text-[#3BB48C]">CLI Reference</Link>
+            <Link to="/docs/api" className="block hover:text-[#3BB48C]">REST API</Link>
+          </div>
+          <div className="space-y-2"><h2 className="font-semibold text-white">Project</h2>
+            <Link to="/" className="block hover:text-[#3BB48C]">Home</Link>
+            <Link to="/docs/contributing" className="block hover:text-[#3BB48C]">Contributing</Link>
+            <Link to="/contact" className="block hover:text-[#3BB48C]">Contact</Link>
+            <a href="https://github.com/Youssef-Laaroussi/MLOpsLite" className="block hover:text-[#3BB48C]">GitHub Repository</a>
+          </div>
+        </div>
+        <p className="text-xs">© 2026 MLOpsLite Project · Apache 2.0 · v{__MLITE_BUILD__.version}</p>
+      </div>
+    </footer>
+  </div>;
 };

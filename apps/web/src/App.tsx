@@ -1,3 +1,4 @@
+import { PublicThemeProvider } from "./context/PublicTheme";
 import { DocsPage } from "./pages/DocsPage";
 import { ContactPage } from "./pages/ContactPage";
 import { ThemeProvider } from "./context/ThemeProvider";
@@ -42,6 +43,7 @@ const queryClient = new QueryClient({
 
 export const App: React.FC = () => {
   return (
+    <PublicThemeProvider>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider>
@@ -129,5 +131,6 @@ export const App: React.FC = () => {
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
+    </PublicThemeProvider>
   );
 };

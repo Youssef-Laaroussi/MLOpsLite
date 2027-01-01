@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { BookOpen, Check, Copy, FileCode2, Terminal } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Copy, FileCode2, GraduationCap, Package, Rocket, Terminal } from "lucide-react";
 import { uiText, useUiLanguage } from "../i18n";
 
 
@@ -98,10 +98,12 @@ export const CliAndDocs: React.FC<{ installCommand: string }> = ({ installComman
         </div>
         <div className="mt-12">
           <h3 className="text-sm font-semibold text-slate-500">{uiText("Continue exploring")}</h3>
-          <div className="mt-3 flex flex-wrap gap-x-7 gap-y-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ["Installation", "installation"], ["Quick Start", "quick-start"], ["REST API", "api"], ["Tutorials", "tutorials"]
-            ].map(([label, slug]) => <a key={slug} href={`/docs/${slug}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1A7456] hover:underline">{uiText(label)} →</a>)}
+              { label: "Installation", slug: "installation", icon: Package }, { label: "Quick Start", slug: "quick-start", icon: Rocket }, { label: "REST API", slug: "api", icon: FileCode2 }, { label: "Tutorials", slug: "tutorials", icon: GraduationCap }
+            ].map(({ label, slug, icon: Icon }) => <a key={slug} href={`/docs/${slug}`} className="group flex items-center gap-3 rounded-xl bg-[#F2F8F5] px-4 py-3.5 text-sm font-semibold text-[#1A7456] transition hover:bg-[#e7f5e7]">
+              <Icon size={19} /><span>{uiText(label)}</span><ArrowRight size={15} className="ml-auto opacity-60 transition-transform group-hover:translate-x-1 group-hover:opacity-100" />
+            </a>)}
           </div>
         </div>
       </div>

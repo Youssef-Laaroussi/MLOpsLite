@@ -1,3 +1,4 @@
+import { PublicThemeToggle } from "../context/PublicTheme";
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, Menu, X } from "lucide-react";
@@ -84,11 +85,11 @@ export const LandingNavigation: React.FC = () => {
     if (event.pointerType === "mouse" && window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(label);
   };
 
-  return <div ref={root} className="relative flex items-center gap-3 lg:static lg:gap-6">
+  return <div ref={root} className="relative flex items-center gap-3 lg:static lg:flex-1 lg:gap-6">
     <button type="button" className="lg:hidden p-2 text-slate-700" aria-label={uiText("Toggle navigation")} aria-expanded={mobile} onClick={() => { setMobile(!mobile); setOpen(null); }}>
       {mobile ? <X size={22} /> : <Menu size={22} />}
     </button>
-    <nav aria-label={uiText("Main navigation")} className={`${mobile ? "flex" : "hidden"} absolute right-0 top-full mt-3 max-h-[70vh] w-72 flex-col overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-lg lg:static lg:mt-0 lg:flex lg:max-h-none lg:w-auto lg:flex-row lg:items-center lg:gap-2 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
+    <nav aria-label={uiText("Main navigation")} className={`${mobile ? "flex" : "hidden"} absolute right-0 top-full mt-3 max-h-[70vh] w-72 flex-col overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-lg lg:static lg:mt-0 lg:flex lg:max-h-none lg:w-auto lg:flex-1 lg:flex-row lg:items-center lg:justify-center lg:gap-2 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
       {menus.map(menu => <div key={menu.label} className="relative lg:static" onPointerEnter={event => hover(menu.label, event)}>
         <button ref={el => { buttons.current[menu.label] = el; }} type="button" aria-expanded={open === menu.label} aria-controls={`landing-menu-${menu.label}`} onClick={event => {
           const hoverDevice = event.detail > 0 && window.matchMedia("(min-width: 1024px) and (hover: hover)").matches;
@@ -114,6 +115,7 @@ export const LandingNavigation: React.FC = () => {
       <a href={repo} onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:text-[#1A7456]">{uiText("GitHub")}</a>
       <Link to="/signin" onClick={close} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 lg:hidden">{uiText("Sign In")}</Link>
     </nav>
+    <PublicThemeToggle />
     <Link to="/signin" onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="hidden whitespace-nowrap px-2 py-2 text-sm font-semibold text-slate-700 hover:text-[#3BB48C] lg:inline-flex">{uiText("Sign In")}</Link>
     <a href="#quickstart" onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="whitespace-nowrap rounded-xl bg-[#3BB48C] px-4 py-2 text-sm font-bold text-white shadow-md shadow-[#3BB48C]/25 hover:bg-[#329F7B]">{uiText("Get Started")}</a>
   </div>;

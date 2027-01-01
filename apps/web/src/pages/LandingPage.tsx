@@ -1,3 +1,4 @@
+import { PublicSurface } from "../context/PublicTheme";
 import { LandingNavigation } from "../components/LandingNavigation";
 import { CliAndDocs } from "../components/CliAndDocs";
 import { uiText, useUiLanguage } from "../i18n";
@@ -213,10 +214,10 @@ export const LandingPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 selection:bg-[#3BB48C] selection:text-white">
+    <PublicSurface className="min-h-screen bg-white text-slate-900 selection:bg-[#3BB48C] selection:text-white">
       {/* ── Top Header (Natural, Frameless Logo) ── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-xs">
-        <div className="max-w-7xl mx-auto px-6 h-18 py-3.5 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 h-18 py-3.5 flex items-center justify-between gap-6 lg:gap-10">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-3 group">
               <div className="w-11 h-11 flex items-center justify-center bg-slate-50/90 rounded-2xl border border-slate-200/90 shadow-xs p-2 transition-all group-hover:border-[#3BB48C]/50 group-hover:bg-white group-hover:shadow-sm">
@@ -845,6 +846,6 @@ export const LandingPage: React.FC = () => {
           </div>
         </div>
       </footer>
-    </div>
+    </PublicSurface>
   );
 };

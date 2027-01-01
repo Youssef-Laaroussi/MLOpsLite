@@ -1,0 +1,52 @@
+.public-surface[data-public-theme="dark"] {
+  color-scheme: dark;
+  background: #0d141d !important;
+  color: #e4ebf3 !important;
+}
+.public-surface[data-public-theme="dark"] :is(
+  [class~="bg-white"], [class~="bg-white/95"], [class~="bg-white/80"],
+  [class~="bg-[#F8FAFC]"], [class~="bg-[#fcfdfc]"], [class~="bg-[#F8FCFA]"],
+  [class~="bg-slate-50"], [class~="bg-slate-100"], [class~="bg-slate-50/90"],
+  [class~="bg-[#F2F8F5]"], [class~="bg-[#EFFBF6]"]
+) {
+  background-color: #172330 !important;
+}
+.public-surface[data-public-theme="dark"] :is(
+  [class~="text-slate-950"], [class~="text-slate-900"], [class~="text-slate-800"],
+  [class~="text-slate-700"], [class~="text-slate-600"], [class~="text-slate-500"]
+) {
+  color: #c5d2df !important;
+}
+.public-surface[data-public-theme="dark"] :is(
+  [class~="text-[#1A7456]"], [class~="text-[#096235]"]
+) { color: #77d8b5 !important; }
+.public-surface[data-public-theme="dark"] :is(
+  [class~="bg-[#e7f5e7]"], [class~="bg-emerald-50"], [class~="bg-teal-50"]
+) { background-color: #203d35 !important; }
+.public-surface[data-public-theme="dark"] :is(
+  [class~="bg-[#F8FAFC]"], [class~="bg-gradient-to-r"], [class~="bg-gradient-to-b"]
+) { --tw-gradient-from: #172330 var(--tw-gradient-from-position) !important; --tw-gradient-to: #0d141d var(--tw-gradient-to-position) !important; }
+.public-surface[data-public-theme="dark"] :is(header, nav, section, article, aside) {
+  border-color: #304052 !important;
+}
+.public-surface[data-public-theme="dark"] :is([class~="border-slate-200"], [class~="border-slate-100"]) {
+  border-color: #304052 !important;
+}
+.public-surface[data-public-theme="dark"] :is(input, textarea, select) {
+  color: #e4ebf3;
+}
+html[data-theme="dark"] .public-surface[data-public-theme="light"] {
+  color-scheme: light;
+  background: #fff !important;
+  color: #0f172a !important;
+}
+html[data-theme="dark"] .public-surface[data-public-theme="light"] :is(
+  header, [class~="bg-white"], [class~="bg-white/95"], [class~="bg-white/80"]
+) {
+  background-color: #fff !important;
+  color: #17213a !important;
+}
+html[data-theme="dark"] .public-surface[data-public-theme="light"] :is(
+  [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"],
+  [class~="text-slate-600"], [class~="text-slate-500"]
+) { color: #475569 !important; }

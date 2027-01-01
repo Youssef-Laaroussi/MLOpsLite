@@ -1,3 +1,4 @@
+import { PublicSurface, PublicThemeToggle } from "../context/PublicTheme";
 import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Copy, FileCode2, Layers, Search, Star, Terminal, X } from "lucide-react";
@@ -175,12 +176,13 @@ export const DocsPage: React.FC = () => {
     } catch { setCopyError(true); }
   };
 
-  return <div className="min-h-screen bg-white text-slate-900 antialiased" style={{ fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
+  return <PublicSurface className="min-h-screen bg-white text-slate-900 antialiased" style={{ fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
     <header className="sticky top-0 z-20   bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-4">
         <Link to="/" className="flex items-center gap-3 text-xl font-black"><img src="/logo.png" alt="" className="h-9 w-9 rounded-xl   p-1" />MLOpsLite</Link>
         <Link to="/docs" className="text-sm font-bold text-[#1A7456]">Documentation</Link>
         <button type="button" onClick={() => { setQuery(""); setSearchOpen(true); }} className="ml-auto inline-flex items-center gap-2 rounded-xl   bg-[#F8FAFC] px-3 py-2 text-sm text-slate-600"><Search size={16} /> <span className="hidden sm:inline">Search docs</span><kbd className="hidden text-xs text-slate-400 sm:inline">⌘ / Ctrl K</kbd></button>
+        <PublicThemeToggle />
         <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#1A7456]"><ArrowLeft size={16} /> Home</Link>
       </div>
     </header>
@@ -273,5 +275,5 @@ export const DocsPage: React.FC = () => {
         <p className="text-xs">© 2026 MLOpsLite Project · Apache 2.0 · v{__MLITE_BUILD__.version}</p>
       </div>
     </footer>
-  </div>;
+  </PublicSurface>;
 };

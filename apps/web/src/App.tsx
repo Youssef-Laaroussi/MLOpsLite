@@ -1,3 +1,5 @@
+import { DocsPage } from "./pages/DocsPage";
+import { ContactPage } from "./pages/ContactPage";
 import { ThemeProvider } from "./context/ThemeProvider";
 import { ActionFeedbackProvider } from "./components/ActionFeedback";
 import React, { lazy, Suspense } from "react";
@@ -47,6 +49,9 @@ export const App: React.FC = () => {
           <BrowserRouter>
             <Suspense fallback={<p role="status" className="p-6 text-slate-600">Loading page…</p>}>
               <Routes>
+                <Route path="/docs" element={<DocsPage />} />
+                <Route path="/docs/:slug" element={<DocsPage />} />
+                <Route path="/contact" element={<ContactPage />} />
                 <Route path="/setup" element={<Navigate to="/signup" replace />} />
                 {/* ── Public Routes ── */}
                 <Route path="/" element={<LandingPage />} />

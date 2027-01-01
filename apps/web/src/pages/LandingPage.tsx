@@ -1,6 +1,8 @@
+import { LandingNavigation } from "../components/LandingNavigation";
+import { CliAndDocs } from "../components/CliAndDocs";
 import { uiText, useUiLanguage } from "../i18n";
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Server,
   Database,
@@ -38,38 +40,15 @@ import {
   Minus,
 } from "lucide-react";
 
-import { sendContactMessage } from "../api/client";
+
 
 export const LandingPage: React.FC = () => {
   useUiLanguage();
   const navigate = useNavigate();
-  const [contactName, setContactName] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactTopic, setContactTopic] = useState("feedback");
-  const [contactMessage, setContactMessage] = useState("");
-  const [contactLoading, setContactLoading] = useState(false);
-  const [contactResult, setContactResult] = useState<"sent" | "failed" | null>(null);
-
-  const handleContactSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (contactLoading || !contactMessage.trim()) return;
-    setContactLoading(true);
-    setContactResult(null);
-    try {
-      await sendContactMessage({
-        name: contactName.trim(),
-        email: contactEmail.trim(),
-        topic: contactTopic,
-        message: contactMessage.trim(),
-      });
-      setContactResult("sent");
-      setContactMessage("");
-    } catch {
-      setContactResult("failed");
-    } finally {
-      setContactLoading(false);
-    }
-  };
+  const location = useLocation();
+  useEffect(() => {
+    if (location.hash === "#contact") navigate("/contact", { replace: true });
+  }, [location.hash, navigate]);
   const [copied, setCopied] = useState(false);
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
@@ -148,7 +127,7 @@ export const LandingPage: React.FC = () => {
     }
   };
 
-  const installCmd = "git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git && cd MLOpsLite && docker compose up -d";
+  const installCmd = "git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git && cd MLOpsLite && python3 scripts/configure_local.py && docker compose build mlite-serving && docker compose up -d --build";
 
   const handleCopy = () => {
     navigator.clipboard.writeText(installCmd);
@@ -251,33 +230,7 @@ export const LandingPage: React.FC = () => {
             </Link>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-            <a href="#features" className="hover:text-[#3BB48C] transition">{uiText("Features")}</a>
-            <a href="#workflow" className="hover:text-[#3BB48C] transition">{uiText("Workflow")}</a>
-            <a href="#architecture" className="hover:text-[#3BB48C] transition">{uiText("Architecture")}</a>
-            <a href="#faq" className="hover:text-[#3BB48C] transition">{uiText("FAQ")}</a>
-            <a href="#contact" className="hover:text-[#3BB48C] transition">{uiText("Contact")}</a>
-            <a
-              href="https://github.com/Youssef-Laaroussi/MLOpsLite"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[#3BB48C] transition flex items-center gap-1"
-            >{uiText("GitHub")}<ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <Link
-                to="/signin"
-                className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-[#3BB48C] transition"
-              >{uiText("Sign In")}</Link>
-              <Link
-                to="/signup"
-                className="px-5 py-2 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] text-white font-bold text-sm transition shadow-md shadow-[#3BB48C]/25 hover:-translate-y-0.5 active:translate-y-0"
-              >{uiText("Sign Up")}</Link>
-            </div>
-          </div>
+          <LandingNavigation />
         </div>
       </header>
 
@@ -321,7 +274,7 @@ export const LandingPage: React.FC = () => {
               </h1>
 
               {/* Crystal Clear Subtitle */}
-              <p className="text-base text-slate-700 max-w-lg leading-relaxed font-normal">{uiText("Track experiments, deploy low-latency Docker containers in sub-50ms, and detect statistical data drift — on your own servers.")}</p>
+              <p className="text-base text-slate-700 max-w-lg leading-relaxed font-normal">{uiText("Track experiments, version datasets, deploy models and monitor drift on your own servers.")}</p>
 
               {/* Action Buttons (Qubly Rounded Pill Style) */}
               <div className="flex flex-wrap items-center gap-4 pt-1">
@@ -331,9 +284,9 @@ export const LandingPage: React.FC = () => {
                 >{uiText("Start free console")}<ArrowRight className="w-4 h-4" />
                 </Link>
                 <a
-                  href="#architecture"
+                  href="/docs/quick-start"
                   className="px-7 py-3.5 rounded-full bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200 hover:border-slate-300 shadow-xs transition flex items-center gap-2"
-                >{uiText("Learn More")}</a>
+                >{uiText("Read Documentation")}</a>
               </div>
 
               {/* Minimalist, Clean Quickstart Command Bar with interactive execution preview */}
@@ -457,15 +410,15 @@ export const LandingPage: React.FC = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-slate-800">
             <div className="pt-2 md:pt-0">
               <div className="text-2xl sm:text-3xl font-black text-[#3BB48C] font-mono tracking-tight flex items-center justify-center gap-1">
-                <span>{uiText("< 5ms")}</span>
+                <span>{uiText("Docker")}</span>
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Docker Container Latency")}</p>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Model Serving")}</p>
             </div>
             <div className="pt-2 md:pt-0">
               <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                99.99%
+                MLflow
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Zero-Downtime Reliability")}</p>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Experiment Tracking")}</p>
             </div>
             <div className="pt-2 md:pt-0">
               <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
@@ -475,9 +428,9 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="pt-2 md:pt-0">
               <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">
-                0$
+                CLI
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Per-Prediction Egress Tax")}</p>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Terminal Workflows")}</p>
             </div>
           </div>
         </div>
@@ -561,10 +514,10 @@ export const LandingPage: React.FC = () => {
                   <p className="text-sm text-slate-600 leading-relaxed">{f.desc}</p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center text-xs font-bold text-[#3BB48C] group-hover:translate-x-1 transition-transform">
+                <Link to={f.path} className="mt-6 pt-4 border-t border-slate-100 flex items-center text-xs font-bold text-[#3BB48C] group-hover:translate-x-1 transition-transform">
                   <span>{uiText("Explore module")}</span>
                   <ChevronRight className="w-4 h-4 ml-1" />
-                </div>
+                </Link>
               </div>
             );
           })}
@@ -662,6 +615,8 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
+      <CliAndDocs installCommand={installCmd} />
+
       {/* ── FAQ Section (Interactive Accordion + Updated Male Engineer Illustration) ── */}
       <section id="faq" className="py-24 bg-[#F8FAFC] border-t border-slate-100 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 relative z-10">
@@ -687,9 +642,9 @@ export const LandingPage: React.FC = () => {
               <div className="mt-6 text-center max-w-sm">
                 <p className="text-xs text-slate-500">{uiText("Still have questions? Check our")}{" "}
                   <a
-                    href="#architecture"
+                    href="/docs/architecture"
                     className="text-[#3BB48C] font-semibold hover:underline"
-                  >{uiText("architecture documentation")}</a>{" "}{uiText("or send us a message in the contact form below.")}</p>
+                  >{uiText("architecture documentation")}</a>{" "}<Link to="/contact" className="text-[#3BB48C] font-semibold hover:underline">{uiText("or visit our contact page.")}</Link></p>
               </div>
             </div>
 
@@ -724,160 +679,6 @@ export const LandingPage: React.FC = () => {
                   </div>
                 );
               })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Contact Us & Open-Source Community Section (Split Premium Layout) ── */}
-      <section id="contact" className="py-24 bg-white relative overflow-hidden border-t border-slate-100">
-        {/* Subtle background ambient gradients */}
-        <div className="absolute top-12 left-10 w-96 h-96 bg-emerald-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-teal-50/80 rounded-full blur-3xl pointer-events-none -z-10" />
-
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          {/* Section Heading */}
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{uiText("Get in Touch with the")}<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3BB48C] to-[#1E6B52]">{uiText("MLOpsLite Community")}</span>
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base">{uiText("Have questions about self-hosting, encountered an issue with Docker model serving, or want to contribute to the open-source platform? We're here to help.")}</p>
-          </div>
-
-          {/* Premium Split Card (Inspired by reference design: Left Illustration + Right Dark Form) */}
-          <div className="relative rounded-3xl bg-white border border-slate-200/90 shadow-2xl shadow-slate-200/60 overflow-hidden">
-            {/* Corner organic decorative circular accents matching brand colors */}
-            <div className="absolute -top-12 -left-12 w-32 h-32 rounded-full bg-[#3BB48C]/15 pointer-events-none z-0" />
-            <div className="absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-teal-100/50 pointer-events-none z-0" />
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 relative z-10">
-              {/* ── Left Side: Light & Friendly with MLOps Character Illustration ── */}
-              <div className="lg:col-span-6 p-8 sm:p-12 lg:p-14 bg-gradient-to-br from-white via-[#F8FCFA] to-[#EFFBF6] flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-100">
-                <div className="space-y-3">
-                  <h3 className="font-display text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{uiText("Contact Us")}</h3>
-                  <p className="text-slate-600 text-sm leading-relaxed">{uiText("MLOpsLite is built for data scientists and engineers who demand sovereignty over their MLOps stack. Share your feedback, report a bug, or ask for architecture advice.")}</p>
-                </div>
-
-                {/* Character Illustration with MLOps Tablet, Exclamation & Question Marks, and Star Rating */}
-                <div className="my-8 relative group flex items-center justify-center">
-                  <div className="relative max-w-md w-full rounded-2xl overflow-hidden border border-emerald-100/60 shadow-md bg-white p-2">
-                    <img
-                      src="/contact-illustration.jpg"
-                      alt={uiText("MLOpsLite Open Source Support and Community")}
-                      className="w-full h-auto object-contain rounded-xl select-none transition-transform duration-500 group-hover:scale-[1.02]"
-                    />
-                  </div>
-                </div>
-
-                {/* Open Source Channels & Badges */}
-                <div className="pt-4 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <Github className="w-4 h-4 text-slate-700" />
-                    <span className="font-semibold text-slate-700">{uiText("Youssef-Laaroussi/MLOpsLite")}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <a
-                      href="https://github.com/Youssef-Laaroussi/MLOpsLite/issues"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[#3BB48C] hover:text-[#2E8B6D] font-bold inline-flex items-center gap-1 hover:underline"
-                    >{uiText("GitHub Issues")}<ExternalLink className="w-3 h-3" />
-                    </a>
-                    <span className="text-slate-300">•</span>
-                    <a
-                      href="https://github.com/Youssef-Laaroussi/MLOpsLite"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[#3BB48C] hover:text-[#2E8B6D] font-bold inline-flex items-center gap-1 hover:underline"
-                    >{uiText("Star Repo")}<ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── Right Side: Dark Rich Panel with High-Contrast Form ── */}
-              <div className="lg:col-span-6 bg-[#0F172A] p-8 sm:p-12 lg:p-14 text-white flex flex-col justify-center relative overflow-hidden">
-                {/* Decorative dark elements matching the style */}
-                <div className="absolute top-0 right-0 w-36 h-36 rounded-full bg-[#3BB48C]/10 blur-2xl pointer-events-none" />
-                <div className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-emerald-500/10 pointer-events-none" />
-                <div className="absolute top-8 right-8 w-20 h-20 rounded-full bg-slate-800/60 pointer-events-none" />
-
-                <div className="relative z-10 max-w-lg mx-auto w-full">
-                  <div className="mb-8">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[#3BB48C] text-xs font-mono font-medium mb-3">
-                      <Mail className="w-3.5 h-3.5" />{uiText("Direct Maintainer Inbox")}</div>
-                    <h4 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">{uiText("Send a Message")}</h4>
-                    <p className="text-slate-400 text-xs sm:text-sm mt-1">{uiText("Fill out the form below. For code patches, PRs or issue tracking, feel free to link your GitHub username.")}</p>
-                  </div>
-
-                    <form onSubmit={handleContactSubmit} className="space-y-5">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">{uiText("Name")}</label>
-                        <input
-                          type="text"
-                          required
-                          value={contactName}
-                          maxLength={120}
-                          onChange={(e) => setContactName(e.target.value)}
-                          placeholder={uiText("Your Name (or GitHub Handle)")}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">{uiText("Email Address")}</label>
-                        <input
-                          type="email"
-                          required
-                          value={contactEmail}
-                          maxLength={254}
-                          onChange={(e) => setContactEmail(e.target.value)}
-                          placeholder={uiText("name@organization.org")}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">{uiText("Topic / Category")}</label>
-                        <select
-                          value={contactTopic}
-                          onChange={(e) => setContactTopic(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition cursor-pointer"
-                        >
-                          <option value="feedback">{uiText("Open Source Feedback & Ideas")}</option>
-                          <option value="selfhosted">{uiText("Self-Hosted Setup & Docker Serving")}</option>
-                          <option value="bug">{uiText("Bug Report / Anomaly")}</option>
-                          <option value="contribute">{uiText("Contributing Code / Feature PR")}</option>
-                          <option value="enterprise">{uiText("Self-Hosted Enterprise Advisory")}</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">{uiText("Message")}</label>
-                        <textarea
-                          required
-                          rows={4}
-                          value={contactMessage}
-                          maxLength={5000}
-                          onChange={(e) => setContactMessage(e.target.value)}
-                          placeholder={uiText("Tell us what you are working on, any questions about MLOpsLite, or details about your deployment setup...")}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition resize-none"
-                        />
-                      </div>
-
-                      <div className="pt-2">
-                        <button
-                          type="submit"
-                          disabled={contactLoading}
-                          className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] active:bg-[#288365] text-white font-bold text-sm transition shadow-lg shadow-[#3BB48C]/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                        >
-                          {contactLoading ? uiText("Sending…") : uiText("Send Message")}
-                        </button>
-                      </div>
-                      {contactResult === "sent" && <p role="status" className="text-sm text-emerald-300">{uiText("Your message was sent.")}</p>}
-                      {contactResult === "failed" && <p role="alert" className="text-sm text-rose-300">{uiText("Could not send your message. Please try again or use GitHub Issues.")}</p>}
-                    </form>
-                </div>
-              </div>
             </div>
           </div>
         </div>

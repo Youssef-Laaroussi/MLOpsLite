@@ -1,7 +1,7 @@
 import { PublicSurface, PublicThemeToggle } from "../context/PublicTheme";
 import React from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, Copy, FileCode2, Info, Layers, Search, Star, Terminal, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, BookOpen, Boxes, Check, CheckCircle2, Copy, Database, FileCode2, FlaskConical, Info, Layers, LayoutDashboard, Rocket, Search, Sparkles, Star, Terminal, X } from "lucide-react";
 
 type GuideSection = {
   title: string;
@@ -216,6 +216,320 @@ guides.models.sections = [
   }
 ];
 
+const platformWalkthroughs: Record<string, GuideSection[]> = {
+  projects: [
+    {
+      title: "How the project workspace works",
+      text: "Start in Projects to find a workload, then open its detail view. The resource tabs bring together the data, training runs, registered models and deployments associated with that project.",
+      concepts: [
+        ["Portfolio", "Search and filter projects by workspace or status. Switch between grid and list views for a compact overview."],
+        ["Project details", "Review the description, status and repository information when available."],
+        ["Resource tabs", "Follow linked datasets, runs, models and deployments from the same project."]
+      ]
+    },
+    {
+      title: "Before you begin",
+      text: "Start the platform and sign in to your workspace. Choose an existing project or prepare a name and description for a new one.",
+      steps: ["Open Projects from the dashboard.", "Check the workspace and status filters.", "Prepare the repository details if you plan to use Import Git Repo."]
+    },
+    {
+      title: "Tutorial · Create an Iris project",
+      text: "Select New Project and create a project for the Iris classification example. Give it a recognizable name and description so teammates can identify its purpose. Use Import Git Repo when you want to associate a repository.",
+      expected: "The project appears in the portfolio. Select Open Project to inspect its details."
+    },
+    {
+      title: "Inspect linked resources",
+      text: "Open Datasets to review the project's data and latest versions. Select Runs and expand a run to inspect its identifier, parameters and metrics. Models and Deployments show the corresponding registered and served resources.",
+      steps: ["Open the resource tab you need.", "Select a resource to review its available details.", "Return to the project to compare related resources."],
+      expected: "Only resources associated with the project appear in its resource views."
+    },
+    {
+      title: "Trace a model to training data",
+      text: "In Models, select a version and open its lineage. Review the recorded run ID, source commit, dataset fingerprint and metrics when available. Follow the run details to understand how the model was produced.",
+      note: "Missing lineage fields mean the source information was not recorded or could not be matched."
+    },
+    {
+      title: "Troubleshooting",
+      text: "If a project or resource is missing, check the selected workspace and filters before reviewing its association.",
+      concepts: [
+        ["Project not visible", "Clear the search and status filters and verify the workspace."],
+        ["Empty resource tab", "Confirm that the dataset, run or deployment was associated with this project."],
+        ["Incomplete lineage", "Check the metadata recorded with the training run and model version."]
+      ]
+    },
+    {
+      title: "Next steps",
+      text: "Open Dataset Versioning to add training data, then use Experiment Tracking to review runs. Once a candidate is registered, return to the project to follow its deployment."
+    }
+  ],
+  datasets: [
+    {
+      title: "How dataset versioning works",
+      text: "Upload a dataset to a project, inspect its contents and follow its version history. DVC snapshot operations provide a separate way to preserve a version and verify that its data can be restored.",
+      concepts: [
+        ["Dataset", "A named collection of tabular data associated with a project."],
+        ["Version", "A recorded revision of the dataset. Use its identifier when documenting training inputs."],
+        ["Fingerprint", "A digest used to identify file contents and check restored data."],
+        ["DVC snapshot", "A Git and DVC record of a data state that can be pushed to storage and restored for verification."]
+      ]
+    },
+    {
+      title: "Before you begin",
+      text: "Sign in and select the project that owns the data. Prepare a CSV, Parquet or JSON file with consistent column names. For snapshot operations, make sure the local DVC and storage services are available.",
+      steps: ["Choose a dataset and review its columns.", "Identify the destination project.", "Check that the platform is running."]
+    },
+    {
+      title: "Tutorial · Upload an Iris dataset",
+      text: "Open Datasets and select Upload Dataset. Choose the Iris data file, enter a recognizable dataset name and associate it with the project. Open the dataset after the upload completes.",
+      expected: "The dataset appears in the list and its preview shows the recorded columns and rows."
+    },
+    {
+      title: "Inspect a version",
+      text: "Use Data preview to check values and column names. Open Version Lineage to review recorded revisions. Keep the version identifier or fingerprint with your training records so you can identify the exact input later.",
+      steps: ["Check the preview for the expected columns.", "Review the version history.", "Compare the recorded version with the one used in training."]
+    },
+    {
+      title: "Preserve and verify a snapshot",
+      text: "Open DVC Version Control and select the uploaded version. Use Track & push with DVC to record and push the snapshot. Then select Verify restore from MinIO to check that the stored data can be recovered.",
+      expected: "The snapshot shows its recorded commit information and the restore verification reports whether the restored data matches the expected fingerprint.",
+      note: "An uploaded version and a verified DVC snapshot are separate records. Check the snapshot result before relying on a restore."
+    },
+    {
+      title: "Troubleshooting",
+      text: "Review the upload or snapshot result when an operation fails. Keep the version identifier handy while investigating.",
+      concepts: [
+        ["Preview is unexpected", "Check the file format and column names in the source file."],
+        ["Snapshot unavailable", "Confirm the selected version and that the DVC and storage services are running."],
+        ["Restore mismatch", "Review the verification result and confirm the snapshot corresponds to the intended version."]
+      ]
+    },
+    {
+      title: "Next steps",
+      text: "Use the selected dataset version in your training workflow. Record its fingerprint with the run where supported, then review the run in Experiment Tracking."
+    }
+  ],
+  experiments: [
+    {
+      title: "How experiment tracking works",
+      text: "An experiment groups related runs. Each training execution can record parameters, metrics and artifacts in MLflow. Compare runs under similar evaluation conditions before choosing a model to register.",
+      concepts: [
+        ["Experiment", "A named group of related training executions."],
+        ["Run", "One execution with its own identifier, status and recorded results."],
+        ["Parameters", "Values used during training, such as a learning rate or a random seed."],
+        ["Metrics", "Measurements such as accuracy or F1, recorded for a run."],
+        ["Artifact", "A file produced by the run, such as a trained model or evaluation report."]
+      ]
+    },
+    {
+      title: "Before you begin",
+      text: "Start MLOpsLite and sign in. Prepare a training environment connected to the MLflow tracking service. The Iris example in examples/iris includes a training workflow and setup instructions.",
+      steps: ["Follow the Iris example's setup instructions.", "Run training with the tracking service available.", "Keep the run ID printed by the training script."]
+    },
+    {
+      title: "Tutorial · Inspect an Iris run",
+      text: "Open Experiments and select the experiment used by the Iris example. Select the completed run and review its status, parameters and metrics. Inspect the artifacts to confirm that the trained model was logged.",
+      expected: "The run detail shows the recorded training results and available artifacts."
+    },
+    {
+      title: "Compare training attempts",
+      text: "Select another run from the same experiment. Compare the parameters that changed and the metrics recorded on the same evaluation data. For example, compare accuracy and F1 before choosing a candidate.",
+      steps: ["Confirm both runs completed.", "Check that evaluation datasets and metrics are comparable.", "Review the model artifact for the preferred run."]
+    },
+    {
+      title: "Review runs in a project",
+      text: "Open the associated project and select Runs. Expand a run to inspect its ID, parameters and metrics alongside the other project resources.",
+      note: "A run can exist in MLflow before it is linked to a MLOpsLite project. Check the experiment view if it is absent from the project."
+    },
+    {
+      title: "Register a candidate",
+      text: "In the experiment view, select a finished run containing a model artifact. Choose Register model from this run and enter the intended model name. Open Model Registry to inspect the resulting version.",
+      expected: "A registered version is available under the model name when registration succeeds."
+    },
+    {
+      title: "Troubleshooting",
+      text: "Check the tracking connection and the run's recorded fields when results are missing.",
+      concepts: [
+        ["Run not found", "Confirm the selected experiment and tracking service used during training."],
+        ["Missing metrics", "Check whether the training script logged the evaluation metrics."],
+        ["Registration unavailable", "Verify that the run finished and contains a model artifact."]
+      ]
+    },
+    {
+      title: "Next steps",
+      text: "Continue to Model Registry to inspect the registered version, its signature and available lineage. Choose a deployment only after reviewing the candidate."
+    }
+  ],
+  deployments: [
+    {
+      title: "How serving works",
+      text: "A deployment runs a registered model version in a serving container. The dashboard exposes its status and endpoint so you can submit predictions, inspect logs and review observations in Monitoring.",
+      concepts: [
+        ["Deployment", "A running serving instance tied to a model name and version."],
+        ["Endpoint", "The address that accepts prediction requests for a deployment."],
+        ["Readiness", "The observed availability of the serving instance."],
+        ["Canary", "A configured traffic split between a stable deployment and a candidate."],
+        ["Rollback", "A move back to an earlier registered version when the target checks pass."]
+      ]
+    },
+    {
+      title: "Before you begin",
+      text: "Choose a registered model version and make sure the serving image is available in Docker. Review the model signature so you can prepare a valid prediction input.",
+      steps: ["Start the platform and sign in.", "Confirm the model name and version in Model Registry.", "Check the serving image and prepare a sample input."]
+    },
+    {
+      title: "Tutorial · Launch a model",
+      text: "Open Deployments and enter the registered model name and version. Set the environment, description and host port if needed. Select Launch Container and wait for the deployment status to update.",
+      expected: "The deployment appears with its status and endpoint. Confirm it is ready before sending a prediction."
+    },
+    {
+      title: "Submit a sample prediction",
+      text: "Open the deployment and use the prediction tester. Enter values matching the model signature in the available form or JSON view. Review the response and inspect logs if the request fails.",
+      note: "The tester sends a real request to the selected deployment. These requests may appear in monitoring observations."
+    },
+    {
+      title: "Review a canary rollout",
+      text: "For a stable deployment and a compatible candidate, review the configured traffic split and rollout guardrails. Compare readiness, errors and latency over the observed windows before deciding whether to continue.",
+      expected: "The rollout view shows the configured split and available guardrail results. Insufficient observations can leave the result inconclusive.",
+      note: "Use the deployment controls to make rollout decisions. A canary does not automatically promote itself."
+    },
+    {
+      title: "Roll back a version",
+      text: "Select the deployment's rollback action and choose the earlier registered version. Review the target checks and confirm only when the intended version is ready. Inspect the resulting deployment status.",
+      expected: "The dashboard reports the rollback result and the selected version can be inspected."
+    },
+    {
+      title: "Troubleshooting",
+      text: "Use deployment status and logs to narrow down serving issues.",
+      concepts: [
+        ["Container does not start", "Check that the serving image exists and review the container logs."],
+        ["Prediction fails", "Compare the request fields and types with the model signature."],
+        ["Canary is inconclusive", "Review the observation window and request count before interpreting guardrails."]
+      ]
+    },
+    {
+      title: "Next steps",
+      text: "Open Monitoring to review request volume, latency and error rate for the served model. Configure relevant alerts and inspect drift when reference data is available."
+    }
+  ],
+  monitoring: [
+    {
+      title: "How monitoring works",
+      text: "Monitoring brings together service observations, model quality metrics, drift reports and alert incidents. Start with the signal that changed, then inspect its time window and the associated model or deployment.",
+      concepts: [
+        ["Traffic", "The volume of recorded prediction requests over time."],
+        ["Latency and errors", "Service response time and failed requests. The p95 latency describes the value below which most observed requests fall."],
+        ["Drift", "A change in a data distribution compared with a reference dataset or window."],
+        ["Model performance", "Prediction quality measured against available ground truth labels."],
+        ["Alert incident", "An event raised when a configured rule detects a condition."]
+      ]
+    },
+    {
+      title: "Before you begin",
+      text: "Have a running deployment with recorded prediction requests. For drift analysis, prepare reference and current data or configure monitoring windows. Quality metrics require labels for the predictions being evaluated.",
+      steps: ["Confirm the deployment is serving requests.", "Identify the model and time period to inspect.", "Check whether reference data and labels are available."]
+    },
+    {
+      title: "Tutorial · Inspect service traffic",
+      text: "Open Monitoring and locate Traffic, Latency & Error Rate. Switch between request volume, p95 latency and error rate. Review the same time period across signals to understand when a change began.",
+      expected: "The charts show available observations for the selected view. An empty chart can indicate that no matching observations were recorded."
+    },
+    {
+      title: "Investigate a drift report",
+      text: "Compare reference and current datasets or open a report from a configured monitoring window. Review the overall result and the feature-level decisions. Check which data and period were used before drawing conclusions.",
+      note: "Drift indicates a distribution change. Assess its impact using model quality metrics when labels are available."
+    },
+    {
+      title: "Review model quality",
+      text: "Open Model Performance Trends and inspect the available metrics. Compare like-for-like evaluation periods and check label coverage. If ground truth has not arrived, predictive quality may be unavailable."
+    },
+    {
+      title: "Follow an alert",
+      text: "Open Alerts and review the configured rules and incidents. Select a rule to inspect its condition. For an incident, review the affected signal and acknowledge or resolve it according to your team's workflow.",
+      expected: "The incident status reflects the action taken. Continue reviewing the underlying signal to confirm recovery."
+    },
+    {
+      title: "Troubleshooting",
+      text: "Check the selected model, time window and available observations before interpreting missing or unexpected results.",
+      concepts: [
+        ["No traffic data", "Confirm that the deployment received requests during the period."],
+        ["No quality metric", "Check whether ground truth labels have been recorded."],
+        ["Drift report unavailable", "Confirm the reference and current data are available for comparison."]
+      ]
+    },
+    {
+      title: "Next steps",
+      text: "Use Deployments to inspect the affected version and its logs. Review alert rules for the signals your team needs to follow, and use the project dashboard to trace the model's origin."
+    }
+  ],
+  copilot: [
+    {
+      title: "How Copilot works",
+      text: "MLOps Copilot helps you explore recorded workspace information, prepare configurations and review supported operations. Select a context, ask a focused question and inspect the evidence behind the response.",
+      concepts: [
+        ["Context", "The selected project or all projects used for a conversation."],
+        ["Evidence", "Recorded facts and source references supporting a finding."],
+        ["Draft", "A proposed pipeline or configuration that you can copy or download for review."],
+        ["Proposed operation", "A supported action with parameters that requires your confirmation before execution."]
+      ]
+    },
+    {
+      title: "Before you begin",
+      text: "Open Settings and select MLOps Copilot to configure a supported model provider. Return to Copilot and select the workspace context you want to explore.",
+      steps: ["Start the platform and sign in.", "Configure a supported provider in Settings.", "Choose a project or All projects in the Context menu."]
+    },
+    {
+      title: "Tutorial · Investigate a project",
+      text: "Start a conversation in the Iris project context. Ask Copilot to summarize recent runs and identify the recorded metrics for a candidate model. Open the source references attached to its answer.",
+      expected: "The response can include findings and references to available workspace records. Check the capture time and any evidence limits."
+    },
+    {
+      title: "Review an alert or drift finding",
+      text: "Ask Copilot to explain a specific alert or summarize a drift report. Include the model or project name and relevant time period. Follow the cited sources to verify the observations in Monitoring."
+    },
+    {
+      title: "Prepare a configuration draft",
+      text: "Request a pipeline, Dockerfile or configuration draft with the details of your workload. Review the generated content, then copy or download it for use in your own workflow.",
+      note: "Generated drafts are marked as untested. Review and validate them in the intended environment before use."
+    },
+    {
+      title: "Review a proposed operation",
+      text: "Copilot can prepare supported alert rule, deployment, stop and rollback operations. Inspect the proposed target and parameters. Select Confirm execution only when they match your intent, then review the result in the conversation.",
+      expected: "The conversation displays the operation result. If the outcome is unclear, check the relevant dashboard view before retrying."
+    },
+    {
+      title: "Manage conversation context",
+      text: "Start a new chat to work with a different project context. Conversations are saved in the current browser tab. Include identifiers in your questions when several models or runs have similar names."
+    },
+    {
+      title: "Troubleshooting",
+      text: "Review provider configuration and context when an answer is unavailable or lacks evidence.",
+      concepts: [
+        ["Provider unavailable", "Check the provider settings and its availability."],
+        ["Missing evidence", "Confirm the selected project contains the relevant recorded resources."],
+        ["Unclear operation result", "Inspect the resource in its dashboard view before attempting the operation again."]
+      ]
+    },
+    {
+      title: "Next steps",
+      text: "Use Project Dashboard to inspect linked resources, Model Registry to review versions and Monitoring to verify operational findings."
+    }
+  ]
+};
+
+for (const [key, sections] of Object.entries(platformWalkthroughs)) {
+  guides[key].sections = [...guides[key].sections.slice(0, 2), ...sections];
+}
+
+const platformGuideDetails: Record<string, { icon: typeof BookOpen; description: string }> = {
+  projects: { icon: LayoutDashboard, description: "Explore projects and linked resources." },
+  datasets: { icon: Database, description: "Track data versions and snapshots." },
+  experiments: { icon: FlaskConical, description: "Compare training runs and metrics." },
+  models: { icon: Boxes, description: "Review model versions and stages." },
+  deployments: { icon: Rocket, description: "Launch and inspect serving endpoints." },
+  monitoring: { icon: Activity, description: "Investigate traffic, drift and alerts." },
+  copilot: { icon: Sparkles, description: "Explore evidence and prepare actions." }
+};
+
 const categories = [
   { title: "Getting started", icon: BookOpen, keys: ["quick-start", "installation", "tutorials"] },
   { title: "Platform guides", icon: Layers, keys: ["projects", "datasets", "experiments", "models", "deployments", "monitoring", "copilot"] },
@@ -379,7 +693,7 @@ export const DocsPage: React.FC = () => {
         <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">{guide?.intro ?? "Explore the MLOpsLite guides."}</p>
       </div>
     </div>
-    <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 lg:grid-cols-[220px_minmax(0,1fr)_170px] lg:gap-12">
+    <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 lg:grid-cols-[220px_minmax(0,1fr)_230px] lg:gap-12">
       <details className="lg:hidden">
         <summary className="cursor-pointer text-sm font-semibold text-[#1A7456]">Browse guides · {guide?.title ?? "Documentation"}</summary>
         <div className="mt-4 space-y-4">{categories.map(group => <div key={group.title}>
@@ -433,8 +747,15 @@ export const DocsPage: React.FC = () => {
           </section>}
           {platformGuides.includes(slug) && <section className="mt-10">
             <h2 className="text-lg font-semibold">Related platform guides</h2>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">{platformGuides.filter(key => key !== slug).map(key => <Link key={key} to={`/docs/${key}`} className="inline-flex items-center gap-1 text-sm font-medium text-[#1A7456] hover:underline">{guides[key].title} <ArrowRight size={14} /></Link>)}</div>
-            <Link to="/app/projects" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#1A7456] hover:underline">Open Projects dashboard <ArrowRight size={15} /></Link>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">{platformGuides.filter(key => key !== slug).map(key => {
+              const { icon: Icon, description } = platformGuideDetails[key];
+              return <Link key={key} to={`/docs/${key}`} className="group flex items-start gap-3 rounded-xl bg-[#F2F5F8] p-4 transition-colors hover:bg-[#E8F3EE] focus-visible:outline focus-visible:outline-[#1A7456]">
+                <Icon size={19} className="mt-0.5 shrink-0 text-[#1A7456]" />
+                <span className="min-w-0 flex-1"><strong className="block text-sm font-semibold text-slate-800">{guides[key].title}</strong><span className="mt-1 block text-sm leading-5 text-slate-600">{description}</span></span>
+                <ArrowRight size={15} className="mt-1 shrink-0 text-[#1A7456] transition-transform group-hover:translate-x-0.5" />
+              </Link>;
+            })}</div>
+            <Link to="/app/projects" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#1A7456] hover:underline">Open Projects dashboard <ArrowRight size={15} /></Link>
           </section>}
           <GuideFeedback slug={slug} />
           <nav aria-label="Adjacent guides" className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -446,7 +767,7 @@ export const DocsPage: React.FC = () => {
       <aside className="hidden self-start lg:block">
         {guide && <nav aria-label="On this page" className="sticky top-24" style={{ fontFamily: "inherit" }}>
           <h2 className="mb-4 text-sm font-semibold tracking-tight text-slate-800" style={{ fontFamily: "inherit" }}>On this page</h2>
-          <div>{guide.sections.map((section, index) => <a key={section.title} href={`#section-${index}`} aria-current={activeSection === index ? "location" : undefined} className={`relative block py-2 pl-4 text-sm leading-5 transition-colors before:absolute before:bottom-1 before:left-0 before:top-1 before:w-[2px] before:rounded-full ${activeSection === index ? "font-semibold text-[#1A7456] before:bg-[#3BB48C]" : "text-slate-500 hover:text-[#1A7456] before:bg-transparent"}`}>
+          <div>{guide.sections.map((section, index) => <a key={section.title} href={`#section-${index}`} title={section.title} aria-current={activeSection === index ? "location" : undefined} className={`relative block truncate whitespace-nowrap py-2 pl-4 text-sm leading-5 transition-colors before:absolute before:bottom-1 before:left-0 before:top-1 before:w-[2px] before:rounded-full ${activeSection === index ? "font-semibold text-[#1A7456] before:bg-[#3BB48C]" : "text-slate-500 hover:text-[#1A7456] before:bg-transparent"}`}>
             {section.title}
           </a>)}</div>
         </nav>}

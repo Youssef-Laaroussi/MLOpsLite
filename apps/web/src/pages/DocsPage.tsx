@@ -216,6 +216,277 @@ guides.models.sections = [
   }
 ];
 
+guides.installation.intro = "Set up a local MLOpsLite installation with Docker Compose and verify the running services.";
+guides.installation.sections = [
+  {
+    title: "Choose a local installation",
+    text: "Docker Compose runs the dashboard and supporting services together. Use this setup to explore the platform on your own machine.",
+    concepts: [
+      ["Web dashboard", "The browser interface for projects, datasets and model operations."],
+      ["API", "The service used by the dashboard and CLI to manage workspace resources."],
+      ["MLflow", "The tracking service for training runs and artifacts."],
+      ["PostgreSQL and MinIO", "Services for platform metadata and stored objects."]
+    ]
+  },
+  {
+    title: "Before you begin",
+    text: "Install Docker with Compose v2, Git and Python 3.12 or newer. Make sure Docker is running and that the local ports used by the stack are available.",
+    code: "docker compose version",
+    expected: "Compose prints its version. If the command is unavailable, check your Docker installation."
+  },
+  {
+    title: "Get the project",
+    text: "Clone the repository and open its root directory. If you already have a checkout, continue from that directory.",
+    code: "git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git\ncd MLOpsLite"
+  },
+  {
+    title: "Prepare the local environment",
+    text: "Run the configuration script from the repository root. It creates the local environment file when one does not already exist.",
+    code: "python3 scripts/configure_local.py",
+    expected: "The script reports that it created the local configuration or preserved the existing file."
+  },
+  {
+    title: "Build the serving image",
+    text: "Build the image used to serve registered models. This prepares the runtime for later deployment steps.",
+    code: "docker compose build mlite-serving"
+  },
+  {
+    title: "Start the services",
+    text: "Build and start the Compose stack in the background. The first build may take several minutes.",
+    code: "docker compose up -d --build"
+  },
+  {
+    title: "Verify the installation",
+    text: "Inspect service status from the repository root. Once the services are ready, open http://localhost:3000 in your browser and follow the account setup shown in the dashboard.",
+    code: "docker compose ps",
+    expected: "The dashboard loads and the required services are running."
+  },
+  {
+    title: "Troubleshooting",
+    text: "If the dashboard is unavailable, inspect the service status and logs before restarting anything.",
+    code: "docker compose logs --tail=100",
+    concepts: [
+      ["Port already in use", "Identify the service occupying the required port and review the Compose configuration."],
+      ["Service still starting", "Wait for initialization and check its status again."],
+      ["Build failed", "Review the build output for the first reported error and confirm Docker is running."]
+    ]
+  },
+  { title: "Next steps", text: "Continue to Quick Start to create a project and follow your first dataset and model through the dashboard." }
+];
+
+guides["quick-start"].intro = "Create a project, inspect training data and follow a model through the MLOpsLite dashboard.";
+guides["quick-start"].sections = [
+  {
+    title: "Your first workspace",
+    text: "This walkthrough follows an Iris classification project from data to a served model. Use the dashboard to inspect each resource as you progress.",
+    concepts: [
+      ["Project", "The workspace entry that groups related resources."],
+      ["Dataset", "A named collection of data versions used in training."],
+      ["Run", "A training execution with recorded parameters, metrics and artifacts."],
+      ["Deployment", "A serving instance for a registered model version."]
+    ]
+  },
+  {
+    title: "Before you begin",
+    text: "Complete Installation and open http://localhost:3000. Sign in to your workspace. To follow the training step, prepare the Iris example environment described in Tutorials.",
+    steps: ["Confirm the dashboard is available.", "Locate the Iris dataset and training example.", "Check that your account can access the workspace."]
+  },
+  {
+    title: "Create a project",
+    text: "Open Projects and select New Project. Name the project Iris Classification and add a short description of the task. Open the project from the portfolio.",
+    expected: "The project appears in the portfolio with its resource tabs."
+  },
+  {
+    title: "Add training data",
+    text: "Open Datasets and upload the Iris CSV from examples/iris/data/iris.csv. Associate it with your project. Open the preview to inspect the feature columns and target labels.",
+    expected: "The dataset appears in the workspace with a recorded version."
+  },
+  {
+    title: "Train and inspect a model",
+    text: "Follow the Iris tutorial to run training with MLflow. Open Experiments and select the completed run. Review its metrics, parameters and model artifact before registering it.",
+    expected: "A completed run is visible in the experiment view when tracking is configured."
+  },
+  {
+    title: "Register a version",
+    text: "From the completed run, choose Register model from this run and name the model iris-classifier. Open Model Registry to inspect its version and available lineage.",
+    expected: "The model appears under its registered name with a version number."
+  },
+  {
+    title: "Launch and observe",
+    text: "Open Deployments, select the registered model and version, then launch a container. Once ready, submit a sample matching the model signature. Review recorded traffic in Monitoring.",
+    note: "A prediction request goes to a running deployment. Check its readiness and input schema first."
+  },
+  {
+    title: "Troubleshooting",
+    text: "If a resource is missing, check the selected workspace and project association. If training is absent, confirm that the script recorded its run to the intended MLflow service."
+  },
+  { title: "Next steps", text: "Explore Platform guides for detailed workflows on dataset versions, experiment comparison, model registration and monitoring." }
+];
+
+guides.tutorials.intro = "Learn through practical ML workflows using the examples included in the repository.";
+guides.tutorials.sections = [
+  {
+    title: "Choose a tutorial",
+    text: "The examples cover different modeling tasks. Start with Iris for a compact classification workflow, then explore the other examples when you need a different scenario.",
+    concepts: [
+      ["Iris classification", "Train a classifier on flower measurements and inspect its recorded metrics."],
+      ["Fraud detection", "Compare baseline and candidate models using generated transaction data."],
+      ["Demand forecasting", "Train a regression model on generated daily sales data and explore delayed feedback."]
+    ]
+  },
+  {
+    title: "Prepare the Iris example",
+    text: "Start MLOpsLite first. From the repository root, create a Python environment for the example.",
+    code: "python3.12 -m venv examples/iris/.venv\nsource examples/iris/.venv/bin/activate\npython -m pip install -r examples/iris/requirements.txt"
+  },
+  {
+    title: "Open the example directory",
+    text: "Run the following steps from the Iris example directory. Follow the example README for the local MLflow and object storage configuration.",
+    code: "cd examples/iris"
+  },
+  {
+    title: "Train the classifier",
+    text: "Run the training script to fit the model and log its parameters, metrics and artifact. Keep the run ID printed when training completes.",
+    code: "python src/train.py",
+    expected: "The script prints the run ID and evaluation metrics. Locate the run in Experiments."
+  },
+  {
+    title: "Register the trained model",
+    text: "Replace YOUR_RUN_ID with the ID printed by the training script. Register the model and inspect its version in Model Registry.",
+    code: "mlite model register iris-classifier --run-id YOUR_RUN_ID",
+    note: "Install the mlite CLI and sign in before using the CLI commands. The Model Registry guide also covers dashboard registration."
+  },
+  {
+    title: "Serve the registered version",
+    text: "Use the version number shown in the registry. This command starts a serving container for version 1 when that version exists.",
+    code: "mlite deploy iris-classifier --version 1",
+    expected: "The CLI reports a deployment ID and status. Open the deployment in the dashboard to review it."
+  },
+  {
+    title: "Inspect the deployment",
+    text: "List deployments and locate the Iris version. Use the dashboard prediction tester to submit an input matching its signature.",
+    code: "mlite deployment list"
+  },
+  {
+    title: "Explore other examples",
+    text: "For fraud detection, open examples/fraud-detection to follow its data generation and training walkthrough. For forecasting, open examples/demand-forecasting to generate sales data and train a regression model. Each directory includes its own setup instructions."
+  },
+  {
+    title: "Troubleshooting",
+    text: "If training completes without a visible run, check the tracking service configured for the example. If registration fails, confirm the run ID and that the run contains a model artifact."
+  },
+  { title: "Next steps", text: "Continue to Experiment Tracking to compare runs or Monitoring & Alerts to review observations from your served model." }
+];
+
+guides.cli.intro = "Explore the mlite command groups and use them to inspect and manage ML resources from your terminal.";
+guides.cli.sections = [
+  {
+    title: "Command structure",
+    text: "The CLI organizes related commands into groups. Use the built-in help to discover the options available in your installed version.",
+    concepts: [
+      ["Root command", "mlite is the entry point for platform operations."],
+      ["Group", "A resource family such as data, experiment or model."],
+      ["Command", "An operation within a group, such as list or info."],
+      ["Options", "Named values such as --version that refine an operation."]
+    ]
+  },
+  {
+    title: "Install the CLI",
+    text: "From the repository root, activate your Python virtual environment and install the package in editable mode.",
+    code: "python3 -m pip install -e .",
+    expected: "The mlite command is available in the active environment."
+  },
+  { title: "Explore command groups", text: "Display the available top-level commands and resource groups.", code: "mlite --help" },
+  { title: "Inspect command options", text: "Open help for a resource group, then for a specific operation. The output lists required arguments and optional flags.", code: "mlite model --help" },
+  { title: "Check platform status", text: "With the local stack running, inspect its reported status before working with workspace resources.", code: "mlite status" },
+  { title: "Browse datasets", text: "List registered datasets and their latest versions. Use data info with a local file path to inspect its schema.", code: "mlite data list" },
+  { title: "Review experiments", text: "List recent experiments. Add --project with a project slug to narrow the results.", code: "mlite experiment list" },
+  { title: "Inspect model versions", text: "Review registered models and their stages before selecting a version for deployment.", code: "mlite model list" },
+  { title: "Review deployments", text: "List recorded deployments and use deployment status with an ID to inspect a specific instance.", code: "mlite deployment list" },
+  { title: "Troubleshooting", text: "If mlite is unavailable, check that the environment used for installation is active. If a request fails, verify the platform is running and review the reported error." },
+  { title: "Next steps", text: "Open the corresponding Platform guide for the complete dashboard and CLI workflow for each resource." }
+];
+
+guides.api.intro = "Explore the REST resources used by MLOpsLite and inspect request and response schemas in the running API reference.";
+guides.api.sections = [
+  {
+    title: "How the API is organized",
+    text: "The dashboard and CLI communicate with the FastAPI service. Resource routes are grouped under /api/v1 in a local installation.",
+    concepts: [
+      ["Resource", "A project, dataset, experiment, model or deployment represented by an API route."],
+      ["GET", "Read a resource or list of resources."],
+      ["POST", "Create a resource or submit an operation supported by the route."],
+      ["Schema", "The documented structure of a request or response."]
+    ]
+  },
+  {
+    title: "Before you begin",
+    text: "Start the platform using the Installation guide. The local API normally listens at http://localhost:8000. Use the address configured for your installation if it differs.",
+    steps: ["Confirm the Compose services are running.", "Open the interactive API reference.", "Select a resource group to inspect its routes."]
+  },
+  { title: "Check API availability", text: "Request the local health endpoint to check whether the API responds.", code: "curl http://localhost:8000/health", expected: "The endpoint returns a JSON health response." },
+  { title: "Explore the interactive reference", text: "Open http://localhost:8000/docs in your browser. Expand a route to review its parameters, response schema and documented status codes." },
+  { title: "Explore project resources", text: "The projects collection is available at GET /api/v1/projects/. The list accepts pagination parameters such as page and page_size. Workspace resource routes require an authenticated account.", note: "Use the interactive reference to confirm the exact parameters and response fields for your running version." },
+  { title: "Explore dataset versions", text: "In the Datasets group, inspect GET /api/v1/datasets/{dataset_id}/versions. Replace dataset_id with an existing dataset ID when using the route. The response describes its recorded versions." },
+  { title: "Explore experiment runs", text: "In Experiments, inspect GET /api/v1/experiments/{experiment_id}/runs. Use the experiment ID to locate its runs, then review the metric history and artifact routes for an individual run." },
+  { title: "Read responses", text: "Review the HTTP status and response body together. A successful list may be empty when no resources match the request. The interactive reference shows the documented response structure." },
+  { title: "Troubleshooting", text: "If the API does not respond, inspect the local service status. If a resource is missing, verify its identifier and workspace in the dashboard. Review the response details before retrying an operation." },
+  { title: "Next steps", text: "Use the Platform guides to understand each resource's lifecycle. Consult the running API reference for the precise request format when building an integration." }
+];
+
+guides.architecture.intro = "Understand how the dashboard, API, tracking, storage and serving components work together.";
+guides.architecture.sections = [
+  {
+    title: "Platform overview",
+    text: "MLOpsLite brings the ML lifecycle into a self-hosted workspace. The web interface and CLI interact with the API, which coordinates platform resources and supporting services.",
+    concepts: [
+      ["Web dashboard", "The React interface for browsing projects, runs, models and deployments."],
+      ["API", "The FastAPI application that exposes workspace operations."],
+      ["Tracking", "MLflow records training runs, parameters, metrics and artifacts."],
+      ["Storage", "PostgreSQL stores platform metadata and MinIO holds stored objects."],
+      ["Serving", "Docker runs inference containers for deployed model versions."],
+      ["Monitoring", "Recorded observations and dataset comparisons support operational review."]
+    ]
+  },
+  {
+    title: "Follow a training run",
+    text: "Training code logs parameters, metrics and a model artifact to MLflow. The resulting run ID can be used to register a model version. Project and registry views expose the available links between these resources.",
+    steps: ["Record a training run and its artifact.", "Register the artifact under a model name.", "Inspect the version and its available lineage in the dashboard."]
+  },
+  {
+    title: "Follow dataset storage",
+    text: "A dataset upload creates a workspace record and stores the file content. Version metadata identifies the recorded revision. DVC snapshot operations can preserve data and verify restoration from MinIO."
+  },
+  {
+    title: "Follow a prediction",
+    text: "A deployment starts a serving container for a registered version. Prediction requests reach the selected deployment, and recorded observations can be reviewed in Monitoring.",
+    steps: ["Select a registered model version.", "Launch a deployment and confirm readiness.", "Submit a matching sample and inspect the response."]
+  },
+  {
+    title: "Understand monitoring data",
+    text: "Service observations describe traffic, latency and errors. Drift reports compare reference and current data. Predictive quality metrics require ground truth labels for the observations being evaluated."
+  },
+  {
+    title: "Inspect the local stack",
+    text: "From the repository root, list the Compose services to see which components are running.",
+    code: "docker compose ps",
+    expected: "Compose lists the services and their current status."
+  },
+  {
+    title: "Map components to the repository",
+    text: "Use the source directories to find the implementation of each component.",
+    concepts: [
+      ["apps/web", "React dashboard and public documentation pages."],
+      ["apps/api", "FastAPI application and resource routes."],
+      ["apps/cli", "The mlite command line application."],
+      ["packages", "Shared services for tracking, registry, data, deployment and monitoring."],
+      ["docker-compose.yml", "Local service definitions and their connections."]
+    ]
+  },
+  { title: "Troubleshooting", text: "When a resource is unavailable, identify the component responsible for it. Check the dashboard and API status for workspace operations, MLflow for run records, and deployment status for serving issues." },
+  { title: "Next steps", text: "Use Quick Start for an end-to-end walkthrough, then open the relevant Platform guide to inspect each resource in detail." }
+];
+
 const platformWalkthroughs: Record<string, GuideSection[]> = {
   projects: [
     {
@@ -520,6 +791,42 @@ for (const [key, sections] of Object.entries(platformWalkthroughs)) {
   guides[key].sections = [...guides[key].sections.slice(0, 2), ...sections];
 }
 
+const platformCliExamples: Record<string, GuideSection[]> = {
+  projects: [
+    { title: "CLI · Check platform status", text: "Check the local platform before opening the project portfolio. Project browsing and resource tabs are available in the dashboard.", code: "mlite status" },
+    { title: "CLI · Review project experiments", text: "Filter the experiment list by project slug. Replace iris-project with your project's slug.", code: "mlite experiment list --project iris-project" }
+  ],
+  datasets: [
+    { title: "CLI · Inspect a local dataset", text: "Review the schema and columns of a local file before uploading. Replace data/iris.csv with your file path.", code: "mlite data info data/iris.csv" },
+    { title: "CLI · Upload a dataset", text: "Register a dataset or upload a new version under the same name. Replace YOUR_PROJECT_ID with the project ID.", code: "mlite data add data/iris.csv --name iris --project YOUR_PROJECT_ID" },
+    { title: "CLI · List datasets", text: "View registered datasets and their latest versions.", code: "mlite data list" }
+  ],
+  experiments: [
+    { title: "CLI · Run a training script", text: "Run your training script with the tracking environment configured by MLOpsLite. Replace the script path and project slug with your own.", code: "mlite experiment run src/train.py --project iris-project --name iris-training" },
+    { title: "CLI · List experiments", text: "Review recent experiments for a project. Use the project slug shown in the dashboard.", code: "mlite experiment list --project iris-project --limit 20" }
+  ],
+  deployments: [
+    { title: "CLI · Launch a registered version", text: "Start serving an existing model version. Replace the model name and version with values from Model Registry. This creates a running container.", code: "mlite deploy iris-classifier --version 1" },
+    { title: "CLI · List deployments", text: "Find the deployment ID and status in the deployment list.", code: "mlite deployment list" },
+    { title: "CLI · Inspect deployment status", text: "Replace YOUR_DEPLOYMENT_ID with an ID from the list to review the container's health and resource metrics.", code: "mlite deployment status YOUR_DEPLOYMENT_ID" }
+  ],
+  monitoring: [
+    { title: "CLI · Compare datasets for drift", text: "Use the registered model name and two dataset IDs to compare reference and current data. Replace the placeholders with IDs from your workspace.", code: "mlite monitor drift iris-classifier --reference YOUR_REFERENCE_ID --current YOUR_CURRENT_ID" },
+    { title: "CLI · Inspect model performance", text: "Review available production performance metrics for a registered model.", code: "mlite monitor performance iris-classifier" },
+    { title: "CLI · List open alerts", text: "Filter recent incidents to those that are still open.", code: "mlite alert list --status OPEN" }
+  ],
+  copilot: [
+    { title: "CLI · Review workspace evidence", text: "Copilot conversations are available in the dashboard. You can use the CLI to inspect related records before asking Copilot to interpret them.", code: "mlite experiment list" },
+    { title: "CLI · Review model alerts", text: "List open alerts to identify an incident to discuss with Copilot. Include its model and time window in your question.", code: "mlite alert list --status OPEN" }
+  ]
+};
+
+for (const [key, examples] of Object.entries(platformCliExamples)) {
+  const sections = guides[key].sections;
+  const troubleshootingIndex = sections.findIndex(section => section.title === "Troubleshooting");
+  sections.splice(troubleshootingIndex, 0, ...examples);
+}
+
 const platformGuideDetails: Record<string, { icon: typeof BookOpen; description: string }> = {
   projects: { icon: LayoutDashboard, description: "Explore projects and linked resources." },
   datasets: { icon: Database, description: "Track data versions and snapshots." },
@@ -729,7 +1036,7 @@ export const DocsPage: React.FC = () => {
             {section.steps && <ol className="space-y-3 pl-1">{section.steps.map((step, stepIndex) => <li key={step} className="flex items-start gap-3 text-base leading-7 text-slate-700">
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e7f5e7] text-xs font-bold text-[#1A7456]">{stepIndex + 1}</span><span>{step}</span>
             </li>)}</ol>}
-            {details[slug]?.[index] && <p className="text-base leading-7 text-slate-600">{details[slug][index]}</p>}
+            {!["installation", "quick-start", "tutorials", "cli", "api", "architecture"].includes(slug) && details[slug]?.[index] && <p className="text-base leading-7 text-slate-600">{details[slug][index]}</p>}
             {section.code && <TerminalBlock code={section.code} copied={copied === section.code} onCopy={() => void copy(section.code!)} />}
             {section.note && <aside className="flex items-start gap-3 rounded-xl bg-[#F2F8F5] p-4 text-sm leading-6 text-slate-700"><Info size={19} className="mt-0.5 shrink-0 text-[#1A7456]" /><div><strong className="block text-[#1A7456]">Note</strong>{section.note}</div></aside>}
             {section.expected && <aside className="flex items-start gap-3 rounded-xl bg-[#e7f5e7] p-4 text-sm leading-6 text-slate-700"><CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[#1A7456]" /><div><strong className="block text-[#1A7456]">Expected result</strong>{section.expected}</div></aside>}

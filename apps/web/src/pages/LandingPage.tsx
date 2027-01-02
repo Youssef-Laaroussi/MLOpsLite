@@ -1,8 +1,16 @@
+import { PrincipleArtwork } from "../components/PrincipleArtwork";
+import { WorkflowCard } from "../components/WorkflowCard";
+import { SectionTitleText } from "../components/SectionTitleText";
+import { PublicSurface } from "../context/PublicTheme";
+import { LandingNavigation } from "../components/LandingNavigation";
+import { CliAndDocs } from "../components/CliAndDocs";
 import { uiText, useUiLanguage } from "../i18n";
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Server,
+  Code2,
+  Bot,
   Database,
   LineChart,
   RotateCcw,
@@ -38,38 +46,52 @@ import {
   Minus,
 } from "lucide-react";
 
-import { sendContactMessage } from "../api/client";
+
 
 export const LandingPage: React.FC = () => {
   useUiLanguage();
   const navigate = useNavigate();
-  const [contactName, setContactName] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactTopic, setContactTopic] = useState("feedback");
-  const [contactMessage, setContactMessage] = useState("");
-  const [contactLoading, setContactLoading] = useState(false);
-  const [contactResult, setContactResult] = useState<"sent" | "failed" | null>(null);
-
-  const handleContactSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (contactLoading || !contactMessage.trim()) return;
-    setContactLoading(true);
-    setContactResult(null);
-    try {
-      await sendContactMessage({
-        name: contactName.trim(),
-        email: contactEmail.trim(),
-        topic: contactTopic,
-        message: contactMessage.trim(),
-      });
-      setContactResult("sent");
-      setContactMessage("");
-    } catch {
-      setContactResult("failed");
-    } finally {
-      setContactLoading(false);
-    }
-  };
+  const location = useLocation();
+  const progressRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(".landing-motion section:is(#features, #architecture, #workflow, #cli, #quickstart, #faq)"));
+    let observer: IntersectionObserver | undefined;
+    const prepare = () => {
+      observer?.disconnect();
+      sections.forEach(section => { delete section.dataset.reveal; });
+      if (motion.matches || !("IntersectionObserver" in window)) return;
+      observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            (entry.target as HTMLElement).dataset.reveal = "visible";
+            observer?.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.06 });
+      sections.forEach(section => { section.dataset.reveal = "pending"; observer?.observe(section); });
+    };
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const distance = document.documentElement.scrollHeight - window.innerHeight;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${distance > 0 ? Math.min(1, window.scrollY / distance) : 0})`;
+    };
+    const scroll = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    prepare(); update();
+    motion.addEventListener("change", prepare);
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", scroll);
+    return () => {
+      observer?.disconnect(); sections.forEach(section => { delete section.dataset.reveal; });
+      motion.removeEventListener("change", prepare);
+      window.removeEventListener("scroll", scroll); window.removeEventListener("resize", scroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+  useEffect(() => {
+    if (location.hash === "#contact") navigate("/contact", { replace: true });
+  }, [location.hash, navigate]);
   const [copied, setCopied] = useState(false);
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
@@ -87,24 +109,32 @@ export const LandingPage: React.FC = () => {
 
   const faqItems = [
     {
-      q: "What is MLOpsLite and how is it different from cloud MLOps platforms?",
-      a: "MLOpsLite is a 100% self-hosted, open-source MLOps platform. Unlike AWS SageMaker or GCP Vertex AI, MLOpsLite has zero vendor lock-in and zero per-model egress fees. You run PostgreSQL, MinIO S3 storage, MLflow tracking, and Docker-based container serving directly on your own hardware with complete data sovereignty.",
+      q: "What is MLOpsLite?",
+      a: "MLOpsLite is an open-source, self-hosted platform for managing the machine learning lifecycle, from dataset versioning and experiment tracking to model deployment and monitoring.",
     },
     {
-      q: "Is MLOpsLite completely free and open source?",
-      a: "Yes! MLOpsLite is licensed under the Apache 2.0 open-source license. The core features—model registry, Docker container serving endpoints, and automated drift detection—are free forever for individual developers, research labs, and enterprise teams.",
+      q: "Do I need a cloud provider?",
+      a: "No. You can run MLOpsLite on your own infrastructure using Docker Compose. You choose where the platform and its data are hosted.",
     },
     {
-      q: "How does Docker model serving work in MLOpsLite?",
-      a: "When you deploy a model version, MLOpsLite packages your artifact into an isolated Docker container with an embedded FastAPI web server, live health probes, and automatic port binding. You achieve sub-50ms inference latency without proprietary vendor runtimes.",
+      q: "Is MLOpsLite free and open source?",
+      a: "Yes. MLOpsLite is distributed under the Apache 2.0 license. Hosting infrastructure and optional external AI providers may incur costs.",
     },
     {
-      q: "How does MLOpsLite monitor data drift and model degradation?",
-      a: "MLOpsLite runs statistical drift evaluations (Population Stability Index / PSI, Wasserstein distance, KS-tests) powered by Evidently AI. When feature distributions shift between baseline training and live inference, MLOpsLite alerts you and can trigger automatic rollback.",
+      q: "How are models deployed?",
+      a: "MLOpsLite serves registered model versions in Docker containers and provides endpoints for predictions and health monitoring.",
     },
     {
-      q: "Can I integrate MLOpsLite into my existing CI/CD or Python pipelines?",
-      a: "Yes. MLOpsLite offers a terminal CLI (mlite deploy ...), and fully documented REST OpenAPI endpoints to plug straight into GitHub Actions, Airflow, or Kubeflow.",
+      q: "How does monitoring work?",
+      a: "MLOpsLite can evaluate data drift and track prediction quality when ground-truth labels are available. Configured alert rules help identify changes that need attention.",
+    },
+    {
+      q: "Can I integrate it into existing workflows?",
+      a: "Yes. The REST API and CLI can be used from Python scripts and CI/CD workflows.",
+    },
+    {
+      q: "What can MLOps Copilot do?",
+      a: "Copilot can explain recorded workspace metrics, help interpret alerts and draft MLOps configuration. Supported operations require your confirmation. An AI provider must be configured to use it.",
     },
   ];
 
@@ -148,7 +178,7 @@ export const LandingPage: React.FC = () => {
     }
   };
 
-  const installCmd = "git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git && cd MLOpsLite && docker compose up -d";
+  const installCmd = "git clone https://github.com/Youssef-Laaroussi/MLOpsLite.git && cd MLOpsLite && python3 scripts/configure_local.py && docker compose build mlite-serving && docker compose up -d --build";
 
   const handleCopy = () => {
     navigator.clipboard.writeText(installCmd);
@@ -160,7 +190,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "pipeline",
       icon: Database,
-      iconColor: "text-emerald-600 bg-emerald-50 border-emerald-200",
       title: "Data Versioning & Lineage",
       desc: "Track every dataset evolution with cryptographic integrity and local MinIO S3 sync. Complete reproducibility without cloud storage fees.",
       path: "/app/datasets",
@@ -168,7 +197,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "pipeline",
       icon: Boxes,
-      iconColor: "text-teal-600 bg-teal-50 border-teal-200",
       title: "Native Experiment Tracking",
       desc: "Full experiment engine tracking metrics, hyperparameter grids, learning curves, and model artifacts directly to PostgreSQL and S3.",
       path: "/app/experiments",
@@ -176,7 +204,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "pipeline",
       icon: ShieldCheck,
-      iconColor: "text-emerald-700 bg-emerald-50 border-emerald-200",
       title: "Centralized Model Registry",
       desc: "Enforce strict governance across Development, Staging, and Production stages with input/output signature validation and metadata tracking.",
       path: "/app/models",
@@ -184,7 +211,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "serving",
       icon: Server,
-      iconColor: "text-cyan-600 bg-cyan-50 border-cyan-200",
       title: "Isolated Container Serving",
       desc: "Auto-scaffold dedicated Docker serving containers with dynamic port allocation, FastAPI runtime, and sub-second container cold-starts.",
       path: "/app/deployments",
@@ -192,7 +218,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "governance",
       icon: LineChart,
-      iconColor: "text-emerald-600 bg-emerald-50 border-emerald-200",
       title: "Evidently AI Drift Monitoring",
       desc: "Continuous statistical testing detects covariate shift in feature distributions before model degradation impacts production traffic.",
       path: "/app/monitoring",
@@ -200,7 +225,6 @@ export const LandingPage: React.FC = () => {
     {
       category: "governance",
       icon: RotateCcw,
-      iconColor: "text-teal-700 bg-teal-50 border-teal-200",
       title: "Automated & Instant Rollback",
       desc: "Configurable drift and error spike triggers automatically switch traffic back to the previous healthy model version with zero service interruption.",
       path: "/app/alerts",
@@ -234,10 +258,10 @@ export const LandingPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 selection:bg-[#3BB48C] selection:text-white">
+    <PublicSurface className="landing-motion min-h-screen bg-white text-slate-900 selection:bg-[#3BB48C] selection:text-white">
       {/* ── Top Header (Natural, Frameless Logo) ── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-xs">
-        <div className="max-w-7xl mx-auto px-6 h-18 py-3.5 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 h-18 py-3.5 flex items-center justify-between gap-6 lg:gap-10">
           <div className="flex items-center gap-3">
             <Link to="/" className="flex items-center gap-3 group">
               <div className="w-11 h-11 flex items-center justify-center bg-slate-50/90 rounded-2xl border border-slate-200/90 shadow-xs p-2 transition-all group-hover:border-[#3BB48C]/50 group-hover:bg-white group-hover:shadow-sm">
@@ -251,62 +275,30 @@ export const LandingPage: React.FC = () => {
             </Link>
           </div>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-            <a href="#features" className="hover:text-[#3BB48C] transition">{uiText("Features")}</a>
-            <a href="#workflow" className="hover:text-[#3BB48C] transition">{uiText("Workflow")}</a>
-            <a href="#architecture" className="hover:text-[#3BB48C] transition">{uiText("Architecture")}</a>
-            <a href="#faq" className="hover:text-[#3BB48C] transition">{uiText("FAQ")}</a>
-            <a href="#contact" className="hover:text-[#3BB48C] transition">{uiText("Contact")}</a>
-            <a
-              href="https://github.com/Youssef-Laaroussi/MLOpsLite"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[#3BB48C] transition flex items-center gap-1"
-            >{uiText("GitHub")}<ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <Link
-                to="/signin"
-                className="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-[#3BB48C] transition"
-              >{uiText("Sign In")}</Link>
-              <Link
-                to="/signup"
-                className="px-5 py-2 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] text-white font-bold text-sm transition shadow-md shadow-[#3BB48C]/25 hover:-translate-y-0.5 active:translate-y-0"
-              >{uiText("Sign Up")}</Link>
-            </div>
-          </div>
+          <LandingNavigation />
         </div>
+        <div ref={progressRef} aria-hidden="true" className="landing-reading-progress" />
       </header>
 
       {/* ── Hero Section (Sans carrés de grille, vraies couleurs éclatantes et fond image 100% transparent) ── */}
       <section className="relative pt-12 sm:pt-16 lg:pt-20 pb-14 lg:pb-16 overflow-hidden bg-[#F8FAFC] border-b border-slate-100">
-        {/* Vraies couleurs éclatantes : Neural Network Plexus supérieur droit sans ternissement */}
-        <div className="absolute -top-12 -right-16 w-[38rem] sm:w-[46rem] lg:w-[54rem] pointer-events-none z-0 opacity-100 select-none mix-blend-multiply">
-          <img
-            src="/neural-plexus.jpg"
-            alt={uiText("")}
-            className="w-full h-auto object-contain"
-            style={{
-              WebkitMaskImage: "radial-gradient(ellipse at 78% 30%, black 60%, transparent 95%)",
-              maskImage: "radial-gradient(ellipse at 78% 30%, black 60%, transparent 95%)",
-            }}
-          />
-        </div>
-
-        {/* Vraies couleurs éclatantes : Neural Network Plexus inférieur gauche sans ternissement */}
-        <div className="absolute -bottom-16 -left-20 w-[34rem] sm:w-[42rem] lg:w-[48rem] pointer-events-none z-0 opacity-100 select-none mix-blend-multiply transform rotate-180">
-          <img
-            src="/neural-plexus.jpg"
-            alt={uiText("")}
-            className="w-full h-auto object-contain"
-            style={{
-              WebkitMaskImage: "radial-gradient(ellipse at 70% 35%, black 55%, transparent 95%)",
-              maskImage: "radial-gradient(ellipse at 70% 35%, black 55%, transparent 95%)",
-            }}
-          />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+          {[
+            ["2%", "8%", 44, "circle", true], ["5%", "4%", 7, "square", false],
+            ["17%", "3%", 12, "square", true], ["39%", "4%", 5, "circle", false],
+            ["64%", "3%", 17, "circle", true], ["82%", "5%", 8, "square", false],
+            ["97%", "9%", 48, "square", true], ["98%", "33%", 9, "circle", false],
+            ["98%", "69%", 18, "circle", true], ["94%", "95%", 12, "square", false],
+            ["76%", "97%", 44, "circle", true], ["54%", "96%", 7, "square", false],
+            ["29%", "97%", 13, "circle", true], ["8%", "94%", 36, "square", true],
+            ["2%", "76%", 7, "circle", false], ["1.5%", "42%", 12, "square", true]
+          ].map(([left, top, size, shape, outline], index) => <span key={index} className="absolute -translate-x-1/2 -translate-y-1/2" style={{
+            left: String(left), top: String(top), width: Number(size), height: Number(size),
+            borderRadius: shape === "circle" ? "50%" : "3px",
+            backgroundColor: outline ? "transparent" : index % 3 === 0 ? "#002848" : "#00E868",
+            border: outline ? `2px solid ${index % 3 === 0 ? "#002848" : "#00E868"}` : undefined,
+            opacity: 1
+          }} />)}
         </div>
 
         {/* Halo lumineux d'ambiance vif */}
@@ -317,23 +309,23 @@ export const LandingPage: React.FC = () => {
             {/* ── Left Column: Natural, Frameless & Seamless Layout (No Box Border) ── */}
             <div className="lg:col-span-6 flex flex-col items-start gap-6 text-left relative z-20">
               {/* Bold High-Contrast Heading (Claude Editorial Typography) */}
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.95rem] font-bold text-slate-900 leading-[1.25] sm:leading-[1.25] lg:leading-[1.25] tracking-tight">{uiText("Modern MLOps")}<span className="mt-1.5 block py-[0.08em] text-transparent bg-clip-text bg-gradient-to-r from-[#1A7456] via-[#3BB48C] to-teal-600">{uiText("Infrastructure, Self-Hosted")}</span>
+              <h1 className="font-display text-[clamp(1.75rem,3.05vw,2.75rem)] font-bold text-[#002848] leading-[1.3] tracking-normal [text-wrap:balance]">MLOpsLite{" "}{uiText("is a lightweight, self-hosted")}{" "}<span className="text-[#00E868]">{uiText("platform for the ML lifecycle")}</span>
               </h1>
 
               {/* Crystal Clear Subtitle */}
-              <p className="text-base text-slate-700 max-w-lg leading-relaxed font-normal">{uiText("Track experiments, deploy low-latency Docker containers in sub-50ms, and detect statistical data drift — on your own servers.")}</p>
+              <p className="text-base text-slate-700 max-w-lg leading-relaxed font-normal">{uiText("From your first dataset to production inference. Build, track, deploy and monitor ML models on your own infrastructure.")}</p>
 
               {/* Action Buttons (Qubly Rounded Pill Style) */}
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <Link
                   to="/app"
-                  className="px-7 py-3.5 rounded-full bg-[#3BB48C] hover:bg-[#2FA07B] text-white font-bold text-sm transition-all shadow-md shadow-[#3BB48C]/25 hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
-                >{uiText("Start free console")}<ArrowRight className="w-4 h-4" />
+                  className="px-7 py-3.5 rounded-full bg-[#00E868] hover:bg-[#00ce5c] text-[#002848] font-bold text-sm transition-all shadow-md shadow-[#00E868]/25 hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-2"
+                >{uiText("Get Started")}<ArrowRight className="w-4 h-4" />
                 </Link>
                 <a
-                  href="#architecture"
+                  href="/docs/quick-start"
                   className="px-7 py-3.5 rounded-full bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200 hover:border-slate-300 shadow-xs transition flex items-center gap-2"
-                >{uiText("Learn More")}</a>
+                >{uiText("Explore Docs")}</a>
               </div>
 
               {/* Minimalist, Clean Quickstart Command Bar with interactive execution preview */}
@@ -381,21 +373,39 @@ export const LandingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* ── Right Column: 3D Isometric MLOps Illustration ── */}
+            {/* ── Right Column: ML lifecycle ── */}
             <div className="lg:col-span-6 relative flex items-center justify-center pt-4 lg:pt-6">
               {/* Soft Ambient Glow */}
               <div className="absolute w-[30rem] h-[30rem] bg-gradient-to-tr from-[#3BB48C]/20 via-teal-100/35 to-emerald-200/15 rounded-full blur-3xl pointer-events-none -z-10 animate-pulse-soft" />
 
-              {/* Clean 3D Isometric Illustration with subtle organic levitation */}
-              <div className="relative w-full max-w-xl group transition-transform duration-700 hover:scale-[1.02] animate-float-slow">
+              <div className="relative w-full max-w-[720px] translate-y-4 lg:w-[calc(100%+2rem)] lg:shrink-0 lg:translate-x-2">
+                <svg aria-hidden="true" viewBox="0 0 760 480" preserveAspectRatio="none" className="pointer-events-none absolute -inset-x-3 -top-10 -bottom-10 h-[calc(100%+5rem)] w-[calc(100%+1.5rem)]">
+                  <g fill="#00E868">
+                    <rect x="35" y="14" width="15" height="15" rx="2" />
+                    <rect x="55" y="5" width="10" height="10" rx="1.5" />
+                    <rect x="43" y="34" width="7" height="7" rx="1" />
+                    <circle cx="684" cy="19" r="6" />
+                    <rect x="703" y="29" width="8" height="8" rx="1.5" />
+                    <rect x="86" y="447" width="12" height="12" rx="2" />
+                    <circle cx="111" cy="462" r="4" />
+                    <rect x="637" y="450" width="16" height="16" rx="2" />
+                    <rect x="661" y="442" width="9" height="9" rx="1.5" />
+                  </g>
+                  <g fill="#002848">
+                    <circle cx="88" cy="19" r="2.5" />
+                    <circle cx="730" cy="26" r="3" />
+                    <rect x="670" y="5" width="7" height="7" rx="1" />
+                    <circle cx="36" cy="456" r="3" />
+                    <rect x="119" y="457" width="8" height="8" rx="1.5" />
+                    <circle cx="699" cy="455" r="3" />
+                  </g>
+                </svg>
                 <img
-                  src="/hero-isometric.jpg"
-                  alt={uiText("MLOpsLite Real-time MLOps Platform Isometric Illustration")}
-                  className="w-full h-auto object-contain block select-none mix-blend-multiply"
-                  style={{
-                    WebkitMaskImage: "radial-gradient(ellipse at 50% 50%, black 65%, transparent 92%)",
-                    maskImage: "radial-gradient(ellipse at 50% 50%, black 65%, transparent 92%)",
-                  }}
+                  src="/mlops-hero-lifecycle.png"
+                  alt={uiText("MLOps lifecycle: model development, deployment, monitoring and retraining")}
+                  className="block h-auto w-full rounded-2xl"
+                  width={1672}
+                  height={941}
                   loading="eager"
                 />
               </div>
@@ -405,48 +415,39 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* ── Lifecycle Strip ── */}
-      <section className="py-16 sm:py-20 border-b border-slate-200/80 bg-gradient-to-b from-[#F8FAFC] to-white relative overflow-hidden">
+      <section className="py-16 sm:py-20 border-b border-slate-200/80 bg-white relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{uiText("Integrated MLOps Stack")}</p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{uiText("Autonomous Machine Learning Lifecycle Pipeline")}</h2>
-            <p className="text-xs sm:text-sm text-slate-500">{uiText("End-to-end automated pipeline powered by production-proven open-source foundations.")}</p>
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Features")}</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#002848] tracking-tight"><SectionTitleText text={uiText("The Machine Learning Lifecycle")} /></h2>
+            <p className="text-xs sm:text-sm text-slate-500">{uiText("Explore the core MLOpsLite capabilities from data versioning to production monitoring and AI assistance.")}</p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 text-center">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { title: "Data Lineage", desc: "DVC + MinIO S3", favicon: "/logos/minio.png", alt: "MinIO S3" },
-              { title: "Experimentation", desc: "Native MLflow", favicon: "/logos/mlflow.png", alt: "MLflow" },
-              { title: "Model Registry", desc: "Stages & Signatures", favicon: "/logos/pytorch.png", alt: "PyTorch" },
-              { title: "Docker Serving", desc: "Sub-50ms Runtime", favicon: "/logos/docker.png", alt: "Docker" },
-              { title: "Drift Guard", desc: "Evidently AI", favicon: "/logos/evidently.png", alt: "Evidently AI" },
-              { title: "Smart Alerts", desc: "Webhooks & Slack", favicon: "/logos/slack.png", alt: "Slack" },
-              { title: "Auto-Rollback", desc: "Zero Downtime", favicon: "/logos/rollback.svg", alt: "Zero-Downtime Rollback" },
-            ].map((item, idx) => (
-              <div
-                key={idx}
-                ref={addRevealRef}
-                className="p-5 sm:p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-md hover:-translate-y-1 transition-all duration-200 group opacity-0 cursor-default flex flex-col items-center justify-between"
-                style={{ animationDelay: `${idx * 80}ms` }}
-              >
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-white group-hover:shadow-xs transition-all duration-200 p-2 mb-3">
-                  <img
-                    src={item.favicon}
-                    alt={uiText(item.alt)}
-                    className="w-10 h-10 sm:w-11 sm:h-11 object-contain select-none"
-                    loading="lazy"
-                  />
+              { title: "Data Lineage", desc: "DVC + MinIO S3", logo: "/logos/settings-dvc.svg", brand: "DVC" },
+              { title: "Experimentation", desc: "Native MLflow", logo: "/brand/mlflow.svg", brand: "MLflow" },
+              { title: "Model Registry", desc: "Versions, stages & signatures", logo: "/brand/mlflow.svg", brand: "MLflow" },
+              { title: "Model Deployment", desc: "Docker model serving", logo: "/brand/docker.svg", brand: "Docker" },
+              { title: "Model Monitoring", desc: "Drift & prediction quality", logo: "/brand/evidently-mark.png", brand: "Evidently AI" },
+              { title: "Smart Alerts", desc: "Rules & notifications", logo: "/brand/slack.svg", brand: "Slack" },
+              { title: "Rollbacks", desc: "Restore a previous model version", logo: "/logos/rollback.svg", brand: "Rollback" },
+              { title: "MLOps Copilot", desc: "AI insights & assisted operations", logo: "/logo.png", brand: "MLOpsLite" },
+            ].map((item, idx) => <div
+              key={item.title}
+              ref={addRevealRef}
+              className="group border-t-2 border-[#00E868] pt-5 opacity-0"
+              style={{ animationDelay: `${idx * 60}ms` }}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#002848]/20 bg-white p-2.5 shadow-[0_3px_10px_rgba(0,40,72,.06)] transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none">
+                  <img src={item.logo} alt={item.brand} className="h-full w-full select-none object-contain" loading="lazy" />
                 </div>
-                <div className="w-full">
-                  <div className="text-sm font-bold text-slate-900">
-                    {item.title}
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium mt-1">
-                    {item.desc}
-                  </div>
-                </div>
+                <span aria-hidden="true" className="font-mono text-xs font-semibold text-[#002848] decoration-[#00E868] decoration-2 underline underline-offset-4">{String(idx + 1).padStart(2, "0")}</span>
               </div>
-            ))}
+              <h3 className="font-display text-xl font-bold text-[#002848]">{uiText(item.title)}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#002848]/80">{uiText(item.desc)}</p>
+            </div>)}
           </div>
         </div>
       </section>
@@ -454,30 +455,30 @@ export const LandingPage: React.FC = () => {
       {/* ── High-Contrast Platform Metrics Strip (Positioned lower to leave first page uncropped) ── */}
       <section className="bg-slate-900 text-white py-8 border-y border-slate-800 relative z-20">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-slate-800">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-[#16415c]">
             <div className="pt-2 md:pt-0">
-              <div className="text-2xl sm:text-3xl font-black text-[#3BB48C] font-mono tracking-tight flex items-center justify-center gap-1">
-                <span>{uiText("< 5ms")}</span>
-              </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Docker Container Latency")}</p>
+              <Code2 size={25} className="mx-auto mb-2 text-[#00E868]" aria-hidden="true" />
+              <div className="text-2xl sm:text-3xl font-black text-[#00E868] font-mono tracking-tight">{uiText("Open Source")}</div>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Apache 2.0 License")}</p>
             </div>
             <div className="pt-2 md:pt-0">
+              <Layers size={25} className="mx-auto mb-2 text-[#00E868]" aria-hidden="true" />
+              <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">{uiText("Unified MLOps")}</div>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("End-to-End Workflows")}</p>
+            </div>
+            <div className="pt-2 md:pt-0">
+              <Server size={25} className="mx-auto mb-2 text-[#00E868]" aria-hidden="true" />
               <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                99.99%
+                {uiText("Self-Hosted")}
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Zero-Downtime Reliability")}</p>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Infrastructure Control")}</p>
             </div>
             <div className="pt-2 md:pt-0">
-              <div className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                100%
+              <Bot size={25} className="mx-auto mb-2 text-[#00E868]" aria-hidden="true" />
+              <div className="text-2xl sm:text-3xl font-black text-[#00E868] font-mono tracking-tight">
+                {uiText("AI Copilot")}
               </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Self-Hosted & Air-Gapped")}</p>
-            </div>
-            <div className="pt-2 md:pt-0">
-              <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">
-                0$
-              </div>
-              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("Per-Prediction Egress Tax")}</p>
+              <p className="text-xs text-slate-400 font-medium mt-0.5">{uiText("AI-Assisted Operations")}</p>
             </div>
           </div>
         </div>
@@ -490,7 +491,8 @@ export const LandingPage: React.FC = () => {
         <div className="absolute bottom-10 left-4 w-80 h-40 bg-diagonal-hatch opacity-40 pointer-events-none -z-10" />
 
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <h2 className="font-display text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{uiText("Everything You Need to Run Models in Production")}</h2>
+          <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Capabilities")}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Everything You Need to Run Models in Production")} /></h2>
           <p className="text-slate-600 text-sm sm:text-base">{uiText("Replace complex multi-cloud tools with a unified self-hosted platform built for velocity.")}</p>
 
           {/* Interactive Category Filter Pills */}
@@ -505,7 +507,7 @@ export const LandingPage: React.FC = () => {
                 key={tab.id}
                 onClick={() => setActiveCategory(tab.id as any)}
                 className={`px-4 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${activeCategory === tab.id
-                  ? "bg-[#3BB48C] text-white shadow-md shadow-[#3BB48C]/20"
+                  ? "bg-[#002848] text-white shadow-md shadow-[#002848]/20"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
               >
@@ -531,100 +533,72 @@ export const LandingPage: React.FC = () => {
                   e.currentTarget.style.setProperty("--mouse-x", `${x}px`);
                   e.currentTarget.style.setProperty("--mouse-y", `${y}px`);
                 }}
-                className={`group relative overflow-hidden p-7 rounded-2xl bg-white border border-slate-200 hover:border-[#3BB48C]/70 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#3BB48C]/15 transition-all duration-300 flex flex-col justify-between opacity-0 ${delayClass}`}
+                className={`group relative overflow-hidden p-7 rounded-2xl bg-white border border-slate-200 hover:border-[#00E868]/70 hover:-translate-y-2 hover:shadow-2xl hover:shadow-[#00E868]/15 transition-all duration-300 flex flex-col justify-between opacity-0 ${delayClass}`}
               >
                 {/* Interactive cursor spotlight event on hover */}
                 <div
                   className="pointer-events-none absolute -inset-px rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                   style={{
                     background:
-                      "radial-gradient(400px circle at var(--mouse-x, 150px) var(--mouse-y, 150px), rgba(59,180,140,0.09), transparent 70%)",
+                      "radial-gradient(400px circle at var(--mouse-x, 150px) var(--mouse-y, 150px), rgba(0,232,104,0.09), transparent 70%)",
                   }}
                 />
 
                 {/* Subtle top indicator bar on hover */}
-                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#3BB48C]/0 to-transparent group-hover:via-[#3BB48C] transition-all duration-500" />
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#00E868]/0 to-transparent group-hover:via-[#00E868] transition-all duration-500" />
 
                 <div>
                   <div className="mb-5">
                     {/* Natural, vibrant icon */}
                     <div
-                      className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-xs ${f.iconColor}`}
+                      className="w-12 h-12 rounded-xl border border-[#002848] bg-[#002848] text-[#00E868] flex items-center justify-center transition-all duration-300 group-hover:scale-110 shadow-xs"
                     >
                       <Icon className="w-6 h-6 stroke-[2.2]" />
                     </div>
                   </div>
 
-                  <h3 className="text-lg font-extrabold text-slate-900 mb-2 group-hover:text-slate-950 transition-colors">
+                  <h3 className="text-lg font-extrabold text-[#002848] mb-2 group-hover:text-slate-950 transition-colors">
                     {f.title}
                   </h3>
                   <p className="text-sm text-slate-600 leading-relaxed">{f.desc}</p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-slate-100 flex items-center text-xs font-bold text-[#3BB48C] group-hover:translate-x-1 transition-transform">
+                <Link to={f.path} className="mt-6 pt-4 border-t border-slate-100 flex items-center text-xs font-bold text-[#087a52] group-hover:translate-x-1 transition-transform">
                   <span>{uiText("Explore module")}</span>
                   <ChevronRight className="w-4 h-4 ml-1" />
-                </div>
+                </Link>
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* ── Architecture & Stack Blueprint ── */}
+      {/* ── Product Principles ── */}
       <section id="architecture" className="py-20 bg-[#F8FAFC] border-t border-slate-100 relative">
         <div className="max-w-7xl mx-auto px-6 relative">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{uiText("Self-Hosted Stack. Zero Black Boxes.")}</h2>
-            <p className="text-slate-600 text-sm">{uiText("Engineered with proven open-source industry standards for maximum performance and predictability.")}</p>
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Principles")}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Built Around the ML Lifecycle")} /></h2>
+            <p className="text-slate-600 text-sm">{uiText("Designed to help teams manage their machine learning projects from data to production.")}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              {
-                title: "PostgreSQL 16",
-                role: "Metadata Engine",
-                desc: "ACID transactions for model registry, deployment statuses, audit logs, and metrics tracking.",
-                favicon: "/logos/postgresql.svg",
-                alt: "PostgreSQL",
-              },
-              {
-                title: "MinIO S3",
-                role: "Object Storage",
-                desc: "S3-compatible bucket storage for raw datasets, model weights, and drift baseline distributions.",
-                favicon: "/logos/minio.png",
-                alt: "MinIO S3",
-              },
-              {
-                title: "Docker Compose",
-                role: "Container Orchestrator",
-                desc: "Zero-dependency single-command orchestration across VPS, bare-metal, or on-prem servers.",
-                favicon: "/logos/docker.png",
-                alt: "Docker",
-              },
-              {
-                title: "FastAPI Async",
-                role: "High-Speed REST Core",
-                desc: "Sub-millisecond routing, OpenAPI/Swagger generation, and built-in security headers.",
-                favicon: "/logos/fastapi.png",
-                alt: "FastAPI",
-              },
-            ].map((arch, idx) => (
-              <div
-                key={idx}
-                className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#3BB48C]/60 hover:shadow-lg transition-all group"
-              >
-                <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1.5 mb-4 group-hover:scale-105 group-hover:shadow-xs transition-all duration-200">
-                  <img
-                    src={arch.favicon}
-                    alt={uiText(arch.alt)}
-                    className="w-9 h-9 object-contain select-none"
-                    loading="lazy"
-                  />
+              { title: "Self-Hosted by Design", desc: "Choose where your data, models and workspace are hosted." },
+              { title: "Reproducible Workflows", desc: "Track dataset versions, experiment parameters and registered models." },
+              { title: "Continuous Observability", desc: "Follow prediction quality, data drift and service metrics." },
+              { title: "Human-Guided AI", desc: "Use Copilot for insights and review proposed operations before execution." },
+            ].map((principle, idx) => (
+              <div key={principle.title} className="group overflow-hidden rounded-[1.4rem] bg-[#00E868] pt-2 shadow-[0_5px_20px_rgba(0,40,72,.08)] transition-shadow duration-300 hover:shadow-lg">
+                <div className="flex h-full flex-col overflow-hidden rounded-[1.1rem] border border-[#cbdce5] bg-white">
+                  <div className="flex items-center justify-center border-b border-[#dce8e4] bg-[#f2f8f5] px-6 py-3" style={{ backgroundImage: "radial-gradient(#c4ded0 1px, transparent 1px)", backgroundSize: "14px 14px" }}>
+                    <PrincipleArtwork index={idx} />
+                  </div>
+                  <div className="p-6">
+                    <h3 className="text-xl font-bold leading-tight text-[#002848]">{uiText(principle.title)}</h3>
+                    <p className="mt-3 text-sm leading-relaxed text-[#36536a]">{uiText(principle.desc)}</p>
+                  </div>
                 </div>
-                <div className="text-xs font-mono font-bold text-[#3BB48C] uppercase">{arch.role}</div>
-                <h3 className="text-base font-bold text-slate-900 mt-0.5 mb-2">{arch.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{arch.desc}</p>
               </div>
             ))}
           </div>
@@ -632,253 +606,57 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* ── 3-Step Workflow Section ── */}
-      <section id="workflow" className="py-20 bg-white border-t border-slate-100 relative">
+      <section id="workflow" className="relative isolate overflow-hidden border-y border-[#16415c] bg-[#002848] py-20">
         <div className="absolute top-1/2 left-0 w-64 h-64 bg-tensor-dots opacity-25 pointer-events-none -z-10 [mask-image:radial-gradient(circle_at_center,black,transparent_75%)]" />
 
         <div className="max-w-7xl mx-auto px-6 relative">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{uiText("From Raw Code to Live Serving in 3 Commands")}</h2>
-            <p className="text-slate-600 text-sm">{uiText("Seamlessly integrates into any Python, Scikit-Learn, PyTorch, or XGBoost modeling pipeline.")}</p>
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Workflow")}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-black text-white tracking-tight"><SectionTitleText text={uiText("From Raw Code to Live Serving in 3 Commands")} /></h2>
+            <p className="text-slate-300 text-sm">{uiText("Seamlessly integrates into any Python, Scikit-Learn, PyTorch, or XGBoost modeling pipeline.")}</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {steps.map((s, idx) => (
-              <div
-                key={idx}
-                className="bg-[#F8FAFC] p-7 rounded-2xl border border-slate-200 shadow-xs space-y-4 hover:border-[#3BB48C] hover:bg-white hover:shadow-lg transition-all"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-3xl font-black text-[#3BB48C] font-mono">{s.step}</span>
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{uiText("Step ")}{idx + 1}</span>
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">{s.title}</h3>
-                <div className="p-3 bg-[#0D1F2D] rounded-xl text-slate-200 font-mono text-xs overflow-x-auto border border-slate-800">
-                  <span className="text-[#3BB48C] font-bold">$</span> {s.code}
-                </div>
-                <p className="text-xs text-slate-600 leading-relaxed">{s.desc}</p>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {steps.map((step, index) => <WorkflowCard key={step.step} stage={index} step={step} />)}
           </div>
         </div>
       </section>
+
+      <CliAndDocs installCommand={installCmd} />
 
       {/* ── FAQ Section (Interactive Accordion + Updated Male Engineer Illustration) ── */}
-      <section id="faq" className="py-24 bg-[#F8FAFC] border-t border-slate-100 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          {/* Section Heading */}
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{uiText("Got Questions?")}<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3BB48C] to-[#1E6B52]">{uiText("We Have Answers")}</span>
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base">{uiText("Everything you need to know about self-hosting, Docker serving, and our 100% open-source MLOps architecture.")}</p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left: Illustration with MLOps Tech Context */}
-            <div className="lg:col-span-5 flex flex-col items-center">
-              <div className="relative w-full max-w-md rounded-3xl overflow-hidden border border-emerald-100/80 shadow-xl bg-white p-3 group transition-transform duration-500 hover:scale-[1.01]">
-                {/* Glow backdrop */}
-                <div className="absolute -inset-1 bg-gradient-to-tr from-[#3BB48C]/20 to-teal-100/30 rounded-3xl blur-xl pointer-events-none -z-10" />
-                <img
-                  src="/faq-illustration.jpg"
-                  alt={uiText("MLOpsLite FAQ and Open Source Technical Support")}
-                  className="w-full h-auto object-contain rounded-2xl select-none"
-                />
-              </div>
-              <div className="mt-6 text-center max-w-sm">
-                <p className="text-xs text-slate-500">{uiText("Still have questions? Check our")}{" "}
-                  <a
-                    href="#architecture"
-                    className="text-[#3BB48C] font-semibold hover:underline"
-                  >{uiText("architecture documentation")}</a>{" "}{uiText("or send us a message in the contact form below.")}</p>
+      <section id="faq" className="border-t border-[#dce6e9] bg-[#f8fafb] py-20 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-10 px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <p className="inline-flex rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("FAQ")}</p>
+            <h2 className="mt-5 font-display text-4xl font-black leading-tight tracking-tight text-[#002848] sm:text-5xl">{uiText("Frequently Asked Questions")}</h2>
+            <p className="mt-4 max-w-md text-base leading-7 text-[#486477]">{uiText("Everything you need to know about running MLOpsLite, managing models, and monitoring production.")}</p>
+            <div className="mt-7 space-y-3 border-t border-[#d7e3e8] pt-6">
+              <p className="text-sm font-semibold text-[#002848]">{uiText("Need more help?")}</p>
+              <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-[#087a52]">
+                <a href="/docs/quick-start" className="inline-flex items-center gap-1 hover:underline">{uiText("Read the quick start")} <ArrowRight size={15} aria-hidden="true" /></a>
+                <Link to="/contact" className="inline-flex items-center gap-1 hover:underline">{uiText("Contact us")} <ArrowRight size={15} aria-hidden="true" /></Link>
               </div>
             </div>
-
-            {/* Right: Expandable Accordion (Databricks Minimalist Divider Style) */}
-            <div className="lg:col-span-7 border-t border-slate-200 divide-y divide-slate-200">
-              {faqItems.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={idx} className="transition-colors">
-                    <button
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="w-full py-5 flex items-center justify-between text-left gap-4 cursor-pointer select-none group"
-                    >
-                      <span className={`text-base sm:text-lg font-semibold transition-colors ${isOpen ? "text-[#1A7456]" : "text-slate-900 group-hover:text-[#3BB48C]"
-                        }`}>
-                        {item.q}
-                      </span>
-                      <div className="shrink-0 text-slate-500 group-hover:text-[#3BB48C] transition-colors ml-4">
-                        {isOpen ? (
-                          <Minus className="w-5 h-5 text-[#3BB48C] stroke-[2.5]" />
-                        ) : (
-                          <Plus className="w-5 h-5 stroke-[2]" />
-                        )}
-                      </div>
-                    </button>
-
-                    {isOpen && (
-                      <div className="pb-5 pr-8 text-sm sm:text-base text-slate-600 leading-relaxed animate-fadeIn">
-                        {item.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
           </div>
-        </div>
-      </section>
-
-      {/* ── Contact Us & Open-Source Community Section (Split Premium Layout) ── */}
-      <section id="contact" className="py-24 bg-white relative overflow-hidden border-t border-slate-100">
-        {/* Subtle background ambient gradients */}
-        <div className="absolute top-12 left-10 w-96 h-96 bg-emerald-100/40 rounded-full blur-3xl pointer-events-none -z-10" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-teal-50/80 rounded-full blur-3xl pointer-events-none -z-10" />
-
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          {/* Section Heading */}
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{uiText("Get in Touch with the")}<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3BB48C] to-[#1E6B52]">{uiText("MLOpsLite Community")}</span>
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base">{uiText("Have questions about self-hosting, encountered an issue with Docker model serving, or want to contribute to the open-source platform? We're here to help.")}</p>
-          </div>
-
-          {/* Premium Split Card (Inspired by reference design: Left Illustration + Right Dark Form) */}
-          <div className="relative rounded-3xl bg-white border border-slate-200/90 shadow-2xl shadow-slate-200/60 overflow-hidden">
-            {/* Corner organic decorative circular accents matching brand colors */}
-            <div className="absolute -top-12 -left-12 w-32 h-32 rounded-full bg-[#3BB48C]/15 pointer-events-none z-0" />
-            <div className="absolute -bottom-16 -left-16 w-40 h-40 rounded-full bg-teal-100/50 pointer-events-none z-0" />
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 relative z-10">
-              {/* ── Left Side: Light & Friendly with MLOps Character Illustration ── */}
-              <div className="lg:col-span-6 p-8 sm:p-12 lg:p-14 bg-gradient-to-br from-white via-[#F8FCFA] to-[#EFFBF6] flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-100">
-                <div className="space-y-3">
-                  <h3 className="font-display text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{uiText("Contact Us")}</h3>
-                  <p className="text-slate-600 text-sm leading-relaxed">{uiText("MLOpsLite is built for data scientists and engineers who demand sovereignty over their MLOps stack. Share your feedback, report a bug, or ask for architecture advice.")}</p>
-                </div>
-
-                {/* Character Illustration with MLOps Tablet, Exclamation & Question Marks, and Star Rating */}
-                <div className="my-8 relative group flex items-center justify-center">
-                  <div className="relative max-w-md w-full rounded-2xl overflow-hidden border border-emerald-100/60 shadow-md bg-white p-2">
-                    <img
-                      src="/contact-illustration.jpg"
-                      alt={uiText("MLOpsLite Open Source Support and Community")}
-                      className="w-full h-auto object-contain rounded-xl select-none transition-transform duration-500 group-hover:scale-[1.02]"
-                    />
-                  </div>
-                </div>
-
-                {/* Open Source Channels & Badges */}
-                <div className="pt-4 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <Github className="w-4 h-4 text-slate-700" />
-                    <span className="font-semibold text-slate-700">{uiText("Youssef-Laaroussi/MLOpsLite")}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <a
-                      href="https://github.com/Youssef-Laaroussi/MLOpsLite/issues"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[#3BB48C] hover:text-[#2E8B6D] font-bold inline-flex items-center gap-1 hover:underline"
-                    >{uiText("GitHub Issues")}<ExternalLink className="w-3 h-3" />
-                    </a>
-                    <span className="text-slate-300">•</span>
-                    <a
-                      href="https://github.com/Youssef-Laaroussi/MLOpsLite"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[#3BB48C] hover:text-[#2E8B6D] font-bold inline-flex items-center gap-1 hover:underline"
-                    >{uiText("Star Repo")}<ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── Right Side: Dark Rich Panel with High-Contrast Form ── */}
-              <div className="lg:col-span-6 bg-[#0F172A] p-8 sm:p-12 lg:p-14 text-white flex flex-col justify-center relative overflow-hidden">
-                {/* Decorative dark elements matching the style */}
-                <div className="absolute top-0 right-0 w-36 h-36 rounded-full bg-[#3BB48C]/10 blur-2xl pointer-events-none" />
-                <div className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-emerald-500/10 pointer-events-none" />
-                <div className="absolute top-8 right-8 w-20 h-20 rounded-full bg-slate-800/60 pointer-events-none" />
-
-                <div className="relative z-10 max-w-lg mx-auto w-full">
-                  <div className="mb-8">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[#3BB48C] text-xs font-mono font-medium mb-3">
-                      <Mail className="w-3.5 h-3.5" />{uiText("Direct Maintainer Inbox")}</div>
-                    <h4 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">{uiText("Send a Message")}</h4>
-                    <p className="text-slate-400 text-xs sm:text-sm mt-1">{uiText("Fill out the form below. For code patches, PRs or issue tracking, feel free to link your GitHub username.")}</p>
-                  </div>
-
-                    <form onSubmit={handleContactSubmit} className="space-y-5">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">{uiText("Name")}</label>
-                        <input
-                          type="text"
-                          required
-                          value={contactName}
-                          maxLength={120}
-                          onChange={(e) => setContactName(e.target.value)}
-                          placeholder={uiText("Your Name (or GitHub Handle)")}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">{uiText("Email Address")}</label>
-                        <input
-                          type="email"
-                          required
-                          value={contactEmail}
-                          maxLength={254}
-                          onChange={(e) => setContactEmail(e.target.value)}
-                          placeholder={uiText("name@organization.org")}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">{uiText("Topic / Category")}</label>
-                        <select
-                          value={contactTopic}
-                          onChange={(e) => setContactTopic(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition cursor-pointer"
-                        >
-                          <option value="feedback">{uiText("Open Source Feedback & Ideas")}</option>
-                          <option value="selfhosted">{uiText("Self-Hosted Setup & Docker Serving")}</option>
-                          <option value="bug">{uiText("Bug Report / Anomaly")}</option>
-                          <option value="contribute">{uiText("Contributing Code / Feature PR")}</option>
-                          <option value="enterprise">{uiText("Self-Hosted Enterprise Advisory")}</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">{uiText("Message")}</label>
-                        <textarea
-                          required
-                          rows={4}
-                          value={contactMessage}
-                          maxLength={5000}
-                          onChange={(e) => setContactMessage(e.target.value)}
-                          placeholder={uiText("Tell us what you are working on, any questions about MLOpsLite, or details about your deployment setup...")}
-                          className="w-full px-4 py-3 rounded-xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#3BB48C] focus:ring-2 focus:ring-[#3BB48C]/20 transition resize-none"
-                        />
-                      </div>
-
-                      <div className="pt-2">
-                        <button
-                          type="submit"
-                          disabled={contactLoading}
-                          className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] active:bg-[#288365] text-white font-bold text-sm transition shadow-lg shadow-[#3BB48C]/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                        >
-                          {contactLoading ? uiText("Sending…") : uiText("Send Message")}
-                        </button>
-                      </div>
-                      {contactResult === "sent" && <p role="status" className="text-sm text-emerald-300">{uiText("Your message was sent.")}</p>}
-                      {contactResult === "failed" && <p role="alert" className="text-sm text-rose-300">{uiText("Could not send your message. Please try again or use GitHub Issues.")}</p>}
-                    </form>
-                </div>
-              </div>
-            </div>
+          <div className="space-y-3">
+            {faqItems.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return <div key={item.q} className={`overflow-hidden rounded-2xl border bg-white transition-[border-color,box-shadow] ${isOpen ? "border-[#8bd9ae] shadow-[0_6px_20px_rgba(0,40,72,.07)]" : "border-[#d7e3e8] hover:border-[#a8d7bc]"}`}>
+                <h3>
+                  <button type="button" id={`faq-question-${idx}`} aria-expanded={isOpen} aria-controls={`faq-answer-${idx}`}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center gap-4 px-5 py-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#087a52] sm:px-6">
+                    <span aria-hidden="true" className="hidden font-mono text-xs font-bold text-[#61798a] sm:block">{String(idx + 1).padStart(2, "0")}</span>
+                    <span className={`flex-1 text-base font-semibold leading-snug sm:text-lg ${isOpen ? "text-[#087a52]" : "text-[#002848]"}`}>{uiText(item.q)}</span>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#002848] ${isOpen ? "bg-[#00E868]" : "bg-[#e8f8ee]"}`} aria-hidden="true">
+                      {isOpen ? <Minus size={18} /> : <Plus size={18} />}
+                    </span>
+                  </button>
+                </h3>
+                <div id={`faq-answer-${idx}`} role="region" aria-labelledby={`faq-question-${idx}`} hidden={!isOpen} className="px-5 pb-5 text-sm leading-7 text-[#36536a] sm:px-6 sm:pl-[3.75rem] sm:text-base">{uiText(item.a)}</div>
+              </div>;
+            })}
           </div>
         </div>
       </section>
@@ -888,7 +666,7 @@ export const LandingPage: React.FC = () => {
         {/* Full-vibrancy Neural Network Plexus on Right (True vibrant colors, unhidden) */}
         <div className="absolute -top-12 -right-10 w-[42rem] sm:w-[48rem] lg:w-[54rem] pointer-events-none z-0 opacity-100 mix-blend-multiply select-none">
           <img
-            src="/neural-plexus.jpg"
+            src="/neural-plexus-brand.png"
             alt={uiText("")}
             className="w-full h-auto object-contain"
             style={{
@@ -901,7 +679,7 @@ export const LandingPage: React.FC = () => {
         {/* Full-vibrancy Neural Network Plexus on Left (True vibrant colors, unhidden) */}
         <div className="absolute -bottom-14 -left-12 w-[38rem] sm:w-[44rem] lg:w-[50rem] pointer-events-none z-0 opacity-100 mix-blend-multiply select-none transform rotate-180">
           <img
-            src="/neural-plexus.jpg"
+            src="/neural-plexus-brand.png"
             alt={uiText("")}
             className="w-full h-auto object-contain"
             style={{
@@ -924,12 +702,13 @@ export const LandingPage: React.FC = () => {
                 className="w-full h-full object-contain select-none"
               />
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">{uiText("Ready to Take Full Control of Your MLOps Stack?")}</h2>
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Get started")}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Ready to Take Full Control of Your MLOps Stack?")} /></h2>
             <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">{uiText("Launch the interactive web dashboard or run the CLI to register models, spawn serving endpoints, and monitor statistical drift right now.")}</p>
             <div className="pt-2">
               <Link
                 to="/app"
-                className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-[#3BB48C] hover:bg-[#329F7B] text-white font-extrabold text-base transition shadow-xl shadow-[#3BB48C]/30 hover:-translate-y-0.5 active:translate-y-0"
+                className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-[#00E868] hover:bg-[#00ce5c] text-[#002848] font-extrabold text-base transition shadow-xl shadow-[#002848]/20 hover:-translate-y-0.5 active:translate-y-0"
               >{uiText("Launch Dashboard Console")}<ArrowRight className="w-5 h-5 stroke-[2.5]" />
               </Link>
             </div>
@@ -983,10 +762,10 @@ export const LandingPage: React.FC = () => {
               <div className="space-y-3">
                 <div className="font-bold text-white uppercase tracking-wider text-[11px]">{uiText("Platform")}</div>
                 <ul className="space-y-2">
-                  <li><Link to="/app/models" className="hover:text-[#3BB48C] transition">{uiText("Model Registry")}</Link></li>
-                  <li><Link to="/app/deployments" className="hover:text-[#3BB48C] transition">{uiText("Container Serving")}</Link></li>
-                  <li><Link to="/app/monitoring" className="hover:text-[#3BB48C] transition">{uiText("Drift Monitoring")}</Link></li>
-                  <li><Link to="/app/alerts" className="hover:text-[#3BB48C] transition">{uiText("Smart Alerting")}</Link></li>
+                  <li><Link to="/app/models" className="hover:text-[#00E868] transition">{uiText("Model Registry")}</Link></li>
+                  <li><Link to="/app/deployments" className="hover:text-[#00E868] transition">{uiText("Container Serving")}</Link></li>
+                  <li><Link to="/app/monitoring" className="hover:text-[#00E868] transition">{uiText("Drift Monitoring")}</Link></li>
+                  <li><Link to="/app/alerts" className="hover:text-[#00E868] transition">{uiText("Smart Alerting")}</Link></li>
                 </ul>
               </div>
 
@@ -994,13 +773,13 @@ export const LandingPage: React.FC = () => {
               <div className="space-y-3">
                 <div className="font-bold text-white uppercase tracking-wider text-[11px]">{uiText("Navigation")}</div>
                 <ul className="space-y-2">
-                  <li><a href="#features" className="hover:text-[#3BB48C] transition">{uiText("Features")}</a></li>
-                  <li><a href="#workflow" className="hover:text-[#3BB48C] transition">{uiText("Workflow")}</a></li>
-                  <li><a href="#architecture" className="hover:text-[#3BB48C] transition">{uiText("Architecture")}</a></li>
-                  <li><a href="#faq" className="hover:text-[#3BB48C] transition">{uiText("FAQ / Support")}</a></li>
-                  <li><a href="#contact" className="hover:text-[#3BB48C] transition">{uiText("Contact & Community")}</a></li>
+                  <li><a href="#features" className="hover:text-[#00E868] transition">{uiText("Features")}</a></li>
+                  <li><a href="#workflow" className="hover:text-[#00E868] transition">{uiText("Workflow")}</a></li>
+                  <li><a href="#architecture" className="hover:text-[#00E868] transition">{uiText("Principles")}</a></li>
+                  <li><a href="#faq" className="hover:text-[#00E868] transition">{uiText("FAQ / Support")}</a></li>
+                  <li><a href="#contact" className="hover:text-[#00E868] transition">{uiText("Contact & Community")}</a></li>
                   <li>
-                    <a href="https://github.com/Youssef-Laaroussi/MLOpsLite" target="_blank" rel="noreferrer" className="hover:text-[#3BB48C] transition flex items-center gap-1">{uiText("GitHub Repo")}<ExternalLink className="w-3 h-3 text-slate-500" />
+                    <a href="https://github.com/Youssef-Laaroussi/MLOpsLite" target="_blank" rel="noreferrer" className="hover:text-[#00E868] transition flex items-center gap-1">{uiText("GitHub Repo")}<ExternalLink className="w-3 h-3 text-slate-500" />
                     </a>
                   </li>
                 </ul>
@@ -1039,11 +818,11 @@ export const LandingPage: React.FC = () => {
             <div className="flex items-center gap-6">
               <a href="https://github.com/Youssef-Laaroussi/MLOpsLite/blob/dev/SECURITY.md" target="_blank" rel="noreferrer" className="hover:text-white transition">{uiText("Security Policy")}</a>
               <a href="https://github.com/Youssef-Laaroussi/MLOpsLite" target="_blank" rel="noreferrer" className="hover:text-white transition">{uiText("GitHub Repository")}</a>
-              <Link to="/app" className="text-[#3BB48C] font-semibold hover:underline">{uiText("Open Console →")}</Link>
+              <Link to="/app" className="text-[#00E868] font-semibold hover:underline">{uiText("Open Console →")}</Link>
             </div>
           </div>
         </div>
       </footer>
-    </div>
+    </PublicSurface>
   );
 };

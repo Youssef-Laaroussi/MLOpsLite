@@ -406,48 +406,39 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* ── Lifecycle Strip ── */}
-      <section className="py-16 sm:py-20 border-b border-slate-200/80 bg-gradient-to-b from-[#F8FAFC] to-white relative overflow-hidden">
+      <section className="py-16 sm:py-20 border-b border-slate-200/80 bg-white relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{uiText("Integrated MLOps Stack")}</p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#002848] tracking-tight"><SectionTitleText text={uiText("Autonomous Machine Learning Lifecycle Pipeline")} /></h2>
-            <p className="text-xs sm:text-sm text-slate-500">{uiText("End-to-end automated pipeline powered by production-proven open-source foundations.")}</p>
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Features")}</p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#002848] tracking-tight"><SectionTitleText text={uiText("The Machine Learning Lifecycle")} /></h2>
+            <p className="text-xs sm:text-sm text-slate-500">{uiText("Explore the core MLOpsLite capabilities from data versioning to production monitoring and AI assistance.")}</p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 text-center">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { title: "Data Lineage", desc: "DVC + MinIO S3", favicon: "/logos/minio.png", alt: "MinIO S3" },
-              { title: "Experimentation", desc: "Native MLflow", favicon: "/logos/mlflow.png", alt: "MLflow" },
-              { title: "Model Registry", desc: "Stages & Signatures", favicon: "/logos/pytorch.png", alt: "PyTorch" },
-              { title: "Docker Serving", desc: "Sub-50ms Runtime", favicon: "/logos/docker.png", alt: "Docker" },
-              { title: "Drift Guard", desc: "Evidently AI", favicon: "/logos/evidently.png", alt: "Evidently AI" },
-              { title: "Smart Alerts", desc: "Webhooks & Slack", favicon: "/logos/slack.png", alt: "Slack" },
-              { title: "Auto-Rollback", desc: "Zero Downtime", favicon: "/logos/rollback.svg", alt: "Zero-Downtime Rollback" },
-            ].map((item, idx) => (
-              <div
-                key={idx}
-                ref={addRevealRef}
-                className="p-5 sm:p-6 bg-white rounded-2xl border border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-md hover:-translate-y-1 transition-all duration-200 group opacity-0 cursor-default flex flex-col items-center justify-between"
-                style={{ animationDelay: `${idx * 80}ms` }}
-              >
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-white group-hover:shadow-xs transition-all duration-200 p-2 mb-3">
-                  <img
-                    src={item.favicon}
-                    alt={uiText(item.alt)}
-                    className="w-10 h-10 sm:w-11 sm:h-11 object-contain select-none"
-                    loading="lazy"
-                  />
+              { title: "Data Lineage", desc: "DVC + MinIO S3", logo: "/logos/settings-dvc.svg", brand: "DVC" },
+              { title: "Experimentation", desc: "Native MLflow", logo: "/brand/mlflow.svg", brand: "MLflow" },
+              { title: "Model Registry", desc: "Versions, stages & signatures", logo: "/brand/mlflow.svg", brand: "MLflow" },
+              { title: "Model Deployment", desc: "Docker model serving", logo: "/brand/docker.svg", brand: "Docker" },
+              { title: "Model Monitoring", desc: "Drift & prediction quality", logo: "/brand/evidently-mark.png", brand: "Evidently AI" },
+              { title: "Smart Alerts", desc: "Rules & notifications", logo: "/brand/slack.svg", brand: "Slack" },
+              { title: "Rollbacks", desc: "Restore a previous model version", logo: "/logos/rollback.svg", brand: "Rollback" },
+              { title: "MLOps Copilot", desc: "AI insights & assisted operations", logo: "/logo.png", brand: "MLOpsLite" },
+            ].map((item, idx) => <div
+              key={item.title}
+              ref={addRevealRef}
+              className="group border-t-2 border-[#00E868] pt-5 opacity-0"
+              style={{ animationDelay: `${idx * 60}ms` }}
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#002848]/20 bg-white p-2.5 shadow-[0_3px_10px_rgba(0,40,72,.06)] transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none">
+                  <img src={item.logo} alt={item.brand} className="h-full w-full select-none object-contain" loading="lazy" />
                 </div>
-                <div className="w-full">
-                  <div className="text-sm font-bold text-[#002848]">
-                    {item.title}
-                  </div>
-                  <div className="text-xs text-slate-500 font-medium mt-1">
-                    {item.desc}
-                  </div>
-                </div>
+                <span aria-hidden="true" className="font-mono text-xs font-semibold text-[#002848] decoration-[#00E868] decoration-2 underline underline-offset-4">{String(idx + 1).padStart(2, "0")}</span>
               </div>
-            ))}
+              <h3 className="font-display text-xl font-bold text-[#002848]">{uiText(item.title)}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#002848]/80">{uiText(item.desc)}</p>
+            </div>)}
           </div>
         </div>
       </section>
@@ -613,19 +604,21 @@ export const LandingPage: React.FC = () => {
             ].map((arch, idx) => (
               <div
                 key={idx}
-                className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs hover:border-[#00E868]/60 hover:shadow-lg transition-all group"
+                className="group overflow-hidden rounded-[1.4rem] bg-[#00E868] pt-2 shadow-[0_5px_20px_rgba(0,40,72,.08)] transition-shadow duration-300 hover:shadow-lg"
               >
-                <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1.5 mb-4 group-hover:scale-105 group-hover:shadow-xs transition-all duration-200">
-                  <img
-                    src={arch.favicon}
-                    alt={uiText(arch.alt)}
-                    className="w-9 h-9 object-contain select-none"
-                    loading="lazy"
-                  />
+                <div className="h-full rounded-[1.1rem] border border-[#cbdce5] bg-white p-6">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#cbdce5] bg-white p-1.5 transition-transform duration-200 group-hover:scale-105">
+                    <img src={arch.favicon} alt={uiText(arch.alt)} className="h-9 w-9 select-none object-contain" loading="lazy" />
+                  </div>
+                  <span aria-hidden="true" className="h-10 w-0.5 shrink-0 rounded-full bg-[#00E868]" />
+                  <div className="min-w-0">
+                    <div className="font-mono text-xs font-bold uppercase leading-tight text-[#087a52]">{arch.role}</div>
+                    <h3 className="mt-1 text-lg font-bold leading-tight text-[#002848]">{arch.title}</h3>
+                  </div>
                 </div>
-                <div className="text-xs font-mono font-bold text-[#087a52] uppercase">{arch.role}</div>
-                <h3 className="text-base font-bold text-[#002848] mt-0.5 mb-2">{arch.title}</h3>
-                <p className="text-xs text-slate-600 leading-relaxed">{arch.desc}</p>
+                <p className="text-sm leading-relaxed text-[#36536a]">{arch.desc}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -633,13 +626,13 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* ── 3-Step Workflow Section ── */}
-      <section id="workflow" className="py-20 bg-white border-t border-slate-100 relative">
+      <section id="workflow" className="relative isolate overflow-hidden border-y border-[#16415c] bg-[#002848] py-20">
         <div className="absolute top-1/2 left-0 w-64 h-64 bg-tensor-dots opacity-25 pointer-events-none -z-10 [mask-image:radial-gradient(circle_at_center,black,transparent_75%)]" />
 
         <div className="max-w-7xl mx-auto px-6 relative">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("From Raw Code to Live Serving in 3 Commands")} /></h2>
-            <p className="text-slate-600 text-sm">{uiText("Seamlessly integrates into any Python, Scikit-Learn, PyTorch, or XGBoost modeling pipeline.")}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-black text-white tracking-tight"><SectionTitleText text={uiText("From Raw Code to Live Serving in 3 Commands")} /></h2>
+            <p className="text-slate-300 text-sm">{uiText("Seamlessly integrates into any Python, Scikit-Learn, PyTorch, or XGBoost modeling pipeline.")}</p>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">

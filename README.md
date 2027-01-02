@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="MLOpsLite Logo" width="140" />
+<img src="apps/web/public/logo.png" alt="MLOpsLite Logo" width="140" />
 
 # MLOpsLite
 

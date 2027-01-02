@@ -1,3 +1,4 @@
+import { WorkflowCard } from "../components/WorkflowCard";
 import { SectionTitleText } from "../components/SectionTitleText";
 import { PublicSurface } from "../context/PublicTheme";
 import { LandingNavigation } from "../components/LandingNavigation";
@@ -641,23 +642,8 @@ export const LandingPage: React.FC = () => {
             <p className="text-slate-600 text-sm">{uiText("Seamlessly integrates into any Python, Scikit-Learn, PyTorch, or XGBoost modeling pipeline.")}</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {steps.map((s, idx) => (
-              <div
-                key={idx}
-                className="bg-[#F8FAFC] p-7 rounded-2xl border border-slate-200 shadow-xs space-y-4 hover:border-[#00E868] hover:bg-white hover:shadow-lg transition-all"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-3xl font-black text-[#087a52] font-mono">{s.step}</span>
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{uiText("Step ")}{idx + 1}</span>
-                </div>
-                <h3 className="text-lg font-bold text-[#002848]">{s.title}</h3>
-                <div className="p-3 bg-[#0D1F2D] rounded-xl text-slate-200 font-mono text-xs overflow-x-auto border border-slate-800">
-                  <span className="text-[#087a52] font-bold">$</span> {s.code}
-                </div>
-                <p className="text-xs text-slate-600 leading-relaxed">{s.desc}</p>
-              </div>
-            ))}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {steps.map((step, index) => <WorkflowCard key={step.step} stage={index} step={step} />)}
           </div>
         </div>
       </section>

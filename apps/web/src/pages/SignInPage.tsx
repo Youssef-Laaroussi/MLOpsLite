@@ -161,12 +161,12 @@ export const SignInPage: React.FC = () => {
               <img src="/logo.png" alt={uiText("MLOpsLite")} className="w-full h-full object-contain" />
             </div>
             <div className="flex items-center gap-1">
-              <span className="font-extrabold text-slate-900 text-xl tracking-tight">{uiText("MLOps")}<span className="text-[#087a52]">{uiText("Lite")}</span>
+              <span className="font-extrabold text-[#002848] text-xl tracking-tight">{uiText("MLOps")}<span className="text-[#00E868]">{uiText("Lite")}</span>
               </span>
             </div>
           </Link>
 
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mt-1">{uiText("Sign in")}</h1>
+          <h1 className="text-2xl font-extrabold text-[#002848] tracking-tight mt-1">{uiText("Sign in").split(" ").map((word, index, words) => <React.Fragment key={index}>{index > 0 && " "}<span className={index === words.length - 1 ? "text-[#00E868]" : undefined}>{word}</span></React.Fragment>)}</h1>
           <p className="text-xs text-slate-500 mt-0.5 font-normal">{uiText("Access your workspace")}</p>
         </div>
 
@@ -331,7 +331,7 @@ export const SignInPage: React.FC = () => {
           <p className="text-xs text-slate-500">{uiText("Don't have an account?")}{" "}
             <Link
               to="/signup"
-              className="font-bold text-[#087a52] hover:text-[#005a3b] hover:underline"
+              className="font-bold text-[#002848] underline decoration-[#00E868] decoration-2 underline-offset-4 hover:text-[#087a52]"
             >{uiText("Sign up")}</Link>
           </p>
         </div>}

@@ -68,19 +68,19 @@ export const SignUpPage: React.FC = () => {
         <svg viewBox="0 0 460 460" fill="none" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="diag-stripes-tl-signup" width="10" height="10" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-              <line x1="0" y1="0" x2="0" y2="10" stroke="#3BB48C" strokeWidth="3" />
+              <line x1="0" y1="0" x2="0" y2="10" stroke="#00E868" strokeWidth="3" />
             </pattern>
             <linearGradient id="pillGradDark-su" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#0B2A20" />
-              <stop offset="100%" stopColor="#061B14" />
+              <stop offset="0%" stopColor="#002848" />
+              <stop offset="100%" stopColor="#001c34" />
             </linearGradient>
             <linearGradient id="pillGradEmerald-su" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3BB48C" />
-              <stop offset="100%" stopColor="#258E6C" />
+              <stop offset="0%" stopColor="#00E868" />
+              <stop offset="100%" stopColor="#00ce5c" />
             </linearGradient>
             <linearGradient id="pillGradMint-su" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6EE7B7" />
-              <stop offset="100%" stopColor="#34D399" />
+              <stop offset="0%" stopColor="#00E868" />
+              <stop offset="100%" stopColor="#00ce5c" />
             </linearGradient>
           </defs>
 
@@ -88,20 +88,20 @@ export const SignUpPage: React.FC = () => {
           <g transform="rotate(-35 180 180)">
             <rect x="10" y="-120" width="72" height="460" rx="36" fill="url(#pillGradDark-su)" />
             <rect x="98" y="-130" width="58" height="440" rx="29" fill="url(#pillGradEmerald-su)" />
-            <rect x="170" y="-100" width="50" height="400" rx="25" fill="#E6F7F2" />
+            <rect x="170" y="-100" width="50" height="400" rx="25" fill="#e8fbed" />
             <rect x="170" y="-100" width="50" height="400" rx="25" fill="url(#diag-stripes-tl-signup)" />
             <rect x="234" y="-110" width="44" height="360" rx="22" fill="url(#pillGradMint-su)" />
-            <rect x="292" y="-80" width="38" height="310" rx="19" fill="#3BB48C" />
+            <rect x="292" y="-80" width="38" height="310" rx="19" fill="#00E868" />
 
             {/* Cercles et anneaux */}
-            <circle cx="36" cy="200" r="18" fill="#3BB48C" />
-            <circle cx="36" cy="200" r="28" stroke="#6EE7B7" strokeWidth="3" fill="none" />
-            <circle cx="120" cy="230" r="17" fill="#0B2A20" />
-            <circle cx="120" cy="230" r="28" stroke="#3BB48C" strokeWidth="2.5" fill="none" />
-            <circle cx="190" cy="200" r="14" fill="#3BB48C" />
-            <circle cx="254" cy="180" r="12" fill="#061B14" />
-            <circle cx="150" cy="290" r="20" stroke="#3BB48C" strokeWidth="3" fill="none" />
-            <circle cx="308" cy="150" r="11" fill="#6EE7B7" />
+            <circle cx="36" cy="200" r="18" fill="#00E868" />
+            <circle cx="36" cy="200" r="28" stroke="#00E868" strokeWidth="3" fill="none" />
+            <circle cx="120" cy="230" r="17" fill="#002848" />
+            <circle cx="120" cy="230" r="28" stroke="#00E868" strokeWidth="2.5" fill="none" />
+            <circle cx="190" cy="200" r="14" fill="#00E868" />
+            <circle cx="254" cy="180" r="12" fill="#001c34" />
+            <circle cx="150" cy="290" r="20" stroke="#00E868" strokeWidth="3" fill="none" />
+            <circle cx="308" cy="150" r="11" fill="#00E868" />
           </g>
         </svg>
       </div>
@@ -111,19 +111,19 @@ export const SignUpPage: React.FC = () => {
         <svg viewBox="0 0 460 460" fill="none" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <pattern id="diag-stripes-br-signup" width="10" height="10" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
-              <line x1="0" y1="0" x2="0" y2="10" stroke="#3BB48C" strokeWidth="3" />
+              <line x1="0" y1="0" x2="0" y2="10" stroke="#00E868" strokeWidth="3" />
             </pattern>
             <linearGradient id="pillGradDarkBR-su" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#0B2A20" />
-              <stop offset="100%" stopColor="#061B14" />
+              <stop offset="0%" stopColor="#002848" />
+              <stop offset="100%" stopColor="#001c34" />
             </linearGradient>
             <linearGradient id="pillGradEmeraldBR-su" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3BB48C" />
-              <stop offset="100%" stopColor="#258E6C" />
+              <stop offset="0%" stopColor="#00E868" />
+              <stop offset="100%" stopColor="#00ce5c" />
             </linearGradient>
             <linearGradient id="pillGradMintBR-su" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6EE7B7" />
-              <stop offset="100%" stopColor="#34D399" />
+              <stop offset="0%" stopColor="#00E868" />
+              <stop offset="100%" stopColor="#00ce5c" />
             </linearGradient>
           </defs>
 
@@ -131,19 +131,19 @@ export const SignUpPage: React.FC = () => {
           <g transform="rotate(-35 250 250)">
             <rect x="68" y="90" width="72" height="460" rx="36" fill="url(#pillGradDarkBR-su)" />
             <rect x="154" y="60" width="58" height="440" rx="29" fill="url(#pillGradEmeraldBR-su)" />
-            <rect x="224" y="100" width="50" height="400" rx="25" fill="#E6F7F2" />
+            <rect x="224" y="100" width="50" height="400" rx="25" fill="#e8fbed" />
             <rect x="224" y="100" width="50" height="400" rx="25" fill="url(#diag-stripes-br-signup)" />
             <rect x="286" y="80" width="44" height="360" rx="22" fill="url(#pillGradMintBR-su)" />
-            <rect x="342" y="110" width="38" height="310" rx="19" fill="#3BB48C" />
+            <rect x="342" y="110" width="38" height="310" rx="19" fill="#00E868" />
 
             {/* Cercles et anneaux */}
-            <circle cx="94" cy="190" r="18" fill="#3BB48C" />
-            <circle cx="94" cy="190" r="28" stroke="#6EE7B7" strokeWidth="3" fill="none" />
-            <circle cx="174" cy="160" r="15" fill="#0B2A20" />
-            <circle cx="174" cy="160" r="26" stroke="#3BB48C" strokeWidth="2.5" fill="none" />
-            <circle cx="240" cy="210" r="18" stroke="#3BB48C" strokeWidth="3" fill="none" />
-            <circle cx="304" cy="160" r="13" fill="#061B14" />
-            <circle cx="358" cy="190" r="14" fill="#6EE7B7" />
+            <circle cx="94" cy="190" r="18" fill="#00E868" />
+            <circle cx="94" cy="190" r="28" stroke="#00E868" strokeWidth="3" fill="none" />
+            <circle cx="174" cy="160" r="15" fill="#002848" />
+            <circle cx="174" cy="160" r="26" stroke="#00E868" strokeWidth="2.5" fill="none" />
+            <circle cx="240" cy="210" r="18" stroke="#00E868" strokeWidth="3" fill="none" />
+            <circle cx="304" cy="160" r="13" fill="#001c34" />
+            <circle cx="358" cy="190" r="14" fill="#00E868" />
           </g>
         </svg>
       </div>
@@ -164,11 +164,11 @@ export const SignUpPage: React.FC = () => {
         {/* Logo MLOpsLite centré au-dessus du formulaire */}
         <div className="flex flex-col items-center justify-center text-center mb-4">
           <Link to="/" className="inline-flex flex-col items-center gap-2 group mb-1">
-            <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200/90 p-2 flex items-center justify-center shadow-xs group-hover:border-[#3BB48C] transition-all">
+            <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200/90 p-2 flex items-center justify-center shadow-xs group-hover:border-[#00E868] transition-all">
               <img src="/logo.png" alt={uiText("MLOpsLite")} className="w-full h-full object-contain" />
             </div>
             <div className="flex items-center gap-1">
-              <span className="font-extrabold text-slate-900 text-xl tracking-tight">{uiText("MLOps")}<span className="text-[#3BB48C]">{uiText("Lite")}</span>
+              <span className="font-extrabold text-slate-900 text-xl tracking-tight">{uiText("MLOps")}<span className="text-[#087a52]">{uiText("Lite")}</span>
               </span>
             </div>
           </Link>
@@ -198,7 +198,7 @@ export const SignUpPage: React.FC = () => {
           <div>
             <label htmlFor="fullname-input" className="block text-xs font-semibold text-slate-700 mb-1.5">{uiText("Full Name")}</label>
             <div className="relative group">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#3BB48C] transition-colors pointer-events-none">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#00E868] transition-colors pointer-events-none">
                 <UserIcon className="w-4 h-4" />
               </span>
               <input
@@ -207,7 +207,7 @@ export const SignUpPage: React.FC = () => {
                 placeholder={uiText("Full name")}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BB48C] focus:ring-4 focus:ring-[#3BB48C]/10 transition-all shadow-2xs"
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#00E868] focus:ring-4 focus:ring-[#00E868]/10 transition-all shadow-2xs"
               />
             </div>
           </div>
@@ -216,7 +216,7 @@ export const SignUpPage: React.FC = () => {
           <div>
             <label htmlFor="signup-username" className="block text-xs font-semibold text-slate-700 mb-1.5">{uiText("Username")}</label>
             <div className="relative group">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#3BB48C] transition-colors pointer-events-none">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#00E868] transition-colors pointer-events-none">
                 <span className="font-mono text-xs font-bold">@</span>
               </span>
               <input
@@ -226,7 +226,7 @@ export const SignUpPage: React.FC = () => {
                 placeholder={uiText("Username")}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BB48C] focus:ring-4 focus:ring-[#3BB48C]/10 transition-all shadow-2xs font-mono text-xs"
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#00E868] focus:ring-4 focus:ring-[#00E868]/10 transition-all shadow-2xs font-mono text-xs"
               />
             </div>
           </div>
@@ -235,7 +235,7 @@ export const SignUpPage: React.FC = () => {
           <div>
             <label htmlFor="signup-email" className="block text-xs font-semibold text-slate-700 mb-1.5">{uiText("Email Address")}</label>
             <div className="relative group">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#3BB48C] transition-colors pointer-events-none">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#00E868] transition-colors pointer-events-none">
                 <Mail className="w-4 h-4" />
               </span>
               <input
@@ -245,7 +245,7 @@ export const SignUpPage: React.FC = () => {
                 placeholder={uiText("Email address")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BB48C] focus:ring-4 focus:ring-[#3BB48C]/10 transition-all shadow-2xs"
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#00E868] focus:ring-4 focus:ring-[#00E868]/10 transition-all shadow-2xs"
               />
             </div>
           </div>
@@ -254,7 +254,7 @@ export const SignUpPage: React.FC = () => {
           <div>
             <label htmlFor="signup-password" className="block text-xs font-semibold text-slate-700 mb-1.5">{uiText("Password (min. 8 characters)")}</label>
             <div className="relative group">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#3BB48C] transition-colors pointer-events-none">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#00E868] transition-colors pointer-events-none">
                 <Lock className="w-4 h-4" />
               </span>
               <input
@@ -265,7 +265,7 @@ export const SignUpPage: React.FC = () => {
                 placeholder={uiText("Password")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3BB48C] focus:ring-4 focus:ring-[#3BB48C]/10 transition-all shadow-2xs"
+                className="w-full pl-10 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#00E868] focus:ring-4 focus:ring-[#00E868]/10 transition-all shadow-2xs"
               />
               <button
                 type="button"
@@ -287,7 +287,7 @@ export const SignUpPage: React.FC = () => {
                 required
                 checked={agreeTerms}
                 onChange={(e) => setAgreeTerms(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-[#3BB48C] focus:ring-[#3BB48C]/20 accent-[#3BB48C]"
+                className="w-4 h-4 rounded border-slate-300 text-[#00E868] focus:ring-[#00E868]/20 accent-[#00E868]"
               />
               <span>{uiText("I agree to the Apache 2.0 open-source terms")}</span>
             </label>
@@ -297,7 +297,7 @@ export const SignUpPage: React.FC = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3 px-4 rounded-xl bg-[#002848] hover:bg-[#073b57] active:bg-[#001c34] text-white font-bold text-sm transition-all shadow-sm shadow-[#002848]/20 cursor-pointer disabled:opacity-50"
+            className="w-full mt-2 py-3 px-4 rounded-xl bg-[#00E868] hover:bg-[#00ce5c] active:bg-[#00b950] text-[#002848] font-bold text-sm transition-all shadow-sm shadow-[#00E868]/25 cursor-pointer disabled:opacity-50"
           >
             {loading ? uiText("Creating account...") : uiText("Sign up")}
           </button>
@@ -364,7 +364,7 @@ export const SignUpPage: React.FC = () => {
           <p className="text-xs text-slate-500">{uiText("Already have an account?")}{" "}
             <Link
               to="/signin"
-              className="font-bold text-[#3BB48C] hover:text-[#2FA07B] hover:underline"
+              className="font-bold text-[#087a52] hover:text-[#005a3b] hover:underline"
             >{uiText("Sign in")}</Link>
           </p>
         </div>

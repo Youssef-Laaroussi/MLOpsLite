@@ -45,7 +45,7 @@ export const CliAndDocs: React.FC<{ installCommand: string }> = ({ installComman
         <div className="mt-12 grid items-start gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
           <div className="space-y-1">
             {examples.map((example, index) => <button key={example.label} type="button" aria-pressed={selected === index} onClick={() => { setSelected(index); setCopied(false); setCopyError(false); }} className={`flex w-full items-center gap-4 rounded-xl px-4 py-3.5 text-left transition ${selected === index ? "bg-[#e5f8ee] text-[#08613d]" : "text-slate-600 hover:bg-white"}`}>
-              <span className="font-mono text-xs text-[#087a52]">{String(index + 1).padStart(2, "0")}</span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#00E868] font-mono text-sm font-bold text-[#002848]">{String(index + 1).padStart(2, "0")}</span>
               <span><strong className="block text-sm font-semibold">{uiText(example.label)}</strong><span className="mt-1 block text-xs text-slate-500">{uiText(example.description)}</span></span>
             </button>)}
           </div>
@@ -70,12 +70,12 @@ export const CliAndDocs: React.FC<{ installCommand: string }> = ({ installComman
         <div className="mt-8 text-center"><a href="/docs/cli" className="inline-flex items-center gap-2 text-sm font-semibold text-[#087a52] hover:underline"><FileCode2 size={17} />{uiText("Explore CLI reference")} →</a></div>
       </div>
     </section>
-    <section id="quickstart" className="bg-white py-20 lg:py-28">
+    <section id="quickstart" className="bg-[#002848] py-20 lg:py-28">
       <div className="mx-auto max-w-6xl px-6" style={{ fontFamily: "system-ui, sans-serif" }}>
         <div className="mx-auto max-w-2xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]"><BookOpen size={15} /> {uiText("Getting started")}</div>
-          <h2 className="mt-5 text-3xl font-bold tracking-[-0.04em] text-[#002848] sm:text-5xl"><SectionTitleText text={uiText("Launch MLOpsLite")} /></h2>
-          <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">{uiText("Set up your self-hosted workspace with Docker Compose and explore the guides for your first project.")}</p>
+          <h2 className="mt-5 text-3xl font-bold tracking-[-0.04em] text-white sm:text-5xl"><SectionTitleText text={uiText("Launch MLOpsLite")} /></h2>
+          <p className="mt-4 text-base leading-7 text-slate-300 sm:text-lg">{uiText("Set up your self-hosted workspace with Docker Compose and explore the guides for your first project.")}</p>
         </div>
         <div className="mt-12 grid items-start gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
           <div className="space-y-5">
@@ -84,11 +84,11 @@ export const CliAndDocs: React.FC<{ installCommand: string }> = ({ installComman
               ["Start the services", "Configure the local installation and build the serving image."],
               ["Open your workspace", "Visit localhost:3000 and create your account."]
             ].map(([title, description], index) => <div key={title} className="flex items-start gap-4">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#e5f8ee] font-mono text-xs font-bold text-[#087a52]">{String(index + 1).padStart(2, "0")}</span>
-              <div><h3 className="font-semibold text-[#002848]">{uiText(title)}</h3><p className="mt-1 text-sm leading-6 text-slate-600">{uiText(description)}</p></div>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#00E868] font-mono text-xs font-bold text-[#002848]">{String(index + 1).padStart(2, "0")}</span>
+              <div><h3 className="font-semibold text-white">{uiText(title)}</h3><p className="mt-1 text-sm leading-6 text-slate-300">{uiText(description)}</p></div>
             </div>)}
           </div>
-          <div className="overflow-hidden rounded-2xl bg-[#002848] text-slate-200 shadow-xl shadow-slate-900/10">
+          <div className="overflow-hidden rounded-2xl bg-[#002848] text-slate-200 shadow-[0_16px_40px_rgba(0,12,26,.55),0_0_0_1px_rgba(130,180,205,.25)]">
             <div className="flex items-center justify-between bg-slate-950/40 px-5 py-4 sm:px-7">
               <span className="flex items-center gap-2.5 font-mono text-sm text-[#00E868]"><Terminal size={18} /> Docker Compose</span>
               {copyButton(installCommand)}
@@ -102,11 +102,11 @@ export const CliAndDocs: React.FC<{ installCommand: string }> = ({ installComman
           </div>
         </div>
         <div className="mt-12">
-          <h3 className="text-sm font-semibold text-slate-500">{uiText("Continue exploring")}</h3>
+          <h3 className="text-sm font-semibold text-slate-300">{uiText("Continue exploring")}</h3>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { label: "Installation", slug: "installation", icon: Package }, { label: "Quick Start", slug: "quick-start", icon: Rocket }, { label: "REST API", slug: "api", icon: FileCode2 }, { label: "Tutorials", slug: "tutorials", icon: GraduationCap }
-            ].map(({ label, slug, icon: Icon }) => <a key={slug} href={`/docs/${slug}`} className="group flex items-center gap-3 rounded-xl bg-[#edf8f2] px-4 py-3.5 text-sm font-semibold text-[#087a52] transition hover:bg-[#e5f8ee]">
+            ].map(({ label, slug, icon: Icon }) => <a key={slug} href={`/docs/${slug}`} className="group flex items-center gap-3 rounded-xl bg-white px-4 py-3.5 text-sm font-semibold text-[#002848] transition hover:bg-[#e5f8ee]">
               <Icon size={19} /><span>{uiText(label)}</span><ArrowRight size={15} className="ml-auto opacity-60 transition-transform group-hover:translate-x-1 group-hover:opacity-100" />
             </a>)}
           </div>

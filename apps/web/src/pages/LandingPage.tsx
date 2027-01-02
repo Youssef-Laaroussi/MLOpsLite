@@ -569,11 +569,11 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6 relative">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
             <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Architecture")}</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Self-Hosted Stack. Zero Black Boxes.")} /></h2>
-            <p className="text-slate-600 text-sm">{uiText("Engineered with proven open-source industry standards for maximum performance and predictability.")}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Self-Hosted Architecture. Your Data, Your Infrastructure.")} /></h2>
+            <p className="text-slate-600 text-sm">{uiText("Built on open-source technologies, MLOpsLite lets you choose where your data and models are hosted.")}</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 title: "PostgreSQL 16",
@@ -608,18 +608,17 @@ export const LandingPage: React.FC = () => {
                 key={idx}
                 className="group overflow-hidden rounded-[1.4rem] bg-[#00E868] pt-2 shadow-[0_5px_20px_rgba(0,40,72,.08)] transition-shadow duration-300 hover:shadow-lg"
               >
-                <div className="h-full rounded-[1.1rem] border border-[#cbdce5] bg-white p-6">
-                <div className="mb-4 flex items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#cbdce5] bg-white p-1.5 transition-transform duration-200 group-hover:scale-105">
-                    <img src={arch.favicon} alt={uiText(arch.alt)} className="h-9 w-9 select-none object-contain" loading="lazy" />
+                <div className="flex h-full flex-col overflow-hidden rounded-[1.1rem] border border-[#cbdce5] bg-white">
+                  <div className="flex h-28 items-center justify-center border-b border-[#dce8e4] bg-[#f2f8f5]" style={{ backgroundImage: "radial-gradient(#c4ded0 1px, transparent 1px)", backgroundSize: "14px 14px" }}>
+                    <div className="flex h-16 w-20 items-center justify-center rounded-2xl border border-[#cbdce5] bg-white p-2.5 shadow-sm transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none">
+                      <img src={arch.favicon} alt={uiText(arch.alt)} className="h-full w-full select-none object-contain" loading="lazy" />
+                    </div>
                   </div>
-                  <span aria-hidden="true" className="h-10 w-0.5 shrink-0 rounded-full bg-[#00E868]" />
-                  <div className="min-w-0">
+                  <div className="flex flex-1 flex-col p-6">
                     <div className="font-mono text-xs font-bold uppercase leading-tight text-[#087a52]">{arch.role}</div>
-                    <h3 className="mt-1 text-lg font-bold leading-tight text-[#002848]">{arch.title}</h3>
+                    <h3 className="mt-2 text-xl font-bold leading-tight text-[#002848]">{arch.title}</h3>
+                    <p className="mt-3 text-sm leading-relaxed text-[#36536a]">{arch.desc}</p>
                   </div>
-                </div>
-                <p className="text-sm leading-relaxed text-[#36536a]">{arch.desc}</p>
                 </div>
               </div>
             ))}

@@ -482,7 +482,8 @@ export const LandingPage: React.FC = () => {
         <div className="absolute bottom-10 left-4 w-80 h-40 bg-diagonal-hatch opacity-40 pointer-events-none -z-10" />
 
         <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-          <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Everything You Need to Run Models in Production")} /></h2>
+          <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Capabilities")}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Everything You Need to Run Models in Production")} /></h2>
           <p className="text-slate-600 text-sm sm:text-base">{uiText("Replace complex multi-cloud tools with a unified self-hosted platform built for velocity.")}</p>
 
           {/* Interactive Category Filter Pills */}
@@ -567,6 +568,7 @@ export const LandingPage: React.FC = () => {
       <section id="architecture" className="py-20 bg-[#F8FAFC] border-t border-slate-100 relative">
         <div className="max-w-7xl mx-auto px-6 relative">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Architecture")}</p>
             <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Self-Hosted Stack. Zero Black Boxes.")} /></h2>
             <p className="text-slate-600 text-sm">{uiText("Engineered with proven open-source industry standards for maximum performance and predictability.")}</p>
           </div>
@@ -631,6 +633,7 @@ export const LandingPage: React.FC = () => {
 
         <div className="max-w-7xl mx-auto px-6 relative">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Workflow")}</p>
             <h2 className="font-display text-3xl sm:text-4xl font-black text-white tracking-tight"><SectionTitleText text={uiText("From Raw Code to Live Serving in 3 Commands")} /></h2>
             <p className="text-slate-300 text-sm">{uiText("Seamlessly integrates into any Python, Scikit-Learn, PyTorch, or XGBoost modeling pipeline.")}</p>
           </div>
@@ -648,6 +651,7 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           {/* Section Heading */}
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("FAQ")}</p>
             <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight">{uiText("Got Questions?")}{" "}<span className="text-[#00E868]">{uiText("We Have Answers")}</span>
             </h2>
             <p className="text-slate-600 text-sm sm:text-base">{uiText("Everything you need to know about self-hosting, Docker serving, and our 100% open-source MLOps architecture.")}</p>
@@ -751,6 +755,7 @@ export const LandingPage: React.FC = () => {
                 className="w-full h-full object-contain select-none"
               />
             </div>
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Get started")}</p>
             <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Ready to Take Full Control of Your MLOps Stack?")} /></h2>
             <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto">{uiText("Launch the interactive web dashboard or run the CLI to register models, spawn serving endpoints, and monitor statistical drift right now.")}</p>
             <div className="pt-2">

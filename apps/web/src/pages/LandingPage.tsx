@@ -1,3 +1,4 @@
+import { PrincipleArtwork } from "../components/PrincipleArtwork";
 import { WorkflowCard } from "../components/WorkflowCard";
 import { SectionTitleText } from "../components/SectionTitleText";
 import { PublicSurface } from "../context/PublicTheme";
@@ -108,24 +109,32 @@ export const LandingPage: React.FC = () => {
 
   const faqItems = [
     {
-      q: "What is MLOpsLite and how is it different from cloud MLOps platforms?",
-      a: "MLOpsLite is a 100% self-hosted, open-source MLOps platform. Unlike AWS SageMaker or GCP Vertex AI, MLOpsLite has zero vendor lock-in and zero per-model egress fees. You run PostgreSQL, MinIO S3 storage, MLflow tracking, and Docker-based container serving directly on your own hardware with complete data sovereignty.",
+      q: "What is MLOpsLite?",
+      a: "MLOpsLite is an open-source, self-hosted platform for managing the machine learning lifecycle, from dataset versioning and experiment tracking to model deployment and monitoring.",
     },
     {
-      q: "Is MLOpsLite completely free and open source?",
-      a: "Yes! MLOpsLite is licensed under the Apache 2.0 open-source license. The core features—model registry, Docker container serving endpoints, and automated drift detection—are free forever for individual developers, research labs, and enterprise teams.",
+      q: "Do I need a cloud provider?",
+      a: "No. You can run MLOpsLite on your own infrastructure using Docker Compose. You choose where the platform and its data are hosted.",
     },
     {
-      q: "How does Docker model serving work in MLOpsLite?",
-      a: "When you deploy a model version, MLOpsLite packages your artifact into an isolated Docker container with an embedded FastAPI web server, live health probes, and automatic port binding. You achieve sub-50ms inference latency without proprietary vendor runtimes.",
+      q: "Is MLOpsLite free and open source?",
+      a: "Yes. MLOpsLite is distributed under the Apache 2.0 license. Hosting infrastructure and optional external AI providers may incur costs.",
     },
     {
-      q: "How does MLOpsLite monitor data drift and model degradation?",
-      a: "MLOpsLite runs statistical drift evaluations (Population Stability Index / PSI, Wasserstein distance, KS-tests) powered by Evidently AI. When feature distributions shift between baseline training and live inference, MLOpsLite alerts you and can trigger automatic rollback.",
+      q: "How are models deployed?",
+      a: "MLOpsLite serves registered model versions in Docker containers and provides endpoints for predictions and health monitoring.",
     },
     {
-      q: "Can I integrate MLOpsLite into my existing CI/CD or Python pipelines?",
-      a: "Yes. MLOpsLite offers a terminal CLI (mlite deploy ...), and fully documented REST OpenAPI endpoints to plug straight into GitHub Actions, Airflow, or Kubeflow.",
+      q: "How does monitoring work?",
+      a: "MLOpsLite can evaluate data drift and track prediction quality when ground-truth labels are available. Configured alert rules help identify changes that need attention.",
+    },
+    {
+      q: "Can I integrate it into existing workflows?",
+      a: "Yes. The REST API and CLI can be used from Python scripts and CI/CD workflows.",
+    },
+    {
+      q: "What can MLOps Copilot do?",
+      a: "Copilot can explain recorded workspace metrics, help interpret alerts and draft MLOps configuration. Supported operations require your confirmation. An AI provider must be configured to use it.",
     },
   ];
 
@@ -564,60 +573,30 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* ── Architecture & Stack Blueprint ── */}
+      {/* ── Product Principles ── */}
       <section id="architecture" className="py-20 bg-[#F8FAFC] border-t border-slate-100 relative">
         <div className="max-w-7xl mx-auto px-6 relative">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Architecture")}</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Self-Hosted Architecture. Your Data, Your Infrastructure.")} /></h2>
-            <p className="text-slate-600 text-sm">{uiText("Built on open-source technologies, MLOpsLite lets you choose where your data and models are hosted.")}</p>
+            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("Principles")}</p>
+            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight"><SectionTitleText text={uiText("Built Around the ML Lifecycle")} /></h2>
+            <p className="text-slate-600 text-sm">{uiText("Designed to help teams manage their machine learning projects from data to production.")}</p>
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              {
-                title: "PostgreSQL 16",
-                role: "Metadata Engine",
-                desc: "ACID transactions for model registry, deployment statuses, audit logs, and metrics tracking.",
-                favicon: "/logos/postgresql.svg",
-                alt: "PostgreSQL",
-              },
-              {
-                title: "MinIO S3",
-                role: "Object Storage",
-                desc: "S3-compatible bucket storage for raw datasets, model weights, and drift baseline distributions.",
-                favicon: "/logos/minio.png",
-                alt: "MinIO S3",
-              },
-              {
-                title: "Docker Compose",
-                role: "Container Orchestrator",
-                desc: "Zero-dependency single-command orchestration across VPS, bare-metal, or on-prem servers.",
-                favicon: "/logos/docker.png",
-                alt: "Docker",
-              },
-              {
-                title: "FastAPI Async",
-                role: "High-Speed REST Core",
-                desc: "Sub-millisecond routing, OpenAPI/Swagger generation, and built-in security headers.",
-                favicon: "/logos/fastapi.png",
-                alt: "FastAPI",
-              },
-            ].map((arch, idx) => (
-              <div
-                key={idx}
-                className="group overflow-hidden rounded-[1.4rem] bg-[#00E868] pt-2 shadow-[0_5px_20px_rgba(0,40,72,.08)] transition-shadow duration-300 hover:shadow-lg"
-              >
+              { title: "Self-Hosted by Design", desc: "Choose where your data, models and workspace are hosted." },
+              { title: "Reproducible Workflows", desc: "Track dataset versions, experiment parameters and registered models." },
+              { title: "Continuous Observability", desc: "Follow prediction quality, data drift and service metrics." },
+              { title: "Human-Guided AI", desc: "Use Copilot for insights and review proposed operations before execution." },
+            ].map((principle, idx) => (
+              <div key={principle.title} className="group overflow-hidden rounded-[1.4rem] bg-[#00E868] pt-2 shadow-[0_5px_20px_rgba(0,40,72,.08)] transition-shadow duration-300 hover:shadow-lg">
                 <div className="flex h-full flex-col overflow-hidden rounded-[1.1rem] border border-[#cbdce5] bg-white">
-                  <div className="flex h-28 items-center justify-center border-b border-[#dce8e4] bg-[#f2f8f5]" style={{ backgroundImage: "radial-gradient(#c4ded0 1px, transparent 1px)", backgroundSize: "14px 14px" }}>
-                    <div className="flex h-16 w-20 items-center justify-center rounded-2xl border border-[#cbdce5] bg-white p-2.5 shadow-sm transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none">
-                      <img src={arch.favicon} alt={uiText(arch.alt)} className="h-full w-full select-none object-contain" loading="lazy" />
-                    </div>
+                  <div className="flex items-center justify-center border-b border-[#dce8e4] bg-[#f2f8f5] px-6 py-3" style={{ backgroundImage: "radial-gradient(#c4ded0 1px, transparent 1px)", backgroundSize: "14px 14px" }}>
+                    <PrincipleArtwork index={idx} />
                   </div>
-                  <div className="flex flex-1 flex-col p-6">
-                    <div className="font-mono text-xs font-bold uppercase leading-tight text-[#087a52]">{arch.role}</div>
-                    <h3 className="mt-2 text-xl font-bold leading-tight text-[#002848]">{arch.title}</h3>
-                    <p className="mt-3 text-sm leading-relaxed text-[#36536a]">{arch.desc}</p>
+                  <div className="p-6">
+                    <h3 className="text-xl font-bold leading-tight text-[#002848]">{uiText(principle.title)}</h3>
+                    <p className="mt-3 text-sm leading-relaxed text-[#36536a]">{uiText(principle.desc)}</p>
                   </div>
                 </div>
               </div>
@@ -646,69 +625,38 @@ export const LandingPage: React.FC = () => {
       <CliAndDocs installCommand={installCmd} />
 
       {/* ── FAQ Section (Interactive Accordion + Updated Male Engineer Illustration) ── */}
-      <section id="faq" className="py-24 bg-[#F8FAFC] border-t border-slate-100 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          {/* Section Heading */}
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
-            <p className="inline-flex items-center rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("FAQ")}</p>
-            <h2 className="font-display text-3xl sm:text-4xl font-black text-[#002848] tracking-tight">{uiText("Got Questions?")}{" "}<span className="text-[#00E868]">{uiText("We Have Answers")}</span>
-            </h2>
-            <p className="text-slate-600 text-sm sm:text-base">{uiText("Everything you need to know about self-hosting, Docker serving, and our 100% open-source MLOps architecture.")}</p>
+      <section id="faq" className="border-t border-[#dce6e9] bg-[#f8fafb] py-20 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-10 px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <p className="inline-flex rounded-full bg-[#00E868] px-3 py-1.5 text-xs font-semibold text-[#002848]">{uiText("FAQ")}</p>
+            <h2 className="mt-5 font-display text-4xl font-black leading-tight tracking-tight text-[#002848] sm:text-5xl">{uiText("Frequently Asked Questions")}</h2>
+            <p className="mt-4 max-w-md text-base leading-7 text-[#486477]">{uiText("Everything you need to know about running MLOpsLite, managing models, and monitoring production.")}</p>
+            <div className="mt-7 space-y-3 border-t border-[#d7e3e8] pt-6">
+              <p className="text-sm font-semibold text-[#002848]">{uiText("Need more help?")}</p>
+              <div className="flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold text-[#087a52]">
+                <a href="/docs/quick-start" className="inline-flex items-center gap-1 hover:underline">{uiText("Read the quick start")} <ArrowRight size={15} aria-hidden="true" /></a>
+                <Link to="/contact" className="inline-flex items-center gap-1 hover:underline">{uiText("Contact us")} <ArrowRight size={15} aria-hidden="true" /></Link>
+              </div>
+            </div>
           </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left: Illustration with MLOps Tech Context */}
-            <div className="lg:col-span-5 flex flex-col items-center">
-              <div className="relative w-full max-w-md rounded-3xl overflow-hidden border border-emerald-100/80 shadow-xl bg-white p-3 group transition-transform duration-500 hover:scale-[1.01]">
-                {/* Glow backdrop */}
-                <div className="absolute -inset-1 bg-gradient-to-tr from-[#3BB48C]/20 to-teal-100/30 rounded-3xl blur-xl pointer-events-none -z-10" />
-                <img
-                  src="/faq-illustration.jpg"
-                  alt={uiText("MLOpsLite FAQ and Open Source Technical Support")}
-                  className="w-full h-auto object-contain rounded-2xl select-none"
-                />
-              </div>
-              <div className="mt-6 text-center max-w-sm">
-                <p className="text-xs text-slate-500">{uiText("Still have questions? Check our")}{" "}
-                  <a
-                    href="/docs/architecture"
-                    className="text-[#087a52] font-semibold hover:underline"
-                  >{uiText("architecture documentation")}</a>{" "}<Link to="/contact" className="text-[#087a52] font-semibold hover:underline">{uiText("or visit our contact page.")}</Link></p>
-              </div>
-            </div>
-
-            {/* Right: Expandable Accordion (Databricks Minimalist Divider Style) */}
-            <div className="lg:col-span-7 border-t border-slate-200 divide-y divide-slate-200">
-              {faqItems.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={idx} className="transition-colors">
-                    <button
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="w-full py-5 flex items-center justify-between text-left gap-4 cursor-pointer select-none group"
-                    >
-                      <span className={`text-base sm:text-lg font-semibold transition-colors ${isOpen ? "text-[#087a52]" : "text-[#002848] group-hover:text-[#087a52]"
-                        }`}>
-                        {item.q}
-                      </span>
-                      <div className="shrink-0 text-slate-500 group-hover:text-[#087a52] transition-colors ml-4">
-                        {isOpen ? (
-                          <Minus className="w-5 h-5 text-[#087a52] stroke-[2.5]" />
-                        ) : (
-                          <Plus className="w-5 h-5 stroke-[2]" />
-                        )}
-                      </div>
-                    </button>
-
-                    {isOpen && (
-                      <div className="pb-5 pr-8 text-sm sm:text-base text-slate-600 leading-relaxed animate-fadeIn">
-                        {item.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+          <div className="space-y-3">
+            {faqItems.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return <div key={item.q} className={`overflow-hidden rounded-2xl border bg-white transition-[border-color,box-shadow] ${isOpen ? "border-[#8bd9ae] shadow-[0_6px_20px_rgba(0,40,72,.07)]" : "border-[#d7e3e8] hover:border-[#a8d7bc]"}`}>
+                <h3>
+                  <button type="button" id={`faq-question-${idx}`} aria-expanded={isOpen} aria-controls={`faq-answer-${idx}`}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center gap-4 px-5 py-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#087a52] sm:px-6">
+                    <span aria-hidden="true" className="hidden font-mono text-xs font-bold text-[#61798a] sm:block">{String(idx + 1).padStart(2, "0")}</span>
+                    <span className={`flex-1 text-base font-semibold leading-snug sm:text-lg ${isOpen ? "text-[#087a52]" : "text-[#002848]"}`}>{uiText(item.q)}</span>
+                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#002848] ${isOpen ? "bg-[#00E868]" : "bg-[#e8f8ee]"}`} aria-hidden="true">
+                      {isOpen ? <Minus size={18} /> : <Plus size={18} />}
+                    </span>
+                  </button>
+                </h3>
+                <div id={`faq-answer-${idx}`} role="region" aria-labelledby={`faq-question-${idx}`} hidden={!isOpen} className="px-5 pb-5 text-sm leading-7 text-[#36536a] sm:px-6 sm:pl-[3.75rem] sm:text-base">{uiText(item.a)}</div>
+              </div>;
+            })}
           </div>
         </div>
       </section>
@@ -814,10 +762,10 @@ export const LandingPage: React.FC = () => {
               <div className="space-y-3">
                 <div className="font-bold text-white uppercase tracking-wider text-[11px]">{uiText("Platform")}</div>
                 <ul className="space-y-2">
-                  <li><Link to="/app/models" className="hover:text-[#087a52] transition">{uiText("Model Registry")}</Link></li>
-                  <li><Link to="/app/deployments" className="hover:text-[#087a52] transition">{uiText("Container Serving")}</Link></li>
-                  <li><Link to="/app/monitoring" className="hover:text-[#087a52] transition">{uiText("Drift Monitoring")}</Link></li>
-                  <li><Link to="/app/alerts" className="hover:text-[#087a52] transition">{uiText("Smart Alerting")}</Link></li>
+                  <li><Link to="/app/models" className="hover:text-[#00E868] transition">{uiText("Model Registry")}</Link></li>
+                  <li><Link to="/app/deployments" className="hover:text-[#00E868] transition">{uiText("Container Serving")}</Link></li>
+                  <li><Link to="/app/monitoring" className="hover:text-[#00E868] transition">{uiText("Drift Monitoring")}</Link></li>
+                  <li><Link to="/app/alerts" className="hover:text-[#00E868] transition">{uiText("Smart Alerting")}</Link></li>
                 </ul>
               </div>
 
@@ -825,13 +773,13 @@ export const LandingPage: React.FC = () => {
               <div className="space-y-3">
                 <div className="font-bold text-white uppercase tracking-wider text-[11px]">{uiText("Navigation")}</div>
                 <ul className="space-y-2">
-                  <li><a href="#features" className="hover:text-[#087a52] transition">{uiText("Features")}</a></li>
-                  <li><a href="#workflow" className="hover:text-[#087a52] transition">{uiText("Workflow")}</a></li>
-                  <li><a href="#architecture" className="hover:text-[#087a52] transition">{uiText("Architecture")}</a></li>
-                  <li><a href="#faq" className="hover:text-[#087a52] transition">{uiText("FAQ / Support")}</a></li>
-                  <li><a href="#contact" className="hover:text-[#087a52] transition">{uiText("Contact & Community")}</a></li>
+                  <li><a href="#features" className="hover:text-[#00E868] transition">{uiText("Features")}</a></li>
+                  <li><a href="#workflow" className="hover:text-[#00E868] transition">{uiText("Workflow")}</a></li>
+                  <li><a href="#architecture" className="hover:text-[#00E868] transition">{uiText("Principles")}</a></li>
+                  <li><a href="#faq" className="hover:text-[#00E868] transition">{uiText("FAQ / Support")}</a></li>
+                  <li><a href="#contact" className="hover:text-[#00E868] transition">{uiText("Contact & Community")}</a></li>
                   <li>
-                    <a href="https://github.com/Youssef-Laaroussi/MLOpsLite" target="_blank" rel="noreferrer" className="hover:text-[#087a52] transition flex items-center gap-1">{uiText("GitHub Repo")}<ExternalLink className="w-3 h-3 text-slate-500" />
+                    <a href="https://github.com/Youssef-Laaroussi/MLOpsLite" target="_blank" rel="noreferrer" className="hover:text-[#00E868] transition flex items-center gap-1">{uiText("GitHub Repo")}<ExternalLink className="w-3 h-3 text-slate-500" />
                     </a>
                   </li>
                 </ul>
@@ -870,7 +818,7 @@ export const LandingPage: React.FC = () => {
             <div className="flex items-center gap-6">
               <a href="https://github.com/Youssef-Laaroussi/MLOpsLite/blob/dev/SECURITY.md" target="_blank" rel="noreferrer" className="hover:text-white transition">{uiText("Security Policy")}</a>
               <a href="https://github.com/Youssef-Laaroussi/MLOpsLite" target="_blank" rel="noreferrer" className="hover:text-white transition">{uiText("GitHub Repository")}</a>
-              <Link to="/app" className="text-[#087a52] font-semibold hover:underline">{uiText("Open Console →")}</Link>
+              <Link to="/app" className="text-[#00E868] font-semibold hover:underline">{uiText("Open Console →")}</Link>
             </div>
           </div>
         </div>

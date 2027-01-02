@@ -98,7 +98,7 @@ export const LandingNavigation: React.FC = () => {
         <button ref={el => { buttons.current[menu.label] = el; }} type="button" aria-expanded={open === menu.label} aria-controls={`landing-menu-${menu.label}`} onClick={event => {
           const hoverDevice = event.detail > 0 && window.matchMedia("(min-width: 1024px) and (hover: hover)").matches;
           setOpen(hoverDevice ? menu.label : open === menu.label ? null : menu.label);
-        }} className={`flex w-full items-center justify-between gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition hover:text-[#096235] ${open === menu.label ? "text-[#096235]" : "text-slate-700"}`}>
+        }} className={`flex w-full items-center justify-between gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition hover:text-[#087a52] hover:underline hover:decoration-[#00E868] hover:decoration-2 hover:underline-offset-4 ${open === menu.label ? "text-[#096235]" : "text-slate-700"}`}>
           {uiText(menu.label)} <ChevronDown size={15} className={open === menu.label ? "rotate-180 transition-transform" : "transition-transform"} />
         </button>
         {open === menu.label && <div id={`landing-menu-${menu.label}`} className="mt-1 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:absolute lg:inset-x-0 lg:top-full lg:mt-0 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-6 lg:py-8 lg:shadow-xl">
@@ -111,7 +111,7 @@ export const LandingNavigation: React.FC = () => {
               <p className="mt-1 text-sm text-slate-500">{uiText(group.subtitle)}</p>
               <div className="mt-4 grid gap-1 border-t border-slate-200 pt-3 sm:grid-cols-2">
                 {group.items.map(([label, href]) => {
-                  const className = "block rounded-lg px-2 py-2.5 text-sm font-semibold text-slate-700 hover:bg-[#e7f5e7] hover:text-[#096235] focus-visible:outline focus-visible:outline-[#1A7456]";
+                  const className = "block rounded-lg px-2 py-2.5 text-sm font-semibold text-slate-700 hover:bg-[#00E868] hover:text-[#002848] focus-visible:outline focus-visible:outline-[#1A7456]";
                   return href.startsWith("/app") ? <Link key={label} to={href} onClick={close} className={className}>{uiText(label)}</Link> : <a key={label} href={href} onClick={close} className={className}>{uiText(label)}</a>;
                 })}
               </div>
@@ -119,11 +119,11 @@ export const LandingNavigation: React.FC = () => {
           </div>
         </div>}
       </div>)}
-      <a href={repo} onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:text-[#1A7456]">{uiText("GitHub")}</a>
+      <a href={repo} onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:text-[#087a52] hover:underline hover:decoration-[#00E868] hover:decoration-2 hover:underline-offset-4">{uiText("GitHub")}</a>
       <Link to="/signin" onClick={close} className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 lg:hidden">{uiText("Sign In")}</Link>
     </nav>
     <PublicThemeToggle />
-    <Link to="/signin" onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="hidden whitespace-nowrap px-2 py-2 text-sm font-semibold text-slate-700 hover:text-[#3BB48C] lg:inline-flex">{uiText("Sign In")}</Link>
+    <Link to="/signin" onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="hidden whitespace-nowrap px-2 py-2 text-sm font-semibold text-slate-700 hover:text-[#087a52] hover:underline hover:decoration-[#00E868] hover:decoration-2 hover:underline-offset-4 lg:inline-flex">{uiText("Sign In")}</Link>
     <a href="#quickstart" onClick={close} onPointerEnter={() => { if (window.matchMedia("(min-width: 1024px) and (hover: hover)").matches) setOpen(null); }} className="whitespace-nowrap rounded-xl bg-[#00E868] px-4 py-2 text-sm font-bold text-[#002848] shadow-md shadow-[#00E868]/25 hover:bg-[#00ce5c]">{uiText("Get Started")}</a>
   </div>;
 };
